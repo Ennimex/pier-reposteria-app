@@ -170,9 +170,10 @@ class _CheckoutResumenState extends State<CheckoutResumen> {
                 // Con la temperatura de una bebida fría o caliente (#395).
                 Text(
                     [
-                      item.tamano == 'grande'
-                          ? '${item.nombre} (Grande)'
-                          : item.nombre,
+                      if (item.tamano == 'grande')
+                        '${item.nombre} (Grande)'
+                      else
+                        item.nombre,
                       ?etiquetaTemperatura(item.temperatura,
                           sinElegir: item.sinElegir),
                     ].join(' · '),

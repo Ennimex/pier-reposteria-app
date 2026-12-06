@@ -144,7 +144,7 @@ class _CartLineaState extends State<CartLinea> {
         // Tamaño y, en una bebida fría o caliente, la elegida (#395).
         Text(
           [
-            linea.tamano == 'grande' ? 'Grande' : 'Chico',
+            if (linea.tamano == 'grande') 'Grande' else 'Chico',
             ?etiquetaTemperatura(linea.temperatura, sinElegir: false),
           ].join(' · '),
           style: const TextStyle(
