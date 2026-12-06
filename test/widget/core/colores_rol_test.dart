@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
 import 'package:pier_reposteria/domain/models/comanda.dart';
 import 'package:pier_reposteria/domain/models/entrega_model.dart';
+import 'package:pier_reposteria/ui/atencion/widgets/atencion_partes.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
@@ -229,6 +230,42 @@ void main() {
       expect(contraste(texto, tinte),
           greaterThanOrEqualTo(contrasteMinimoTexto));
     });
+
+    // Los roles que abren Atención a clientes, con los colores que le pasan
+    // sus pestañas; la etiqueta va sobre su tinte encima de la tarjeta blanca.
+    for (final rol in ['empleado', 'gerencia', 'direccion_general']) {
+      testWidgets('$rol: las etiquetas de Atención se leen sobre su tinte',
+          (tester) async {
+        AppColors.aplicarPaleta(paletaDeRol(rol)!);
+        final colores = {
+          'Resuelta': AppColors.exito,
+          'Pendiente': AppColors.pierDoradoOscuro,
+          'En proceso': AppColors.textSecondary,
+          'Rechazado': AppColors.error,
+          'Verificada': AppColors.pierVerde,
+        };
+        await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                for (final MapEntry(key: texto, value: color)
+                    in colores.entries)
+                  EtiquetaAtencion(texto, color: color),
+              ],
+            ),
+          ),
+        ));
+
+        for (final MapEntry(key: texto, value: color) in colores.entries) {
+          final tinte =
+              Color.alphaBlend(color.withValues(alpha: 0.12), Colors.white);
+          final escrito = tester.widget<Text>(find.text(texto)).style!.color!;
+          expect(contraste(escrito, tinte),
+              greaterThanOrEqualTo(contrasteMinimoTexto),
+              reason: texto);
+        }
+      });
+    }
 
     testWidgets('el chip «Asignada» del repartidor se lee sobre su tinte',
         (tester) async {

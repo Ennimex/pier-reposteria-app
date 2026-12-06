@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/ui/atencion/view_model/lista_atencion_view_model.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/themes/contraste.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 
 /// Avisa cómo salió una acción: en verde si salió bien; si no, en terracota
@@ -174,17 +175,22 @@ class EtiquetaAtencion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fondo = color.withValues(alpha: 0.12);
+    // El texto y el ícono, oscurecidos hasta dar 4.5:1 sobre su tinte encima
+    // de la tarjeta blanca; el verde positivo del personal (#15803D) daba
+    // 4.27:1 (#397).
+    final tinta = oscurecerHasta(color, Color.alphaBlend(fondo, Colors.white));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: fondo,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icono case final i?) ...[
-            Icon(i, size: 12, color: color),
+            Icon(i, size: 12, color: tinta),
             const SizedBox(width: 4),
           ],
           Flexible(
@@ -193,7 +199,7 @@ class EtiquetaAtencion extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: color,
+                color: tinta,
               ),
             ),
           ),
