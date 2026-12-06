@@ -207,7 +207,14 @@ void main() {
       expect(find.text('1 × Chocoflan (Grande) agregado'), findsOneWidget);
       final alta = api.llamadas.lastWhere((l) =>
           l.endpoint == ApiConstants.carrito && l.metodo == 'POST-Auth');
-      expect(alta.body, {'producto_id': 7, 'cantidad': 1, 'tamano': 'grande'});
+      expect(alta.body, {
+        'producto_id': 7,
+        'cantidad': 1,
+        'tamano': 'grande',
+        // #395: siempre exige la temperatura
+        'temperatura': null,
+        'exigir_temperatura': true,
+      });
     });
 
     testWidgets('si el backend rechaza el alta muestra el error, no «agregado»',

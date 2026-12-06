@@ -171,7 +171,8 @@ void main() {
   });
 
   group('CartProvider: agregar', () {
-    test('envía producto, cantidad y tamaño al backend', () async {
+    test('envía producto, cantidad y tamaño al backend, y exige la '
+        'temperatura (#395)', () async {
       final api = _backendQueAceptaSinRecargar();
       final cart = CartProvider(repo: CarritoRepositoryRemote(api: api));
 
@@ -180,7 +181,13 @@ void main() {
       expect(motivo, isNull);
       final post = api.llamadas.firstWhere((l) => l.metodo == 'POST-Auth');
       expect(post.endpoint, ApiConstants.carrito);
-      expect(post.body, {'producto_id': 36, 'cantidad': 2, 'tamano': 'grande'});
+      expect(post.body, {
+        'producto_id': 36,
+        'cantidad': 2,
+        'tamano': 'grande',
+        'temperatura': null,
+        'exigir_temperatura': true,
+      });
       expect(cart.items['36_grande']!.precio, 180);
     });
 

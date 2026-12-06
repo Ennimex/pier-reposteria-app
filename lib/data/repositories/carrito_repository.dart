@@ -7,17 +7,21 @@
 // clase abstracta; la implementación HTTP es CarritoRepositoryRemote, registrada
 // una sola vez en lib/config/dependencies.dart.
 import 'package:pier_reposteria/domain/models/cart_item_model.dart';
+import 'package:pier_reposteria/domain/models/temperatura.dart';
 
 abstract class CarritoRepository {
   /// GET /carrito: las líneas del carrito.
   Future<List<CartItem>> obtener();
 
-  /// POST /carrito. El backend separa líneas por tamaño, suma si la línea ya
-  /// existe y valida el stock; productoId puede ir como int o String.
+  /// POST /carrito. El backend separa líneas por tamaño y temperatura, suma
+  /// si la línea ya existe y valida el stock; productoId puede ir como int o
+  /// String. Siempre exige la temperatura (#395): si la bebida la pide y no
+  /// va, lanza EligeTemperaturaException con las dos opciones y su precio.
   Future<void> agregar({
     required dynamic productoId,
     required int cantidad,
     required String tamano,
+    Temperatura? temperatura,
   });
 
   /// PUT /carrito/:itemId (valida el stock).

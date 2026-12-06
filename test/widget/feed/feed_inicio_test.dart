@@ -322,6 +322,9 @@ void main() {
         'producto_id': 20,
         'cantidad': 1,
         'tamano': 'chico',
+        // #395: siempre exige la temperatura
+        'temperatura': null,
+        'exigir_temperatura': true,
       });
       expect(find.text('Se agregó al carrito'), findsOneWidget);
       await _desmontar(tester);

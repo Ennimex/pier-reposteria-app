@@ -242,7 +242,14 @@ void main() {
       expect(backend.api.ultima(ApiConstants.carrito)!.metodo, 'GET-Auth');
       final alta = backend.api.llamadas.lastWhere((l) =>
           l.endpoint == ApiConstants.carrito && l.metodo == 'POST-Auth');
-      expect(alta.body, {'producto_id': 7, 'cantidad': 1, 'tamano': 'chico'});
+      expect(alta.body, {
+        'producto_id': 7,
+        'cantidad': 1,
+        'tamano': 'chico',
+        // #395: siempre exige la temperatura
+        'temperatura': null,
+        'exigir_temperatura': true,
+      });
 
       // Entonces aparece en el carrito con su cantidad y su precio
       // («Mi Carrito» ya en tamaño de celular).
