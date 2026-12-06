@@ -20,7 +20,7 @@ final ResumenComanda _comanda = ResumenComanda.fromJson(
 final String _dia = sinCortes('Faltan 5 días');
 
 /// «4:00 p. m.», con espacios normales o que no se parten.
-final RegExp _hora = RegExp('4:00[  ]p\\.[  ]m\\.');
+final RegExp _hora = RegExp(r'4:00[  ]p\.[  ]m\.');
 
 // La tarjeta a 360 dp: la lista deja 16 por lado y el recuadro de las
 // pendientes, 13 más.
