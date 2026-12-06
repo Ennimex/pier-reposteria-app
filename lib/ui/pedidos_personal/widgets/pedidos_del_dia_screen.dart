@@ -59,7 +59,7 @@ class _PedidosDelDiaScreenState extends State<PedidosDelDiaScreen>
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(r.mensaje),
-        backgroundColor: r.ok ? AppColors.pierVerde : AppColors.error,
+        backgroundColor: r.ok ? AppColors.pierVerdeRelleno : AppColors.error,
         behavior: SnackBarBehavior.floating,
       ));
   }
@@ -111,7 +111,7 @@ class _PedidosDelDiaScreenState extends State<PedidosDelDiaScreen>
     return Scaffold(
       backgroundColor: AppColors.pierArena,
       appBar: AppBar(
-        backgroundColor: AppColors.pierVerde,
+        backgroundColor: AppColors.pierVerdeRelleno,
         foregroundColor: Colors.white,
         title: const Text('Pedidos del día'),
       ),
@@ -293,6 +293,14 @@ class _TarjetaPedido extends StatelessWidget {
             Text('y ${p.productos.length - 3} más',
                 style: const TextStyle(
                     fontSize: 12, color: AppColors.textSecondary)),
+          // Aparte de los productos que se ven: la bebida sin elegir
+          // puede estar entre los ocultos (#395).
+          if (p.bebidasSinElegir)
+            Text('Bebidas sin elegir: pregunta al cliente',
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.pierDoradoOscuro)),
           if (p.esDomicilio && p.direccion != null)
             Text(p.direccion!,
                 style: const TextStyle(
@@ -319,7 +327,7 @@ class _TarjetaPedido extends StatelessWidget {
                 if (i == 0)
                   FilledButton(
                     style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.pierVerde),
+                        backgroundColor: AppColors.pierVerdeRelleno),
                     onPressed: () => alHacer(principales[i]),
                     child: Text(principales[i].etiqueta),
                   )

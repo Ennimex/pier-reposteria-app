@@ -45,6 +45,40 @@ void main() {
       expect(PedidoDelDia.fromJson('basura'), isNull);
     });
 
+    test('#395: la temperatura va en cada producto, como en la web', () {
+      final p = _pedido({
+        ...pedidoJson(id: 6),
+        'items': [
+          {'nombre': 'Moka', 'cantidad': 1, 'tamano': 'chico', 'temperatura': 'fria'},
+          {'nombre': 'Pay de limón', 'cantidad': 1, 'tamano': 'chico', 'temperatura': null},
+          {'nombre': 'Latte', 'cantidad': 2, 'tamano': 'chico', 'temperatura': 'caliente'},
+          {'nombre': 'Matcha', 'cantidad': 1, 'tamano': 'chico', 'temperatura': 'sin_elegir'},
+        ],
+      });
+
+      expect(p.productos, [
+        '1 × Moka (chico) · Fría',
+        '1 × Pay de limón (chico)',
+        '2 × Latte (chico) · Caliente',
+        '1 × Matcha (chico) · Fría o caliente: pregunta al cliente',
+      ]);
+      // La tarjeta solo muestra 3 productos: el aviso va aparte.
+      expect(p.bebidasSinElegir, isTrue);
+    });
+
+    test('#395: con todas las bebidas elegidas no hay aviso', () {
+      final p = _pedido({
+        ...pedidoJson(id: 5),
+        'items': [
+          {'nombre': 'Moka', 'cantidad': 1, 'temperatura': 'fria'},
+          {'nombre': 'Latte', 'cantidad': 1, 'temperatura': 'caliente'},
+          {'nombre': 'Pay de limón', 'cantidad': 1, 'temperatura': null},
+        ],
+      });
+
+      expect(p.bebidasSinElegir, isFalse);
+    });
+
     test('cada estado va a su sección', () {
       GrupoPedido grupo(Map<String, dynamic> j) => _pedido(j).grupo;
       expect(grupo(pedidoJson(id: 1, porConfirmar: true)),

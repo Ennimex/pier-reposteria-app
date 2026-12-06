@@ -66,7 +66,7 @@ Future<bool> explicarPermiso(
         ),
         FilledButton(
           onPressed: () => Navigator.pop(contexto, true),
-          style: FilledButton.styleFrom(backgroundColor: AppColors.pierVerde),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.pierVerdeRelleno),
           child: const Text('Continuar'),
         ),
       ],

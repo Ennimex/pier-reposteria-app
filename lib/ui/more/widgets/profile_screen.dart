@@ -10,9 +10,11 @@ import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
 import 'package:pier_reposteria/ui/core/state/navigation_provider.dart';
+import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/foto_producto.dart';
+import 'package:pier_reposteria/ui/core/ui/hoja_temperatura.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/favorites/widgets/favorites_screen.dart';
 import 'package:pier_reposteria/ui/more/view_model/profile_view_model.dart';
@@ -61,18 +63,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // Vuelve a agregar los productos de un pedido al carrito y lleva al carrito.
   Future<void> _reordenar(String pedidoId) async {
     final cart = context.read<CartProvider>();
-    final resultado = await _vm.reordenar(pedidoId, agregar: cart.addItem);
+    final promociones = context.read<ProductProvider>();
+    // Repite la temperatura; si el pedido no la tenía, la hoja pregunta
+    // por esa bebida (#395).
+    final resumen = await _vm.reordenar(
+      pedidoId,
+      agregar: (producto, cantidad, tamano, temperatura) async =>
+          switch (await agregarConTemperatura(
+            context,
+            nombre: producto.nombre,
+            temperatura: temperatura,
+            conPromocion: (precio) =>
+                promociones.precioConDescuento(producto.id, precio),
+            agregar: (t) => cart.addItem(producto,
+                quantity: cantidad, tamano: tamano, temperatura: t),
+          )) {
+            null => true,
+            altaCancelada => null,
+            _ => false,
+          },
+    );
     if (!mounted) return;
 
-    switch (resultado) {
-      case ResultadoReorden.ocupado:
+    switch (resumen.resultado) {
+      // Cerrar la hoja «¿Caliente o fría?» no es una falla (#395).
+      case ResultadoReorden.ocupado || ResultadoReorden.cancelado:
         return;
       case ResultadoReorden.sinProductos:
         _snack('No se pudieron cargar los productos del pedido');
       case ResultadoReorden.ningunoAgregado:
         _snack('No se pudieron agregar los productos');
-      case ResultadoReorden.agregado:
-        _snack('Productos agregados al carrito', success: true);
+      case ResultadoReorden.agregado || ResultadoReorden.parcial:
+        _snack(
+            resumen.resultado == ResultadoReorden.agregado
+                ? 'Productos agregados al carrito'
+                : 'Agregamos ${resumen.agregados} de ${resumen.total} productos',
+            success: true);
         // Cierra el perfil y cambia a la pestaña Carrito (índice 2).
         Navigator.of(context).pop();
         context.read<NavigationProvider>().setSelectedIndex(2);
@@ -82,7 +108,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _snack(String msg, {bool success = false}) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(msg),
-      backgroundColor: success ? AppColors.pierVerde : AppColors.error,
+      backgroundColor: success ? AppColors.pierVerdeRelleno : AppColors.error,
       behavior: SnackBarBehavior.floating,
       margin: const EdgeInsets.all(16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

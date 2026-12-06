@@ -27,6 +27,7 @@ import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/foco.dart';
+import 'package:pier_reposteria/ui/core/ui/hoja_temperatura.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/core/ui/skeletons.dart';
 import 'package:pier_reposteria/ui/products/view_model/products_view_model.dart';
@@ -293,6 +294,10 @@ class _ProductsScreenState extends State<ProductsScreen>
       _irALogin();
       return;
     }
+    final cart = context.read<CartProvider>();
+    final promociones = context.read<ProductProvider>();
+    // Ya va un alta de este producto (#395): no se manda otra.
+    if (cart.agregando(p.id)) return;
     PierLog.info('🛒 Agregando al carrito desde catálogo: ${p.nombre}');
     // El botón responde al toque; con «reducir movimiento» no rebota (como
     // el «+» de favoritos).
@@ -304,16 +309,22 @@ class _ProductsScreenState extends State<ProductsScreen>
     // rebotar, y si lo rechaza no sale ninguna.
     final error = await VueloAlCarrito.lanzarAlConfirmar(
       boton,
-      context.read<CartProvider>().addItem(p),
+      // Una bebida fría o caliente abre «¿Caliente o fría?» (#395).
+      agregarConTemperatura(
+        context,
+        nombre: p.nombre,
+        conPromocion: (precio) => promociones.precioConDescuento(p.id, precio),
+        agregar: (t) => cart.addItem(p, temperatura: t),
+      ),
       imagenUrl: p.imagenUrl,
     );
-    if (!mounted) return;
+    if (!mounted || altaSilenciosa(error)) return;
     if (error != null) {
       _error(error);
       return;
     }
     _aviso('${p.nombre} agregado',
-        icono: Icons.check_circle_rounded, color: AppColors.pierVerde);
+        icono: Icons.check_circle_rounded, color: AppColors.pierVerdeRelleno);
   }
 
   Future<void> _toggleFavorito(String id) async {
@@ -516,7 +527,10 @@ class _ProductsScreenState extends State<ProductsScreen>
         gridDelegate: _CuadriculaPorCantidad(
           cantidad: cantidad,
           crossAxisCount: _isGridView ? 2 : 1,
-          childAspectRatio: _isGridView ? 0.63 : 3.2,
+          childAspectRatio: ProductoCatalogoCard.proporcionDeLaCelda(
+            enCuadricula: _isGridView,
+            letra: MediaQuery.textScalerOf(context),
+          ),
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
         ),

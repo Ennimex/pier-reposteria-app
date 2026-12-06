@@ -72,7 +72,7 @@ class PerfilRepartidorScreen extends StatelessWidget {
     final avatar = InicialesAvatar(
       iniciales: inicialesDe(nombre, apellido),
       size: 92,
-      background: AppColors.pierVerde,
+      background: AppColors.pierVerdeRelleno,
       foreground: Colors.white,
     );
 

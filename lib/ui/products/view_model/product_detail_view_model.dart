@@ -17,6 +17,7 @@ import 'package:pier_reposteria/data/repositories/productos_repository.dart';
 import 'package:pier_reposteria/data/repositories/resenas_repository.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/domain/models/resena_producto.dart';
+import 'package:pier_reposteria/domain/models/temperatura.dart';
 import 'package:pier_reposteria/ui/reviews/view_model/reporte_resena.dart';
 import 'package:pier_reposteria/utils/logger.dart';
 
@@ -39,6 +40,9 @@ class ProductDetailViewModel extends ChangeNotifier {
             : [producto.imagenUrl],
         _totalResenas = producto.totalResenas,
         _rating = producto.rating,
+        _pideTemperatura = producto.opcionTemperatura,
+        _frioChico = producto.precioFrioChico,
+        _frioGrande = producto.precioFrioGrande,
         _esFavorito = esFavorito {
     _cambiosDeFavoritos = favoritosRepo.cambios.listen(_alCambiarFavorito);
   }
@@ -76,6 +80,13 @@ class ProductDetailViewModel extends ChangeNotifier {
   // detalle abierto desde las recomendaciones (#308).
   late final StreamSubscription<CambioFavorito> _cambiosDeFavoritos;
   List<Product> _recomendaciones = const [];
+
+  // Bebida fría o caliente (#395): lo dice el producto o, si llegó de una
+  // lista que no lo trae (favoritos, Novedades), el detalle al cargar.
+  bool _pideTemperatura;
+  double? _frioChico;
+  double? _frioGrande;
+  Temperatura? _temperatura;
   int _cantidad = 1;
   int _tamano = 0;
   final Set<String> _utilesEnCurso = {};
@@ -92,6 +103,12 @@ class ProductDetailViewModel extends ChangeNotifier {
   /// 0 = Chico, 1 = Grande.
   int get tamano => _tamano;
 
+  /// La bebida se sirve fría o caliente y el cliente elige (#395).
+  bool get pideTemperatura => _pideTemperatura;
+
+  /// La elegida; null al entrar: no viene nada elegido.
+  Temperatura? get temperatura => _temperatura;
+
   /// Solo hay selector de tamaño si el producto tiene precio grande.
   bool get tieneTamanos => producto.precioGrande != null;
 
@@ -100,8 +117,28 @@ class ProductDetailViewModel extends ChangeNotifier {
       ? producto.precio
       : (producto.precioGrande ?? producto.precio * 1.4);
 
-  /// Precio sin descuento del tamaño elegido.
-  double get precioBase => precioDeTamano(_tamano);
+  /// Precio de lista (sin descuento) del tamaño [tamano] en [temperatura],
+  /// como el backend: la fría cuesta su precio frío si lo tiene.
+  double precioDe({required int tamano, Temperatura? temperatura}) =>
+      precioDeLista(
+        chico: producto.precio,
+        grande: precioDeTamano(1),
+        esGrande: tamano == 1,
+        opcionTemperatura: _pideTemperatura,
+        frioChico: _frioChico,
+        frioGrande: _frioGrande,
+        temperatura: temperatura,
+      );
+
+  /// Precio sin descuento del tamaño y la temperatura elegidos.
+  double get precioBase => precioDe(tamano: _tamano, temperatura: _temperatura);
+
+  /// Caliente y fría con su precio de lista en el tamaño elegido, para la
+  /// hoja «¿Caliente o fría?».
+  List<OpcionTemperatura> get opcionesTemperatura => [
+        for (final t in Temperatura.values)
+          OpcionTemperatura(t, precioDe(tamano: _tamano, temperatura: t)),
+      ];
 
   /// Página pública del producto en la web: se abre sin sesión (#343).
   String get enlaceWeb =>
@@ -159,6 +196,11 @@ class ProductDetailViewModel extends ChangeNotifier {
       _totalResenas = detalle.totalResenas;
       _rating = detalle.rating;
       if (detalle.imagenes.isNotEmpty) _imagenes = detalle.imagenes;
+      if (detalle.opcionTemperatura) {
+        _pideTemperatura = true;
+        _frioChico = detalle.precioFrioChico;
+        _frioGrande = detalle.precioFrioGrande;
+      }
     } on ApiException {
       PierLog.error('No se pudo cargar detalle de ${producto.id}');
       if (_cerrado) return;
@@ -264,6 +306,11 @@ class ProductDetailViewModel extends ChangeNotifier {
 
   void elegirTamano(int indice) {
     _tamano = indice;
+    notifyListeners();
+  }
+
+  void elegirTemperatura(Temperatura temperatura) {
+    _temperatura = temperatura;
     notifyListeners();
   }
 

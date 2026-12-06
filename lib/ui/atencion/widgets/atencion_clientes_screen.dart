@@ -27,7 +27,7 @@ class AtencionClientesScreen extends StatelessWidget {
       child: Scaffold(
         backgroundColor: AppColors.pierArena,
         appBar: AppBar(
-          backgroundColor: AppColors.pierVerde,
+          backgroundColor: AppColors.pierVerdeRelleno,
           foregroundColor: Colors.white,
           title: const Text('Atención a clientes'),
           bottom: TabBar(

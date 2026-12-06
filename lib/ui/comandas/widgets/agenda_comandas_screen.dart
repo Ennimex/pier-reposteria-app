@@ -27,7 +27,9 @@ import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/notification_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/themes/colores_rol.dart';
 import 'package:pier_reposteria/ui/core/ui/foco.dart';
+import 'package:pier_reposteria/ui/core/ui/franja_rol.dart';
 import 'package:pier_reposteria/ui/home/widgets/home_encabezado.dart';
 import 'package:pier_reposteria/ui/notifications/widgets/notifications_screen.dart';
 import 'package:pier_reposteria/ui/pedidos_personal/widgets/pedidos_del_dia_screen.dart';
@@ -37,7 +39,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// Espera tras la última tecla antes de buscar (como la web).
 const _esperaBusqueda = Duration(milliseconds: 400);
 
-enum _Opcion { sitioWeb, cerrarSesion }
+enum _Opcion { actividad, sitioWeb, cerrarSesion }
 
 class AgendaComandasScreen extends StatefulWidget {
   /// [viewModel] solo se pasa en pruebas; en la app la pantalla crea el suyo
@@ -157,12 +159,14 @@ class _AgendaComandasScreenState extends State<AgendaComandasScreen>
     // Gerencia y dirección también supervisan al equipo (#139).
     final auth = context.read<AuthProvider>();
     final supervisa = auth.isGerencia || auth.isDireccion;
+    // El rol, bajo la barra: no depende solo del color (#397).
+    final rol = nombreDeRol(auth.rol);
     return Scaffold(
       backgroundColor: AppColors.pierArena,
       // Producción (hornos y decoración) solo confirma: no captura.
       floatingActionButton: area == null
           ? FloatingActionButton.extended(
-              backgroundColor: AppColors.pierVerde,
+              backgroundColor: AppColors.pierVerdeRelleno,
               foregroundColor: Colors.white,
               onPressed: () => unawaited(_nueva()),
               icon: const Icon(LucideIcons.plus),
@@ -170,9 +174,12 @@ class _AgendaComandasScreenState extends State<AgendaComandasScreen>
             )
           : null,
       appBar: AppBar(
-        backgroundColor: AppColors.pierVerde,
+        backgroundColor: AppColors.pierVerdeRelleno,
         foregroundColor: Colors.white,
-        title: Text(area == null ? 'Comandas' : 'Comandas · ${area.etiqueta}'),
+        title: const Text('Comandas'),
+        bottom: rol == null
+            ? null
+            : FranjaRol(nombre: rol, escala: MediaQuery.textScalerOf(context)),
         actions: [
           if (area == null) ...[
             IconButton(
@@ -185,12 +192,6 @@ class _AgendaComandasScreenState extends State<AgendaComandasScreen>
               icon: const Icon(LucideIcons.messagesSquare),
               onPressed: () => unawaited(_abrirAtencion()),
             ),
-            if (supervisa)
-              IconButton(
-                tooltip: 'Actividad del equipo',
-                icon: const Icon(LucideIcons.activity),
-                onPressed: () => unawaited(_abrirActividad()),
-              ),
           ],
           Tooltip(
             message: 'Notificaciones',
@@ -213,15 +214,23 @@ class _AgendaComandasScreenState extends State<AgendaComandasScreen>
             // recupera el foco (#280).
             onOpened: soltarFoco,
             onSelected: (o) => unawaited(switch (o) {
+              _Opcion.actividad => _abrirActividad(),
               _Opcion.sitioWeb => _abrirSitio(),
               _Opcion.cerrarSesion => salirDeComandas(context),
             }),
-            itemBuilder: (_) => const [
-              PopupMenuItem(
+            itemBuilder: (_) => [
+              // En el menú y no en la barra: con su botón, el título de
+              // gerencia y dirección se cortaba a 360 dp (#397).
+              if (supervisa)
+                const PopupMenuItem(
+                  value: _Opcion.actividad,
+                  child: Text('Actividad del equipo'),
+                ),
+              const PopupMenuItem(
                 value: _Opcion.sitioWeb,
                 child: Text('Abrir panel web'),
               ),
-              PopupMenuItem(
+              const PopupMenuItem(
                 value: _Opcion.cerrarSesion,
                 child: Text('Cerrar sesión'),
               ),
@@ -353,6 +362,16 @@ class _SelectorVistas extends StatelessWidget {
               selected: v == vista,
               onSelected: (_) => alCambiar(v),
               selectedColor: AppColors.pierVerde.withValues(alpha: 0.18),
+              // Con hornos y decoración, su color no llega a 4.5:1 sobre el
+              // tinte del chip (el de chipTheme: 8 %, o 18 % si es la
+              // elegida): se oscurece lo justo (#397).
+              labelStyle: TextStyle(
+                color: AppColors.textoVerdeSobre(Color.alphaBlend(
+                  AppColors.pierVerde
+                      .withValues(alpha: v == vista ? 0.18 : 0.08),
+                  AppColors.pierArena,
+                )),
+              ),
             ),
           ),
       ],

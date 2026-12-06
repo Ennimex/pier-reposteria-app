@@ -5,8 +5,13 @@
 // regresar de lo que se abre desde la agenda no le devuelve el foco al
 // buscador (#280).
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pier_reposteria/domain/models/comanda.dart';
 import 'package:pier_reposteria/ui/comandas/widgets/agenda_comandas_screen.dart';
+import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/themes/contraste.dart';
+import 'package:pier_reposteria/ui/core/ui/franja_rol.dart';
 
 import '../../fakes/comandas_json.dart';
 import '../../fakes/fake_api_client.dart';
@@ -54,6 +59,10 @@ FakeApiClient _backend() => FakeApiClient()
   )
   ..responder('/auth/logout', {'success': true});
 
+/// El nombre del rol en la franja bajo la barra (#397).
+Finder _rolEnEncabezado(String rol) =>
+    find.descendant(of: find.byType(FranjaRol), matching: find.text(rol));
+
 /// Monta la agenda con sesión de [rol].
 Future<void> _montar(
   WidgetTester tester,
@@ -73,7 +82,8 @@ void main() {
       (tester) async {
         await _montar(tester, _backend());
 
-        expect(find.text('Comandas · Hornos'), findsOneWidget);
+        expect(find.text('Comandas'), findsOneWidget);
+        expect(_rolEnEncabezado('Hornos'), findsOneWidget);
         expect(find.text('Hoy · lunes 12 de octubre'), findsOneWidget);
         expect(find.text('Miércoles 14 de octubre'), findsOneWidget);
         expect(find.text('#5001'), findsWidgets);
@@ -97,6 +107,9 @@ void main() {
       await tester.tap(find.text('Ver las 4 pendientes'));
       await tester.pumpAndSettle();
       expect(find.text('#5005'), findsOneWidget);
+      // Si la hora pasa al segundo renglón, las tarjetas crecen.
+      await tester.ensureVisible(find.text('Ver menos'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Ver menos'));
       await tester.pumpAndSettle();
       expect(find.text('#5005'), findsNothing);
@@ -249,10 +262,60 @@ void main() {
       expect(api.llamo('/auth/logout'), isTrue);
     });
 
-    testWidgets('decoración ve su área en el título', (tester) async {
+    testWidgets('a 360 dp la hora de cada tarjeta se lee completa (#397)',
+        (tester) async {
+      await _montar(tester, _backend());
+
+      final horas = find.textContaining(RegExp(r'\d:\d\d'));
+      expect(horas, findsWidgets);
+      expect(
+        [
+          for (final p in tester.renderObjectList<RenderParagraph>(horas))
+            if (p.didExceedMaxLines) p.text.toPlainText(),
+        ],
+        isEmpty,
+        reason: 'ninguna hora termina en «…»',
+      );
+    });
+
+    testWidgets('decoración: los chips de vista y «Ver las N pendientes» '
+        'dan 4.5:1 sobre su fondo (#397)', (tester) async {
+      await _montar(tester, _backend(), rol: 'decoracion');
+      // El color que la pantalla configura (las pruebas montan la app sin
+      // su tema, así que lo pintado sería el de Material).
+      Color colorDe(String texto) {
+        final chip = find.ancestor(
+            of: find.text(texto), matching: find.byType(ChoiceChip));
+        if (chip.evaluate().isNotEmpty) {
+          return tester.widget<ChoiceChip>(chip.first).labelStyle!.color!;
+        }
+        return tester
+            .widget<TextButton>(find.ancestor(
+                of: find.text(texto), matching: find.byType(TextButton)))
+            .style!
+            .foregroundColor!
+            .resolve({})!;
+      }
+      Color tinte(Color c, double alfa) =>
+          Color.alphaBlend(c.withValues(alpha: alfa), AppColors.pierArena);
+
+      expect(
+          contraste(colorDe('Próximos 15 días'), tinte(AppColors.pierVerde, .18)),
+          greaterThanOrEqualTo(contrasteMinimoTexto));
+      expect(
+          contraste(colorDe('Todas las activas'), tinte(AppColors.pierVerde, .08)),
+          greaterThanOrEqualTo(contrasteMinimoTexto));
+      expect(
+          contraste(colorDe('Ver las 5 pendientes'),
+              tinte(AreaProduccion.decoracion.relleno, .06)),
+          greaterThanOrEqualTo(contrasteMinimoTexto));
+    });
+
+    testWidgets('decoración ve su rol bajo la barra', (tester) async {
       await _montar(tester, _backend(), rol: 'decoracion');
 
-      expect(find.text('Comandas · Decoración'), findsOneWidget);
+      expect(find.text('Comandas'), findsOneWidget);
+      expect(_rolEnEncabezado('Decoración'), findsOneWidget);
       expect(find.text('Pendientes de tu confirmación (5)'), findsOneWidget);
     });
 
@@ -268,10 +331,6 @@ void main() {
         'regresar de la atención a clientes',
         find.byTooltip('Atención a clientes'),
       ),
-      (
-        'regresar de la actividad del equipo',
-        find.byTooltip('Actividad del equipo'),
-      ),
       ('cerrar el menú', find.byTooltip('Más opciones')),
     ]) {
       testWidgets('$accion no le devuelve el foco al buscador', (
@@ -283,5 +342,25 @@ void main() {
         await tester.abrirYCerrarSinTeclado(boton);
       }, tags: 'regresion');
     }
+
+    // «Actividad del equipo» se abre desde el menú ⋮ (#397).
+    testWidgets('regresar de la actividad del equipo no le devuelve el foco '
+        'al buscador', (tester) async {
+      await _montar(tester, _backend(), rol: 'gerencia');
+      await tester.enfocarSinTeclado(find.byType(TextField));
+      final agenda = ModalRoute.of(tester.element(find.byType(TextField)))!;
+
+      await tester.tap(find.byTooltip('Más opciones'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Actividad del equipo'));
+      await tester.pumpAndSettle();
+      expect(agenda.isCurrent, isFalse, reason: 'se abrió la actividad');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(agenda.isCurrent, isTrue);
+      expect(tester.algunCampoConFoco, isFalse);
+      expect(tester.testTextInput.isVisible, isFalse);
+    }, tags: 'regresion');
   });
 }

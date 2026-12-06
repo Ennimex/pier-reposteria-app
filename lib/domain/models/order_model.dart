@@ -1,5 +1,6 @@
 // lib/domain/models/order_model.dart
 import 'package:flutter/material.dart';
+import 'package:pier_reposteria/domain/models/temperatura.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 
 enum OrderStatus {
@@ -26,6 +27,11 @@ class OrderItem {
   final String? productoId;
   final String? imagenUrl;
 
+  /// Bebida fría o caliente (#395): la que se eligió, o null si no aplica
+  /// o si llegó sin elegir ([temperaturaSinElegir]).
+  final Temperatura? temperatura;
+  final bool temperaturaSinElegir;
+
   OrderItem({
     required this.nombre,
     required this.cantidad,
@@ -34,6 +40,8 @@ class OrderItem {
     required this.subtotal,
     this.productoId,
     this.imagenUrl,
+    this.temperatura,
+    this.temperaturaSinElegir = false,
   });
 
   factory OrderItem.fromJson(Map<String, dynamic> json) {
@@ -47,6 +55,8 @@ class OrderItem {
           double.tryParse(json['subtotal']?.toString() ?? '0') ?? 0.0,
       productoId: json['producto_id']?.toString(),
       imagenUrl: json['imagen_url']?.toString(),
+      temperatura: temperaturaDeApi(json['temperatura']),
+      temperaturaSinElegir: json['temperatura'] == 'sin_elegir',
     );
   }
 }

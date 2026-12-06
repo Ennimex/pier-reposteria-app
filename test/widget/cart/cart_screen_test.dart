@@ -186,4 +186,42 @@ void main() {
       expect(find.byType(CheckoutScreen), findsOneWidget);
     });
   });
+
+  group('CartScreen: bebidas frías o calientes (#395)', () {
+    testWidgets('la temperatura va junto al tamaño y lo sin elegir se marca',
+        (tester) async {
+      await _montar(tester, respuestas: {
+        ApiConstants.carrito: {
+          'success': true,
+          'carrito': {
+            'items': [
+              {
+                'producto_id': 61,
+                'carrito_item_id': 301,
+                'nombre': 'Moka',
+                'precio_unitario': '60.00',
+                'cantidad': 1,
+                'tamano': 'chico',
+                'temperatura': 'fria',
+                'opcion_temperatura': true,
+              },
+              {
+                'producto_id': 62,
+                'carrito_item_id': 302,
+                'nombre': 'Matcha',
+                'precio_unitario': '60.00',
+                'cantidad': 1,
+                'tamano': 'chico',
+                'temperatura': null,
+                'opcion_temperatura': true,
+              },
+            ],
+          },
+        },
+      });
+
+      expect(find.text('Chico · Fría'), findsOneWidget);
+      expect(find.text('Fría o caliente: sin elegir'), findsOneWidget);
+    });
+  });
 }

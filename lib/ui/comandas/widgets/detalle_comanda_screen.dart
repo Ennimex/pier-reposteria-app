@@ -81,19 +81,19 @@ class _DetalleComandaScreenState extends State<DetalleComandaScreen>
   }
 
   void _alConfirmar() =>
-      _avisarResultado(_vm.enterado, (m) => (m, AppColors.pierVerde));
+      _avisarResultado(_vm.enterado, (m) => (m, AppColors.pierVerdeRelleno));
 
   /// Entregada; si producción no había confirmado, lo dice en ámbar.
   void _alEntregar() => _avisarResultado(
     _vm.entregar,
     (r) => (
       [r.mensaje, ...r.advertencias].join('\n'),
-      r.advertencias.isEmpty ? AppColors.pierVerde : _ambar,
+      r.advertencias.isEmpty ? AppColors.pierVerdeRelleno : _ambar,
     ),
   );
 
   void _alCancelar() =>
-      _avisarResultado(_vm.cancelar, (m) => (m, AppColors.pierVerde));
+      _avisarResultado(_vm.cancelar, (m) => (m, AppColors.pierVerdeRelleno));
 
   /// Aviso al terminar [comando]: [exito] da el texto y el color; ámbar si
   /// la comanda cambió o ya la confirmaron, rojo si falló.
@@ -186,7 +186,7 @@ class _DetalleComandaScreenState extends State<DetalleComandaScreen>
         return Scaffold(
           backgroundColor: AppColors.pierArena,
           appBar: AppBar(
-            backgroundColor: AppColors.pierVerde,
+            backgroundColor: AppColors.pierVerdeRelleno,
             foregroundColor: Colors.white,
             title: Text(d == null ? 'Comanda' : 'Comanda #${d.folio}'),
             actions: [
@@ -387,21 +387,7 @@ class _Cabecera extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (semaforo != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: semaforo.color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                semaforo.etiqueta,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: semaforo.color,
-                ),
-              ),
-            ),
+          if (semaforo != null) ChipSemaforo(semaforo, grande: true),
           const SizedBox(height: 8),
           Text(
             '$dia · $hora',

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/ui/checkout/widgets/tamano_animado.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/themes/text_styles.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 
 /// Fondo blanco redondeado con sombra suave de las secciones.
@@ -131,6 +132,7 @@ class NotaPedidosEspeciales extends StatelessWidget {
                   key: ValueKey(esDomicilio),
                   text: TextSpan(
                     style: TextStyle(
+                        fontFamily: AppTextStyles.sans,
                         fontSize: 13,
                         height: 1.4,
                         color: AppColors.pierDoradoOscuro),

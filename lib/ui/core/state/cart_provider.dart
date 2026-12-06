@@ -1,15 +1,18 @@
 // lib/ui/core/state/cart_provider.dart
 //
 // Carrito compartido de la app (catálogo, detalle, badge, checkout y la
-// pantalla del carrito). Los cambios se ven al instante y se confirman con el
-// backend vía CarritoRepository; si el backend los rechaza se revierten y la
-// acción devuelve el motivo («Solo quedan 2 unidades») para que la vista lo
-// muestre. Devuelve null cuando todo salió bien.
+// pantalla del carrito), confirmado con el backend vía CarritoRepository.
+// Agregar no es optimista (#395): el renglón y el contador cambian solo
+// cuando el servidor confirma; mientras tanto el producto está «agregando».
+// Cambiar la cantidad y quitar sí se ven al instante y se revierten si el
+// backend los rechaza. Cada acción devuelve el motivo del rechazo («Solo
+// quedan 2 unidades») para que la vista lo muestre, o null si salió bien.
 import 'package:flutter/material.dart';
 import 'package:pier_reposteria/data/api_exception.dart';
 import 'package:pier_reposteria/data/repositories/carrito_repository.dart';
 import 'package:pier_reposteria/domain/models/cart_item_model.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
+import 'package:pier_reposteria/domain/models/temperatura.dart';
 import 'package:pier_reposteria/utils/logger.dart';
 
 class CartProvider with ChangeNotifier {
@@ -17,6 +20,18 @@ class CartProvider with ChangeNotifier {
 
   final CarritoRepository _repo;
   Map<String, CartItem> _items = {};
+
+  /// Productos con un alta en camino al servidor (#395).
+  final Set<String> _agregando = {};
+
+  /// Lo que devuelve [addItem], sin llamar al servidor, si ya hay un alta en
+  /// curso del mismo producto: dos POST se sumarían en el backend. La vista
+  /// no lo muestra como error.
+  static const String altaEnCurso = '\u0000alta-en-curso';
+
+  /// true mientras se espera la respuesta del alta de [productoId]: su botón
+  /// muestra que está cargando y no acepta otro toque.
+  bool agregando(String productoId) => _agregando.contains(productoId);
 
   Map<String, CartItem> get items => {..._items};
   int get itemCount => _items.length;
@@ -53,62 +68,42 @@ class CartProvider with ChangeNotifier {
     PierLog.info('Carrito cargado: ${_items.length} items');
   }
 
-  // ── Agregar al carrito (local + backend) ─────────────────────────
-  // [tamano] 'chico'|'grande'; [precioUnitario] precio base del tamaño elegido
-  // (solo para el optimista local; el backend recalcula con descuento al recargar).
-  Future<String?> addItem(Product product,
-      [int quantity = 1,
-      String tamano = 'chico',
-      double? precioUnitario]) async {
-    PierLog.info('Agregando al carrito: ${product.nombre} ($tamano x$quantity)');
-
-    final key = '${product.id}_$tamano';
-    final precio = precioUnitario ?? product.precio;
-
-    // Actualizar localmente primero (optimistic — sin descuento aún)
-    if (_items.containsKey(key)) {
-      _items.update(
-        key,
-        (e) => e.copyWith(quantity: e.quantity + quantity),
-      );
-    } else {
-      _items[key] = CartItem(
-        id: product.id,
-        nombre: product.nombre,
-        precio: precio,
-        quantity: quantity,
-        imagenUrl: product.imagenUrl,
-        tamano: tamano,
-      );
-    }
+  // ── Agregar al carrito (backend primero) ─────────────────────────
+  /// Agrega [quantity] de [product] en [tamano] ('chico'|'grande') y, si es
+  /// una bebida que se elige, en [temperatura]. Nada cambia hasta que el
+  /// servidor confirma; entonces se recarga el carrito (precios y descuentos
+  /// los pone el backend). Si el servidor pide elegir fría o caliente lanza
+  /// [EligeTemperaturaException] sin tocar el carrito.
+  Future<String?> addItem(
+    Product product, {
+    int quantity = 1,
+    String tamano = 'chico',
+    Temperatura? temperatura,
+  }) async {
+    if (!_agregando.add(product.id)) return altaEnCurso;
+    PierLog.info('Agregando al carrito: ${product.nombre} '
+        '($tamano${temperatura == null ? '' : ', ${temperatura.name}'} x$quantity)');
     notifyListeners();
-
     try {
       await _repo.agregar(
         productoId: int.tryParse(product.id) ?? product.id,
         cantidad: quantity,
         tamano: tamano,
+        temperatura: temperatura,
       );
+      // Recarga para traer el renglón con su carritoItemId y su precio; el
+      // producto sigue «agregando» hasta que el carrito ya lo muestra.
+      await _recargar();
+      return null;
+    } on EligeTemperaturaException {
+      rethrow;
     } on ApiException catch (e) {
       PierLog.error('Error al agregar al carrito backend: ${e.message}');
-      // Revertir si falló
-      final current = _items[key];
-      if (current != null) {
-        if (current.quantity <= quantity) {
-          _items.remove(key);
-        } else {
-          _items.update(
-            key,
-            (e) => e.copyWith(quantity: e.quantity - quantity),
-          );
-        }
-      }
-      notifyListeners();
       return e.message;
+    } finally {
+      _agregando.remove(product.id);
+      notifyListeners();
     }
-    // Recargar para obtener carritoItemId + descuentos actualizados
-    await _recargar();
-    return null;
   }
 
   // ── Cambiar cantidad (local + backend) ───────────────────────────

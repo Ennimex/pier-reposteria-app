@@ -32,30 +32,84 @@ enum EstadoComanda {
 }
 
 /// Urgencia de una comanda activa según los días que faltan para entregarla.
-/// Colores fijos, como en la web: no cambian con el tema de temporada.
+/// Colores fijos de la web (ESTILO_SEMAFORO en src/comandas/utilidades.ts):
+/// no cambian con la temporada ni con el color del rol, y el chip siempre
+/// lleva su etiqueta y un punto (#397).
 enum Semaforo {
-  vencida('Vencida', Color(0xFF111827)),
-  rojo('Urgente', Color(0xFFEF4444)),
-  naranja('Muy pronto', Color(0xFFF97316)),
-  amarillo('Esta semana', Color(0xFFF59E0B)),
-  verde('Con tiempo', Color(0xFF22C55E));
+  vencida(
+    'Vencida',
+    fondo: Color(0xFF1C1917),
+    texto: Color(0xFFFFFFFF),
+    franja: Color(0xFF1C1917),
+  ),
+  rojo(
+    'Urgente',
+    fondo: Color(0xFFFEE2E2),
+    texto: Color(0xFFB91C1C),
+    franja: Color(0xFFEF4444),
+  ),
+  naranja(
+    'Muy pronto',
+    fondo: Color(0xFFFFEDD5),
+    texto: Color(0xFFC2410C),
+    franja: Color(0xFFF97316),
+  ),
+  amarillo(
+    'Esta semana',
+    fondo: Color(0xFFFEF3C7),
+    texto: Color(0xFF92400E),
+    franja: Color(0xFFFBBF24),
+  ),
+  verde(
+    'Con tiempo',
+    fondo: Color(0xFFEBEFE1),
+    texto: Color(0xFF556332),
+    franja: Color(0xFF889E52),
+  );
 
-  const Semaforo(this.etiqueta, this.color);
+  const Semaforo(
+    this.etiqueta, {
+    required this.fondo,
+    required this.texto,
+    required this.franja,
+  });
 
   final String etiqueta;
-  final Color color;
+
+  /// Fondo del chip (el tono 100 de la web; «Vencida», casi negro).
+  final Color fondo;
+
+  /// Texto y punto del chip: 4.5:1 o más sobre [fondo].
+  final Color texto;
+
+  /// Franja lateral de la tarjeta.
+  final Color franja;
 }
 
 /// Áreas de producción que confirman «Enterado»; [name] es el rol del
 /// backend y la clave de `firmas`.
 enum AreaProduccion {
-  hornos('Hornos', Color(0xFFEA580C)),
-  decoracion('Decoración', Color(0xFFDB2777));
+  hornos('Hornos', relleno: Color(0xFFC2410C), texto: Color(0xFF9A3412)),
+  decoracion(
+    'Decoración',
+    relleno: Color(0xFFDB2777),
+    texto: Color(0xFFBE185D),
+  );
 
-  const AreaProduccion(this.etiqueta, this.color);
+  const AreaProduccion(
+    this.etiqueta, {
+    required this.relleno,
+    required this.texto,
+  });
 
   final String etiqueta;
-  final Color color;
+
+  /// Fondo de lo que lleva texto blanco, como «Enterado»: 5.18:1 y 4.60:1
+  /// (#397; la web usa #EA580C, que da 3.56:1).
+  final Color relleno;
+
+  /// Texto e íconos sobre el tinte del área: 4.5:1 o más (#397).
+  final Color texto;
 
   /// El área de un rol, o null si el rol no es de producción.
   static AreaProduccion? deRol(String? rol) =>

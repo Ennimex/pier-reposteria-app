@@ -32,7 +32,7 @@ Color _colorEstado(EstadoReembolso estado) => switch (estado) {
         AppColors.pierDoradoOscuro,
       EstadoReembolso.aprobado ||
       EstadoReembolso.procesado =>
-        AppColors.pierVerde,
+        AppColors.exito,
       EstadoReembolso.rechazado => AppColors.error,
     };
 
@@ -351,7 +351,7 @@ class _DetalleReembolso extends StatelessWidget {
                     if (paso == pasos.last)
                       FilledButton(
                         style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.pierVerde,
+                          backgroundColor: AppColors.pierVerdeRelleno,
                         ),
                         onPressed: () => unawaited(_dar(context, paso)),
                         child: Text(paso.etiqueta),

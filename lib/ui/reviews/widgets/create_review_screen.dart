@@ -227,7 +227,7 @@ class _CreateReviewScreenState extends State<CreateReviewScreen> {
                           navigator.pop(); // cierra la pantalla de reseña
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.pierVerde,
+                          backgroundColor: AppColors.pierVerdeRelleno,
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(50)),
                           elevation: 0,
@@ -244,22 +244,29 @@ class _CreateReviewScreenState extends State<CreateReviewScreen> {
                   EntradaSuave(
                     orden: 4,
                     retraso: espera,
+                    // #351: los lectores de pantalla lo anuncian como botón,
+                    // igual que «Entendido»; se ve igual que antes.
                     child: Center(
-                      child: PresionEscala(
-                        escala: AppMovimiento.escalaPresionChica,
-                        child: GestureDetector(
-                          onTap: () {
-                            Navigator.of(dialogContext).pop(); // cierra el diálogo
-                            navigator
-                              ..pop() // cierra la pantalla de reseña
-                              ..push(MaterialPageRoute(
-                                  builder: (_) => const MyReviewsScreen())).ignore();
-                          },
-                          child: Text('Ver mi reseña',
-                              style: TextStyle(
-                                  fontSize: 14,
-                                  color: AppColors.pierDoradoOscuro,
-                                  fontWeight: FontWeight.w600)),
+                      child: MergeSemantics(
+                        child: Semantics(
+                          button: true,
+                          child: PresionEscala(
+                            escala: AppMovimiento.escalaPresionChica,
+                            child: GestureDetector(
+                              onTap: () {
+                                Navigator.of(dialogContext).pop(); // cierra el diálogo
+                                navigator
+                                  ..pop() // cierra la pantalla de reseña
+                                  ..push(MaterialPageRoute(
+                                      builder: (_) => const MyReviewsScreen())).ignore();
+                              },
+                              child: Text('Ver mi reseña',
+                                  style: TextStyle(
+                                      fontSize: 14,
+                                      color: AppColors.pierDoradoOscuro,
+                                      fontWeight: FontWeight.w600)),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -694,9 +701,9 @@ class _CreateReviewScreenState extends State<CreateReviewScreen> {
                             ),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.pierVerde,
+                            backgroundColor: AppColors.pierVerdeRelleno,
                             disabledBackgroundColor:
-                                AppColors.pierVerde.withValues(alpha: 0.4),
+                                AppColors.pierVerdeRelleno.withValues(alpha: 0.4),
                             shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(50)),
                             elevation: 0,

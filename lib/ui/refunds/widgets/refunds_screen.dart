@@ -113,7 +113,7 @@ class _RefundsScreenState extends State<RefundsScreen>
       _showSnack(error, AppColors.error);
       return;
     }
-    _showSnack('Solicitud enviada con éxito', AppColors.pierVerde);
+    _showSnack('Solicitud enviada con éxito', AppColors.pierVerdeRelleno);
     _descripcionCtrl.clear();
     _tabController.animateTo(0);
   }
@@ -260,7 +260,7 @@ class _RefundsScreenState extends State<RefundsScreen>
                   labelColor: Colors.white,
                   unselectedLabelColor: AppColors.textSecondary,
                   indicator: BoxDecoration(
-                    color: AppColors.pierVerde,
+                    color: AppColors.pierVerdeRelleno,
                     borderRadius: BorderRadius.circular(50),
                   ),
                   indicatorSize: TabBarIndicatorSize.tab,
@@ -322,7 +322,7 @@ class _RefundsScreenState extends State<RefundsScreen>
         animation: _tabController.animation!,
         child: FloatingActionButton.extended(
           onPressed: () => _tabController.animateTo(1),
-          backgroundColor: AppColors.pierVerde,
+          backgroundColor: AppColors.pierVerdeRelleno,
           icon: const Icon(LucideIcons.plus, color: Colors.white),
           label: const Text('Nueva Solicitud',
               style: TextStyle(
@@ -877,9 +877,9 @@ class _RefundsScreenState extends State<RefundsScreen>
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.pierVerde,
+                  backgroundColor: AppColors.pierVerdeRelleno,
                   disabledBackgroundColor:
-                      AppColors.pierVerde.withValues(alpha: 0.4),
+                      AppColors.pierVerdeRelleno.withValues(alpha: 0.4),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(50)),
                   elevation: 0,

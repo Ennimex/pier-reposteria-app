@@ -141,11 +141,11 @@ class _FAQScreenState extends State<FAQScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 16, vertical: 8),
                             decoration: BoxDecoration(
-                              color: sel ? AppColors.pierVerde : Colors.white,
+                              color: sel ? AppColors.pierVerdeRelleno : Colors.white,
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
                                   color: sel
-                                      ? AppColors.pierVerde
+                                      ? AppColors.pierVerdeRelleno
                                       : AppColors.textSecondary
                                           .withValues(alpha: 0.2)),
                             ),
@@ -214,7 +214,7 @@ class _FAQScreenState extends State<FAQScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.pierVerde,
+        color: AppColors.pierVerdeRelleno,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(children: [

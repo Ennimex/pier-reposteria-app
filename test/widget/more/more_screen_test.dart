@@ -93,6 +93,26 @@ void main() {
   });
 
   group('MoreScreen (invitado)', () {
+    testWidgets('«Licencias de software» abre la pantalla de licencias (#398)',
+        (tester) async {
+      await _montar(tester, FakeApiClient());
+      final enlace = find.text('Licencias de software');
+
+      // El ListView construye la sección al acercarse; luego, a la vista.
+      await tester.scrollUntilVisible(enlace, 300,
+          scrollable: find
+              .descendant(
+                  of: find.byType(ListView), matching: find.byType(Scrollable))
+              .first);
+      await tester.ensureVisible(enlace);
+      await tester.pump();
+      await tester.tap(enlace);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(LicensePage), findsOneWidget);
+    });
+
     testWidgets('pinta el contacto del backend y no muestra contadores',
         (tester) async {
       final api = FakeApiClient(

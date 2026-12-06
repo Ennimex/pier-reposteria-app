@@ -40,7 +40,6 @@ import 'package:pier_reposteria/ui/repartidor/widgets/repartidor_main_screen.dar
 import 'package:pier_reposteria/ui/reviews/widgets/create_review_screen.dart';
 import 'package:pier_reposteria/ui/reviews/widgets/product_reviews_screen.dart';
 // Roles internos (empleado / gerencia / dirección) → panel web
-import 'package:pier_reposteria/ui/roles/widgets/panel_web_screen.dart';
 // Splash
 import 'package:pier_reposteria/ui/splash/widgets/splash_screen.dart';
 import 'package:pier_reposteria/utils/logger.dart';
@@ -54,7 +53,6 @@ class AppRoutes {
   static const String verificarEmail      = '/verificar-email';
   static const String main                = '/main';
   static const String repartidor          = '/repartidor';
-  static const String panelWeb            = '/panel-web';
   static const String comandas            = '/comandas';
   static const String nosotros            = '/nosotros';
   static const String contacto            = '/contacto';
@@ -126,7 +124,6 @@ class AppRoutes {
         final isProtected = protectedRoutes.contains(loc) ||
             loc.startsWith('/cliente/pedido') ||
             loc == repartidor ||
-            loc == panelWeb ||
             loc == comandas;
 
         if (isProtected && !isAuth) return login;
@@ -169,7 +166,6 @@ class AppRoutes {
 
         GoRoute(path: main,        pageBuilder: _raiz((c, s) => const MainScreen())),
         GoRoute(path: repartidor,  pageBuilder: _raiz((c, s) => const RepartidorMainScreen())),
-        GoRoute(path: panelWeb,    pageBuilder: _raiz((c, s) => const PanelWebScreen())),
         GoRoute(path: comandas,    pageBuilder: _raiz((c, s) => const AgendaComandasScreen())),
         GoRoute(path: nosotros, pageBuilder: _raiz((c, s) => const AboutUsScreen())),
         GoRoute(path: contacto, pageBuilder: _raiz((c, s) => const ContactScreen())),

@@ -46,7 +46,7 @@ class CatalogoHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.pierVerde,
+      color: AppColors.pierVerdeRelleno,
       padding: EdgeInsets.only(
         top: MediaQuery.of(context).padding.top + 12,
         left: 20, right: 20, bottom: 10,
@@ -268,9 +268,9 @@ class _CatalogoCategoriasState extends State<CatalogoCategorias> {
                     curve: AppMovimiento.curvaEstandar,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
-                      color: sel ? AppColors.pierVerde : Colors.white,
+                      color: sel ? AppColors.pierVerdeRelleno : Colors.white,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: sel ? AppColors.pierVerde : AppColors.textSecondary.withValues(alpha: 0.2)),
+                      border: Border.all(color: sel ? AppColors.pierVerdeRelleno : AppColors.textSecondary.withValues(alpha: 0.2)),
                     ),
                     // Ícono y texto cambian de color junto con el fondo (antes
                     // saltaban mientras el fondo se rellenaba).
@@ -454,7 +454,7 @@ class _CatalogoVacioState extends State<CatalogoVacio>
               icon: const Icon(LucideIcons.refreshCw, color: Colors.white),
               label: Text(widget.textoAccion, style: const TextStyle(color: Colors.white)),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.pierVerde,
+                backgroundColor: AppColors.pierVerdeRelleno,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),

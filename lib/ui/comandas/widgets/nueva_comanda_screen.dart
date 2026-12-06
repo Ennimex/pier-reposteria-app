@@ -165,7 +165,7 @@ class _NuevaComandaScreenState extends State<NuevaComandaScreen> {
     avisos.showSnackBar(SnackBar(
       content: Text([creada.mensaje, ...creada.advertencias].join('\n')),
       backgroundColor: creada.advertencias.isEmpty
-          ? AppColors.pierVerde
+          ? AppColors.pierVerdeRelleno
           : AppColors.aviso,
       behavior: SnackBarBehavior.floating,
     ));
@@ -178,7 +178,7 @@ class _NuevaComandaScreenState extends State<NuevaComandaScreen> {
     return Scaffold(
       backgroundColor: AppColors.pierArena,
       appBar: AppBar(
-        backgroundColor: AppColors.pierVerde,
+        backgroundColor: AppColors.pierVerdeRelleno,
         foregroundColor: Colors.white,
         title: ListenableBuilder(
           listenable: _vm,
@@ -202,7 +202,7 @@ class _NuevaComandaScreenState extends State<NuevaComandaScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.pierVerde,
+                      backgroundColor: AppColors.pierVerdeRelleno,
                       minimumSize: const Size.fromHeight(48),
                     ),
                     onPressed: _vm.guardando ? null : _guardar,

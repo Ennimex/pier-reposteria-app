@@ -70,7 +70,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     if (!mounted) return;
     if (mensaje != null) {
       setState(() => _reenvios++);
-      mostrarAvisoAuth(context, mensaje, color: AppColors.pierVerde);
+      mostrarAvisoAuth(context, mensaje, color: AppColors.pierVerdeRelleno);
     } else if (_vm.error != null) {
       mostrarAvisoAuth(context, _vm.error!);
     }

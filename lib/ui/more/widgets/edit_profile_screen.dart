@@ -7,16 +7,20 @@ import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/more/view_model/edit_profile_view_model.dart';
+import 'package:pier_reposteria/ui/more/view_model/foto_perfil_view_model.dart';
+import 'package:pier_reposteria/ui/more/widgets/foto_perfil_editable.dart';
 import 'package:pier_reposteria/utils/logger.dart';
 import 'package:pier_reposteria/utils/validators.dart';
 import 'package:provider/provider.dart';
 
 class EditProfileScreen extends StatefulWidget {
-  /// [viewModel] solo se pasa en pruebas; en la app la pantalla crea el suyo
-  /// con la sesión actual.
-  const EditProfileScreen({super.key, this.viewModel});
+  /// [viewModel] y [elegirFoto] solo se pasan en pruebas; en la app la
+  /// pantalla crea el suyo con la sesión actual y la foto sale de
+  /// image_picker.
+  const EditProfileScreen({super.key, this.viewModel, this.elegirFoto});
 
   final EditProfileViewModel? viewModel;
+  final ElegirFoto? elegirFoto;
 
   @override
   State<EditProfileScreen> createState() => _EditProfileScreenState();
@@ -37,6 +41,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       TextEditingController(text: _vm.apellido);
   late final TextEditingController _telefonoCtrl =
       TextEditingController(text: _vm.telefono);
+
+  // También es dueño del de la foto (#393): mientras se sube o se quita,
+  // «Guardar» espera. Las dos respuestas de PUT /usuarios/perfil/actualizar
+  // traen avatar_url, y si se cruzan la sesión podría quedarse con la vieja.
+  late final FotoPerfilViewModel _fotoVm =
+      FotoPerfilViewModel(repo: context.read<CuentaRepository>());
 
   // Cada guardado exitoso abre un anillo dorado alrededor del avatar.
   int _guardados = 0;
@@ -62,6 +72,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _apellidoCtrl.dispose();
     _telefonoCtrl.dispose();
     _vm.dispose();
+    _fotoVm.dispose();
     super.dispose();
   }
 
@@ -84,7 +95,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           SizedBox(width: 8),
           Text('Perfil actualizado'),
         ]),
-        backgroundColor: AppColors.pierVerde,
+        backgroundColor: AppColors.pierVerdeRelleno,
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.all(16),
         shape: RoundedRectangleBorder(
@@ -108,7 +119,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     // Observa el tema de temporada: repinta la pantalla si cambia la paleta
     context.watch<TemaProvider>();
     return ListenableBuilder(
-      listenable: _vm,
+      listenable: Listenable.merge([_vm, _fotoVm]),
       builder: (context, _) => _buildPantalla(context),
     );
   }
@@ -117,10 +128,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final email = _vm.email;
     final guardando = _vm.guardando;
     final cambios = _vm.hayCambios;
+    final fotoOcupada = _fotoVm.ocupado;
+    final puedeGuardar = cambios && !guardando && !fotoOcupada;
     // La página llega con un push: el formulario entra en cascada cuando ya
     // se deslizó casi toda (una sola vez).
     const retraso = AppMovimiento.trasEmpuje;
-    final colorGuardar = cambios
+    final colorGuardar = cambios && !fotoOcupada
         ? AppColors.pierVerde
         : AppColors.textSecondary.withValues(alpha: 0.5);
 
@@ -168,13 +181,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                   // Guardar — verde si hay cambios pendientes (el color
                   // cambia con un fundido y el texto en sitio). Deshabilitado
-                  // no recibe el toque: así tampoco se hunde.
+                  // (también mientras se guarda la foto) no recibe el
+                  // toque: así tampoco se hunde.
                   IgnorePointer(
-                    ignoring: guardando || !cambios,
+                    ignoring: !puedeGuardar,
                     child: PresionEscala(
                       escala: AppMovimiento.escalaPresionChica,
                       child: GestureDetector(
-                        onTap: (guardando || !cambios) ? null : _guardar,
+                        onTap: puedeGuardar ? _guardar : null,
                         child: TweenAnimationBuilder<Color?>(
                           tween: ColorTween(end: colorGuardar),
                           duration: AppMovimiento.duracion(
@@ -212,24 +226,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
 
-                      // ── AVATAR (iniciales) ────────────────────
-                      // Las iniciales cambian con un pop mientras se
-                      // escribe; al guardar, un anillo dorado se abre.
+                      // ── FOTO (#393) ───────────────────────────
+                      // La misma pieza de «Mi perfil»: la foto o, sin foto,
+                      // las iniciales del formulario, que cambian con un
+                      // pop mientras se escribe. «Cambiar foto» abre la
+                      // misma hoja; al guardar, el anillo dorado se abre
+                      // alrededor del círculo.
                       EntradaSuave(
                         retraso: retraso,
                         escalaInicial: 0.9,
                         child: Center(
-                          child: _AnilloGuardado(
-                            guardados: _guardados,
-                            child: Container(
-                              width: 100, height: 100,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                    color: AppColors.pierDorado, width: 2),
-                              ),
-                              child: _buildAvatarIniciales(_vm.iniciales),
+                          child: FotoPerfilEditable(
+                            diametro: 100,
+                            viewModel: _fotoVm,
+                            elegirFoto: widget.elegirFoto,
+                            iniciales: _vm.iniciales,
+                            mostrarTextoCambiar: true,
+                            envolverAvatar: (avatar) => _AnilloGuardado(
+                              guardados: _guardados,
+                              child: avatar,
                             ),
                           ),
                         ),
@@ -365,8 +380,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           width: double.infinity,
                           height: 54,
                           child: ElevatedButton.icon(
-                            onPressed:
-                                (guardando || !cambios) ? null : _guardar,
+                            onPressed: puedeGuardar ? _guardar : null,
                             icon: CambioAnimado(
                               tipo: TipoCambio.escalar,
                               alineacion: Alignment.center,
@@ -394,7 +408,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                       fontWeight: FontWeight.bold)),
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.pierVerde,
+                              backgroundColor: AppColors.pierVerdeRelleno,
                               disabledBackgroundColor: AppColors.textSecondary.withValues(alpha: 0.3),
                               shape: RoundedRectangleBorder(
                                   borderRadius:
@@ -473,23 +487,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       validator: validator,
     );
   }
-
-  // Las iniciales nuevas entran con un pop (las de antes se apagan).
-  Widget _buildAvatarIniciales(String iniciales) => Center(
-        child: CambioAnimado(
-          tipo: TipoCambio.escalar,
-          alineacion: Alignment.center,
-          child: Text(
-            iniciales,
-            key: ValueKey<String>(iniciales),
-            style: const TextStyle(
-                fontFamily: 'Playfair Display',
-                fontSize: 36,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary),
-          ),
-        ),
-      );
 }
 
 /// Anillo dorado que se abre y se apaga alrededor del avatar cada vez que

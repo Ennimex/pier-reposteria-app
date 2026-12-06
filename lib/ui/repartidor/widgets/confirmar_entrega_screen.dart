@@ -407,7 +407,7 @@ class _CobroCard extends StatelessWidget {
               width: 46,
               height: 46,
               decoration: BoxDecoration(
-                color: esEfectivo ? AppColors.pierVerde : AppColors.pierDorado,
+                color: esEfectivo ? AppColors.pierVerdeRelleno : AppColors.pierDorado,
                 shape: BoxShape.circle,
               ),
               child: Icon(

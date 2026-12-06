@@ -23,7 +23,7 @@ enum _Accion { aprobar, rechazar, responder }
 
 Color _colorEstado(EstadoResena estado) => switch (estado) {
       EstadoResena.enRevision => AppColors.pierDoradoOscuro,
-      EstadoResena.aprobada => AppColors.pierVerde,
+      EstadoResena.aprobada => AppColors.exito,
       EstadoResena.rechazada => AppColors.error,
     };
 
@@ -264,7 +264,7 @@ class _TarjetaResena extends StatelessWidget {
                 if (puedeModerar) ...[
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.pierVerde,
+                      backgroundColor: AppColors.pierVerdeRelleno,
                     ),
                     onPressed: () => alHacer(_Accion.aprobar),
                     icon: const Icon(LucideIcons.thumbsUp, size: 18),

@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:pier_reposteria/domain/models/entrega_model.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/themes/contraste.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/repartidor/view_model/repartidor_view_model.dart';
 import 'package:pier_reposteria/ui/repartidor/widgets/movimiento_repartidor.dart';
@@ -50,13 +51,38 @@ String formatHorarioEntrega(String? raw) {
   return '${dt.day} ${meses[dt.month - 1]} · ${formatHora(dt)}';
 }
 
-/// Aviso flotante: verde si [ok], rojo si no.
-void mostrarAviso(BuildContext context, String mensaje, {bool ok = false}) {
-  ScaffoldMessenger.of(context).showSnackBar(
+/// Aviso flotante: verde si [ok], rojo si no. Con [reintentar] lleva el
+/// botón «Reintentar» y dura el doble (8 s) para dar tiempo de tocarlo; se
+/// cierra solo para no tapar la pantalla (un SnackBar con acción se quedaría
+/// hasta que lo cierren). Con lector de pantalla sí se queda, con su «x»: en
+/// 8 s no siempre se alcanza a llegar al botón. Sale en [avisos] si se da
+/// (una pantalla con sus propios avisos); si no, en el más cercano.
+void mostrarAviso(
+  BuildContext context,
+  String mensaje, {
+  bool ok = false,
+  VoidCallback? reintentar,
+  ScaffoldMessengerState? avisos,
+}) {
+  final esperaAlLector =
+      reintentar != null && MediaQuery.accessibleNavigationOf(context);
+  (avisos ?? ScaffoldMessenger.of(context)).showSnackBar(
     SnackBar(
       content: Text(mensaje),
-      backgroundColor: ok ? AppColors.pierVerde : AppColors.error,
+      backgroundColor: ok ? AppColors.pierVerdeRelleno : AppColors.error,
       behavior: SnackBarBehavior.floating,
+      duration: reintentar == null
+          ? const Duration(seconds: 4)
+          : const Duration(seconds: 8),
+      persist: esperaAlLector,
+      showCloseIcon: esperaAlLector,
+      action: reintentar == null
+          ? null
+          : SnackBarAction(
+              label: 'Reintentar',
+              textColor: Colors.white,
+              onPressed: reintentar,
+            ),
     ),
   );
 }
@@ -111,7 +137,7 @@ class EstadoEntregaChip extends StatelessWidget {
                     // camino: el azul de «En camino» se compara tal cual.
                     color: color == const Color(0xFF5B7BA5)
                         ? color
-                        : _darken(color),
+                        : _legible(color),
                   ),
                 ),
               ),
@@ -122,11 +148,12 @@ class EstadoEntregaChip extends StatelessWidget {
     );
   }
 
-  // Oscurece ligeramente para asegurar contraste del texto sobre el fondo tenue.
-  Color _darken(Color c) {
-    final hsl = HSLColor.fromColor(c);
-    return hsl.withLightness((hsl.lightness - 0.12).clamp(0.0, 1.0)).toColor();
-  }
+  /// [c] oscurecido lo justo para dar 4.5:1 sobre su tinte, contado sobre
+  /// el fondo más oscuro de la paleta (#397).
+  Color _legible(Color c) => oscurecerHasta(
+        c,
+        Color.alphaBlend(c.withValues(alpha: 0.12), AppColors.pierArenaOscuro),
+      );
 }
 
 /// Avatar circular con iniciales.

@@ -526,7 +526,7 @@ class _InsigniaExitoState extends State<InsigniaExito>
               width: 56,
               height: 56,
               decoration: BoxDecoration(
-                color: AppColors.pierVerde,
+                color: AppColors.pierVerdeRelleno,
                 shape: BoxShape.circle,
               ),
               child: FadeTransition(

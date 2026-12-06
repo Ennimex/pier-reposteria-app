@@ -105,7 +105,7 @@ class HomePromoBanner extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [AppColors.pierVerdeOscuro, AppColors.pierVerde],
+            colors: [AppColors.pierVerdeOscuro, AppColors.pierVerdeRelleno],
           ),
           borderRadius: BorderRadius.circular(20),
           boxShadow: [BoxShadow(

@@ -238,6 +238,27 @@ void main() {
       expect(find.text('Cuadrícula'), findsOneWidget);
     });
 
+    // #362: en lista no hay foto que ceda su lugar al texto; con la letra
+    // del sistema grande, la celda crece igual que la letra.
+    testWidgets('en lista las tarjetas crecen con la letra del sistema',
+        (tester) async {
+      await _montar(tester);
+      await tester.tap(find.text('Cuadrícula'));
+      await tester.pumpAndSettle();
+      final normal = tester.getSize(find.byType(ProductoCatalogoCard).first);
+
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+
+      final grande = tester.getSize(find.byType(ProductoCatalogoCard).first);
+      expect(grande.width, normal.width);
+      expect(
+        grande.height,
+        moreOrLessEquals(normal.height * 1.5, epsilon: 0.01),
+      );
+    }, tags: 'regresion');
+
     testWidgets('el chip de categoría filtra y "Quitar filtros" lo regresa',
         (tester) async {
       await _montar(tester);
@@ -471,7 +492,14 @@ void main() {
       expect(find.text('Chocoflan agregado'), findsOneWidget);
       final alta = api.llamadas.lastWhere((l) =>
           l.endpoint == ApiConstants.carrito && l.metodo == 'POST-Auth');
-      expect(alta.body, {'producto_id': 1, 'cantidad': 1, 'tamano': 'chico'});
+      expect(alta.body, {
+        'producto_id': 1,
+        'cantidad': 1,
+        'tamano': 'chico',
+        // #395: siempre exige la temperatura
+        'temperatura': null,
+        'exigir_temperatura': true,
+      });
     }, tags: 'regresion');
 
     // #275: sin red, GET /favoritos/ids falla y el detalle de un favorito

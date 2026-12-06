@@ -21,7 +21,7 @@ void avisarAtencion(BuildContext context, ResultadoAtencion resultado) {
       SnackBar(
         content: Text(resultado.mensaje),
         backgroundColor:
-            resultado.ok ? AppColors.pierVerde : AppColors.error,
+            resultado.ok ? AppColors.pierVerdeRelleno : AppColors.error,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -419,7 +419,7 @@ class _DialogoAtencionState extends State<_DialogoAtencion> {
         ),
         FilledButton(
           style: FilledButton.styleFrom(
-            backgroundColor: p.peligro ? AppColors.error : AppColors.pierVerde,
+            backgroundColor: p.peligro ? AppColors.error : AppColors.pierVerdeRelleno,
           ),
           onPressed: _aceptar,
           child: Text(p.boton),

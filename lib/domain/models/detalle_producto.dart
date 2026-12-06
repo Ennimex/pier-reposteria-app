@@ -13,6 +13,9 @@ class DetalleProducto {
     required this.resenas,
     required this.totalResenas,
     required this.rating,
+    this.opcionTemperatura = false,
+    this.precioFrioChico,
+    this.precioFrioGrande,
   });
 
   /// `{producto: {imagenes, reviews, rating_promedio}, resenas: [...]}`.
@@ -32,6 +35,9 @@ class DetalleProducto {
           : const [],
       totalResenas: int.tryParse(datos['reviews']?.toString() ?? '') ?? 0,
       rating: double.tryParse(datos['rating_promedio']?.toString() ?? '') ?? 0,
+      opcionTemperatura: datos['opcion_temperatura'] == true,
+      precioFrioChico: double.tryParse('${datos['precio_frio_chico']}'),
+      precioFrioGrande: double.tryParse('${datos['precio_frio_grande']}'),
     );
   }
 
@@ -40,6 +46,12 @@ class DetalleProducto {
   final List<ResenaProducto> resenas;
   final int totalResenas;
   final double rating;
+
+  /// Bebida fría o caliente (#395) y sus precios fríos, por si el producto
+  /// llegó al detalle desde una lista que no los trae (favoritos, Novedades).
+  final bool opcionTemperatura;
+  final double? precioFrioChico;
+  final double? precioFrioGrande;
 
   static List<String> _urls(dynamic imagenes) {
     var lista = imagenes;

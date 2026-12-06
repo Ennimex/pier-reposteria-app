@@ -107,7 +107,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(resultado.mensaje),
       backgroundColor:
-          resultado.cancelado ? AppColors.pierVerde : AppColors.error,
+          resultado.cancelado ? AppColors.pierVerdeRelleno : AppColors.error,
       behavior: SnackBarBehavior.floating,
     ));
   }

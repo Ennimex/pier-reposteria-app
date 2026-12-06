@@ -5,6 +5,7 @@
 // fechas, para que web y app cambien juntas desde el mismo panel de
 // Personalización. Si se agrega un tema allá, hay que agregarlo acá.
 import 'package:flutter/material.dart';
+import 'package:pier_reposteria/ui/core/themes/contraste.dart';
 
 /// Los 8 tokens de color que la web pinta como variables CSS --pier-*.
 /// Aquí alimentan los getters dinámicos de AppColors.
@@ -18,6 +19,10 @@ class PaletaPier {
   final Color arena;
   final Color arenaOscuro;
 
+  /// Color fijo de los estados positivos (entregada, lista, resuelta) en
+  /// las paletas de rol; null en los temas de temporada (#397).
+  final Color? positivo;
+
   const PaletaPier({
     required this.verde,
     required this.verdeOscuro,
@@ -27,7 +32,21 @@ class PaletaPier {
     required this.doradoClaro,
     required this.arena,
     required this.arenaOscuro,
+    this.positivo,
   });
+
+  /// El verde de las superficies con texto blanco (barras, botones
+  /// rellenos, avisos, avatares): [verde] si da 4.5:1 o más con el blanco
+  /// y, si no, [verdeOscuro], como en Primavera y Verano (#397). La paleta
+  /// no cambia, así sigue siendo espejo de la web.
+  Color get verdeRelleno =>
+      contraste(verde, const Color(0xFFFFFFFF)) >= contrasteMinimoTexto
+          ? verde
+          : verdeOscuro;
+
+  /// Los estados positivos: [positivo] con color de rol (para no
+  /// confundirse con él) y, con la temporada, [verde].
+  Color get verdePositivo => positivo ?? verde;
 }
 
 /// Rango mes/día para el modo automático; puede cruzar el año
@@ -61,20 +80,18 @@ class TemaPier {
   });
 }
 
-/// Pier Clásico. verdeOscuro y doradoOscuro conservan los valores HISTÓRICOS
-/// de la app (0xFF4A5A2B / 0xFFB8895C), ligeramente distintos de los de la
-/// web (#556332 / #b8894f), para que la app se vea idéntica a como era antes
-/// del theming dinámico. Los 3 tokens que la app no tenía (claro/arenaOscuro)
-/// sí toman los valores web.
+/// Pier Clásico, con los mismos 8 colores que la web (#397). Antes,
+/// verdeOscuro y doradoOscuro conservaban los tonos de la app previos al
+/// theming dinámico (0xFF4A5A2B y 0xFFB8895C).
 const TemaPier temaNormal = TemaPier(
   id: 'normal',
   nombre: 'Pier Clásico',
   colores: PaletaPier(
     verde: Color(0xFF6B7C3E),
-    verdeOscuro: Color(0xFF4A5A2B),
+    verdeOscuro: Color(0xFF556332),
     verdeClaro: Color(0xFF8A9B5E),
     dorado: Color(0xFFD4A574),
-    doradoOscuro: Color(0xFFB8895C),
+    doradoOscuro: Color(0xFFB8894F),
     doradoClaro: Color(0xFFE8C9A0),
     arena: Color(0xFFF5F1ED),
     arenaOscuro: Color(0xFFE8E0D5),

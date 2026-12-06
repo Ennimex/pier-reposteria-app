@@ -14,12 +14,14 @@ import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/data/repositories/configuracion_repository.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
+import 'package:pier_reposteria/domain/models/temperatura.dart';
 import 'package:pier_reposteria/ui/auth/widgets/login_screen.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
 import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/ui/hoja_temperatura.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/products/view_model/product_detail_view_model.dart';
 import 'package:pier_reposteria/ui/products/widgets/detalle_badges.dart';
@@ -189,9 +191,32 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
       _irALogin();
       return;
     }
-    if (_producto.agotado || _agregando) return; // agotado: el botón ya es "Avísame"
+    final cart = context.read<CartProvider>();
+    final promociones = context.read<ProductProvider>();
+    // agotado: el botón ya es "Avísame"; agregando: ya va un alta (#395).
+    if (_producto.agotado || _agregando || cart.agregando(_producto.id)) {
+      return;
+    }
+    double conPromocion(double precio) =>
+        promociones.precioConDescuento(_producto.id, precio);
+    // Bebida fría o caliente sin elegir: la misma hoja que en el catálogo,
+    // con los precios del selector; lo elegido queda marcado (#395).
+    if (_vm.pideTemperatura && _vm.temperatura == null) {
+      final elegida = await mostrarHojaTemperatura(
+        context,
+        nombre: _producto.nombre,
+        opciones: [
+          for (final opcion in _vm.opcionesTemperatura)
+            OpcionTemperatura(
+                opcion.temperatura, conPromocion(opcion.precio)),
+        ],
+      );
+      if (elegida == null || !mounted) return;
+      _vm.elegirTemperatura(elegida);
+    }
     final tamano = _vm.tamanoParaCarrito;
     final cantidad = _vm.cantidad;
+    final temperatura = _vm.temperatura;
     PierLog.info('🛒 Agregando: ${_producto.nombre} ($tamano) x$cantidad');
     _agregando = true;
     // Con «reducir movimiento» el botón no rebota.
@@ -203,21 +228,31 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     // responde, la insignia de la barra la espera en vez de rebotar.
     final error = await VueloAlCarrito.lanzarAlConfirmar(
       context,
-      context
-          .read<CartProvider>()
-          .addItem(_producto, cantidad, tamano, _vm.precioBase),
+      agregarConTemperatura(
+        context,
+        nombre: _producto.nombre,
+        temperatura: temperatura,
+        conPromocion: conPromocion,
+        agregar: (t) => cart.addItem(_producto,
+            quantity: cantidad, tamano: tamano, temperatura: t),
+      ),
       imagenUrl: _producto.imagenUrl,
       origen: _botonAnadir,
     );
     _agregando = false;
-    if (!mounted) return;
+    if (!mounted || altaSilenciosa(error)) return;
     if (error != null) {
       _error(error);
       return;
     }
     final sufijoTam = tamano == 'grande' ? ' (Grande)' : '';
-    _aviso('$cantidad × ${_producto.nombre}$sufijoTam agregado',
-        icono: Icons.check_circle_rounded, color: AppColors.pierVerde);
+    final sufijoTemp = switch (etiquetaTemperatura(temperatura,
+        sinElegir: false)) {
+      final etiqueta? => ' · $etiqueta',
+      null => '',
+    };
+    _aviso('$cantidad × ${_producto.nombre}$sufijoTam$sufijoTemp agregado',
+        icono: Icons.check_circle_rounded, color: AppColors.pierVerdeRelleno);
     Navigator.pop(context);
   }
 
@@ -228,23 +263,32 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
       _irALogin();
       return;
     }
+    final cart = context.read<CartProvider>();
+    final promociones = context.read<ProductProvider>();
+    // Ya va un alta de este producto (#395): ni otra alta ni rebote.
+    if (cart.agregando(p.id)) return;
     PierLog.info('🛒 Agregando relacionado: ${p.nombre}');
     // El botón responde al toque, como «Añadir»; solo la miniatura espera a
     // que el backend acepte.
     _pulsoRecomendado(p.id);
     final error = await VueloAlCarrito.lanzarAlConfirmar(
       boton,
-      context.read<CartProvider>().addItem(p),
+      agregarConTemperatura(
+        context,
+        nombre: p.nombre,
+        conPromocion: (precio) => promociones.precioConDescuento(p.id, precio),
+        agregar: (t) => cart.addItem(p, temperatura: t),
+      ),
       imagenUrl: p.imagenUrl,
     );
-    if (!mounted) return;
+    if (!mounted || altaSilenciosa(error)) return;
     if (error != null) {
       _error(error);
       return;
     }
     _aviso('${p.nombre} agregado',
         icono: Icons.check_circle_rounded,
-        color: AppColors.pierVerde,
+        color: AppColors.pierVerdeRelleno,
         segundos: 2);
   }
 
@@ -387,6 +431,27 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                             ],
                           ),
                         ),
+                      // Bebida fría o caliente (#395): nada elegido al
+                      // entrar; «Añadir» sin elegir abre la hoja.
+                      if (_vm.pideTemperatura)
+                        _entrada(
+                          4,
+                          'temperatura',
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: 28),
+                              const Text('¿Cómo la quieres?',
+                                  style: TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.textPrimary)),
+                              const SizedBox(height: 14),
+                              DetalleSelectorTemperatura(
+                                  viewModel: _vm, promociones: promociones),
+                            ],
+                          ),
+                        ),
                       const SizedBox(height: 24),
                       _entrada(
                         5,
@@ -398,6 +463,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                           onAgregar: _addToCart,
                           onAvisarme: _avisarme,
                           claveBoton: _botonAnadir,
+                          agregando: context
+                              .watch<CartProvider>()
+                              .agregando(_producto.id),
                         ),
                         // La barra de compra llega con un pequeño pop.
                         escalaInicial: 0.96,

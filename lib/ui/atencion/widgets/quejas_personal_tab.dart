@@ -52,7 +52,7 @@ List<String> _rapidasDe(String tipo) =>
 Color _colorEstado(EstadoQueja estado) => switch (estado) {
       EstadoQueja.pendiente => AppColors.pierDoradoOscuro,
       EstadoQueja.enProceso => AppColors.textSecondary,
-      EstadoQueja.resuelto => AppColors.pierVerde,
+      EstadoQueja.resuelto => AppColors.exito,
     };
 
 Color _colorPrioridad(PrioridadQueja prioridad) =>
@@ -342,7 +342,7 @@ class _DetalleQuejaState extends State<_DetalleQueja> {
             ),
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.pierVerde,
+                backgroundColor: AppColors.pierVerdeRelleno,
               ),
               onPressed: () => _responder(resolver: true),
               icon: const Icon(LucideIcons.send, size: 18),

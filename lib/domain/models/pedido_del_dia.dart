@@ -6,11 +6,12 @@
 // tipo_entrega, por_confirmar, total, cliente_nombre, cliente_apellido,
 // cliente_telefono, compromiso, entrega_id, repartidor_nombre,
 // repartidor_apellido, direccion_entrega{…}, notas, items[{nombre,
-// cantidad, tamano}]}] y GET /entregas/repartidores -> repartidores[{id,
+// cantidad, tamano, temperatura}]}] y GET /entregas/repartidores -> repartidores[{id,
 // nombre, apellido, telefono, disponible, entregas_activas}].
 // `compromiso` es la hora de recogida o de entrega (o la de creación) en
 // UTC; la app la muestra y la compara en la hora de México (UTC−6 todo el
 // año desde 2022, como la sucursal).
+import 'package:pier_reposteria/domain/models/temperatura.dart';
 
 /// Hora de México de un instante en UTC.
 DateTime horaDeMexico(DateTime instante) =>
@@ -46,6 +47,7 @@ class PedidoDelDia {
     this.direccion,
     this.notas,
     this.productos = const [],
+    this.bebidasSinElegir = false,
   });
 
   /// null si falta el id.
@@ -89,8 +91,16 @@ class PedidoDelDia {
               [
                 '${i['cantidad'] ?? 1} × ${texto(i['nombre'])}',
                 if (texto(i['tamano']) case final t?) '($t)',
+                if (etiquetaTemperatura(temperaturaDeApi(i['temperatura']),
+                        sinElegir: i['temperatura'] == 'sin_elegir',
+                        paraPersonal: true)
+                    case final e?)
+                  '· $e',
               ].join(' '),
       ],
+      bebidasSinElegir: json['items'] is List &&
+          (json['items'] as List)
+              .any((i) => i is Map && i['temperatura'] == 'sin_elegir'),
     );
   }
 
@@ -115,8 +125,13 @@ class PedidoDelDia {
   final String? direccion;
   final String? notas;
 
-  /// «2 × Pastel de chocolate (grande)».
+  /// «2 × Pastel de chocolate (grande)»; una bebida agrega su temperatura
+  /// («1 × Moka (chico) · Fría»).
   final List<String> productos;
+
+  /// Alguna bebida del pedido llegó sin elegir fría o caliente (#395), esté
+  /// o no entre los productos que muestra la tarjeta.
+  final bool bebidasSinElegir;
 
   GrupoPedido get grupo {
     if (porConfirmar) return GrupoPedido.porConfirmar;

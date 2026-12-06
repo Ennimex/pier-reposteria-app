@@ -33,7 +33,10 @@ void main() {
           rol: rol,
         );
 
-        await tester.tap(find.byTooltip('Actividad del equipo'));
+        // Desde el menú ⋮ (#397): en la barra, el título no cabía.
+        await tester.tap(find.byTooltip('Más opciones'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Actividad del equipo'));
         await tester.pumpAndSettle();
 
         expect(find.byType(ActividadEquipoScreen), findsOneWidget);
@@ -56,7 +59,11 @@ void main() {
           rol: rol,
         );
 
-        expect(find.byTooltip('Actividad del equipo'), findsNothing);
+        await tester.tap(find.byTooltip('Más opciones'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Actividad del equipo'), findsNothing);
+        expect(find.text('Cerrar sesión'), findsOneWidget);
       });
     }
 

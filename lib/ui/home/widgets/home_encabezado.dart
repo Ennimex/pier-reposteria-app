@@ -531,7 +531,7 @@ class HomeBuscador extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
-                    color: AppColors.pierVerde,
+                    color: AppColors.pierVerdeRelleno,
                     borderRadius: BorderRadius.circular(50),
                   ),
                   child: const Text('Buscar',

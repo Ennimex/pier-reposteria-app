@@ -11,6 +11,7 @@ import 'package:pier_reposteria/ui/repartidor/view_model/repartidor_view_model.d
 import 'package:pier_reposteria/ui/repartidor/widgets/entrega_detail_screen.dart';
 import 'package:pier_reposteria/ui/repartidor/widgets/movimiento_repartidor.dart';
 import 'package:pier_reposteria/ui/repartidor/widgets/repartidor_ui.dart';
+import 'package:pier_reposteria/utils/formatters.dart';
 
 /// Abre el detalle de [entrega]; lo que cambie ahí recarga el panel.
 Future<bool?> abrirEntrega(
@@ -294,12 +295,13 @@ class EntregaCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
+                  // Sin «…»: si no cabe, la hora pasa entera al segundo
+                  // renglón (#397).
                   child: IconoTexto(
                     icono: LucideIcons.clock,
-                    texto: formatHorarioEntrega(entrega.horarioEntrega),
+                    texto: sinCortes(formatHorarioEntrega(entrega.horarioEntrega)),
                     tamanoIcono: 18,
                     separacion: 6,
-                    unaLinea: true,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -401,8 +403,7 @@ class DisponibleCard extends StatelessWidget {
             const SizedBox(height: 4),
             IconoTexto(
               icono: LucideIcons.clock,
-              texto: formatHorarioEntrega(p.horarioEntrega),
-              unaLinea: true,
+              texto: sinCortes(formatHorarioEntrega(p.horarioEntrega)),
             ),
           ],
           const SizedBox(height: 16),
@@ -411,7 +412,7 @@ class DisponibleCard extends StatelessWidget {
             child: ElevatedButton.icon(
               onPressed: aceptando ? null : () => _aceptar(context),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.pierVerde,
+                backgroundColor: AppColors.pierVerdeRelleno,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(

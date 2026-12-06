@@ -12,6 +12,7 @@ import 'package:pier_reposteria/ui/comandas/widgets/comandas_formato.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/notification_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/utils/formatters.dart';
 import 'package:pier_reposteria/utils/moneda.dart';
 import 'package:provider/provider.dart';
 
@@ -82,7 +83,7 @@ class TarjetaComanda extends StatelessWidget {
             children: [
               Container(
                 width: 5,
-                color: c.semaforo?.color ?? Colors.grey.shade300,
+                color: c.semaforo?.franja ?? Colors.grey.shade300,
               ),
               Expanded(
                 child: Padding(
@@ -102,16 +103,18 @@ class TarjetaComanda extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
+                          // Sin «…»: si no cabe, la hora pasa entera al
+                          // segundo renglón (#397).
                           Expanded(
                             child: Text(
                               mostrarDia
-                                  ? '${textoDiasRestantes(c.diasRestantes)} · $hora'
+                                  ? sinCortes(
+                                      '${textoDiasRestantes(c.diasRestantes)} · $hora')
                                   : hora,
                               style: const TextStyle(
                                 fontSize: 13,
                                 color: AppColors.textSecondary,
                               ),
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           _ChipEstado(c),
@@ -188,24 +191,70 @@ class _ChipEstado extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final semaforo = comanda.semaforo;
-    final color = semaforo?.color ?? AppColors.textSecondary;
+    if (comanda.semaforo case final semaforo?) return ChipSemaforo(semaforo);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: AppColors.textSecondary.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        semaforo?.etiqueta ?? comanda.estado.etiqueta,
-        style: TextStyle(
+        comanda.estado.etiqueta,
+        style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: semaforo == Semaforo.vencida ? semaforo!.color : color,
+          color: AppColors.textSecondary,
         ),
       ),
     );
   }
+}
+
+/// La urgencia de una comanda como en la web: fondo claro, texto oscuro y
+/// un punto, así no depende solo del color (#397). [grande] es el del
+/// detalle.
+class ChipSemaforo extends StatelessWidget {
+  const ChipSemaforo(this.semaforo, {this.grande = false, super.key});
+
+  final Semaforo semaforo;
+  final bool grande;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: grande
+            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 4)
+            : const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: semaforo.fondo,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              key: const ValueKey('punto-semaforo'),
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: semaforo.texto,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                semaforo.etiqueta,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: grande ? 14 : 12,
+                  fontWeight: grande ? FontWeight.bold : FontWeight.w600,
+                  color: semaforo.texto,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
 }
 
 /// «Hornos: confirmó» · «Decoración: pendiente» · «…: falta re-confirmar».
@@ -306,23 +355,23 @@ class SeccionPendientes extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
       decoration: BoxDecoration(
-        color: area.color.withValues(alpha: 0.06),
+        color: area.relleno.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: area.color.withValues(alpha: 0.3)),
+        border: Border.all(color: area.relleno.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(LucideIcons.clipboardCheck, size: 18, color: area.color),
+              Icon(LucideIcons.clipboardCheck, size: 18, color: area.texto),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Pendientes de tu confirmación ($total)',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: area.color,
+                    color: area.texto,
                   ),
                 ),
               ),
@@ -343,6 +392,14 @@ class SeccionPendientes extends StatelessWidget {
             Center(
               child: TextButton(
                 onPressed: alAlternar,
+                // Sobre el tinte del área, 4.5:1 también con decoración
+                // (#397).
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.textoVerdeSobre(Color.alphaBlend(
+                    area.relleno.withValues(alpha: 0.06),
+                    AppColors.pierArena,
+                  )),
+                ),
                 child: Text(
                   verTodas ? 'Ver menos' : 'Ver las $total pendientes',
                 ),

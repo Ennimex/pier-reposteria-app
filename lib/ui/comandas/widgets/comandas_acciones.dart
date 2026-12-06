@@ -57,7 +57,7 @@ class BarraAcciones extends StatelessWidget {
                 child: FilledButton(
                   onPressed: corriendo ? null : alEntregar,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.pierVerde,
+                    backgroundColor: AppColors.pierVerdeRelleno,
                     minimumSize: const Size(0, 48),
                   ),
                   child: const Text('Entregar'),
@@ -186,7 +186,7 @@ class _DialogoEntregarState extends State<_DialogoEntregar> {
         ),
         FilledButton(
           onPressed: monto == null ? null : () => Navigator.pop(context, monto),
-          style: FilledButton.styleFrom(backgroundColor: AppColors.pierVerde),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.pierVerdeRelleno),
           child: const Text('Marcar entregada'),
         ),
       ],

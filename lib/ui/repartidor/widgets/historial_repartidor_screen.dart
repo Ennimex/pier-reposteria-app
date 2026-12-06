@@ -273,7 +273,7 @@ class _HistorialItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entregada = entrega.estado == EstadoEntrega.entregada;
-    final color = entregada ? AppColors.pierVerde : AppColors.error;
+    final color = entregada ? AppColors.exito : AppColors.error;
 
     return PresionEscala(
       child: GestureDetector(
@@ -403,7 +403,7 @@ class _TotalDiaBar extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.pierVerde,
+        color: AppColors.pierVerdeRelleno,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(

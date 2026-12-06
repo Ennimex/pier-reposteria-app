@@ -233,7 +233,7 @@ class _ProductReviewsScreenState extends State<ProductReviewsScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 9),
                         decoration: BoxDecoration(
-                          color: AppColors.pierVerde,
+                          color: AppColors.pierVerdeRelleno,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Row(
@@ -622,11 +622,11 @@ class _ProductReviewsScreenState extends State<ProductReviewsScreen> {
             padding:
                 const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
-              color: sel ? AppColors.pierVerde : Colors.white,
+              color: sel ? AppColors.pierVerdeRelleno : Colors.white,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                   color: sel
-                      ? AppColors.pierVerde
+                      ? AppColors.pierVerdeRelleno
                       : AppColors.textSecondary.withValues(alpha: 0.2)),
             ),
             child: TextoColorSuave(label,

@@ -23,7 +23,7 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.pierArena,
-      fontFamily: 'Roboto',
+      fontFamily: AppTextStyles.sans,
     );
 
     return base.copyWith(
@@ -41,7 +41,7 @@ class AppTheme {
 
       // AppBar — verde Pier, título Playfair (sin cambios respecto al actual)
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.pierVerde,
+        backgroundColor: AppColors.pierVerdeRelleno,
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
@@ -121,9 +121,13 @@ class AppTheme {
 
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.pierVerde,
+          backgroundColor: AppColors.pierVerdeRelleno,
           foregroundColor: Colors.white,
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          textStyle: const TextStyle(
+            fontFamily: AppTextStyles.sans,
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+          ),
           padding: const EdgeInsets.symmetric(
             horizontal: AppDimensions.space32,
             vertical: AppDimensions.space16,
@@ -135,11 +139,23 @@ class AppTheme {
         ),
       ),
 
+      // Los FilledButton sin color propio: mismo verde que los demás botones
+      // rellenos (texto blanco con 4.5:1 o más, #397).
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.pierVerdeRelleno,
+        ),
+      ),
+
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.pierVerde,
           side: BorderSide(color: AppColors.pierVerde),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          textStyle: const TextStyle(
+            fontFamily: AppTextStyles.sans,
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+          ),
           padding: const EdgeInsets.symmetric(
             horizontal: AppDimensions.space32,
             vertical: AppDimensions.space16,

@@ -411,7 +411,7 @@ class BarraEnterado extends StatelessWidget {
             FilledButton(
               onPressed: corriendo ? null : alTocar,
               style: FilledButton.styleFrom(
-                backgroundColor: area.color,
+                backgroundColor: area.relleno,
                 minimumSize: const Size(0, 48),
               ),
               child: Row(

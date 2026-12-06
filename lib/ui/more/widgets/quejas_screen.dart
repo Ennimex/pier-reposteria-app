@@ -557,7 +557,7 @@ class _QuejasScreenState extends State<QuejasScreen> {
                     style: TextStyle(
                         color: Colors.white, fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.pierVerde,
+                  backgroundColor: AppColors.pierVerdeRelleno,
                   padding: const EdgeInsets.symmetric(
                       horizontal: 24, vertical: 14),
                   shape: RoundedRectangleBorder(
@@ -639,7 +639,7 @@ class _FormularioQuejaState extends State<_FormularioQueja> {
         const SizedBox(width: 8),
         Expanded(child: Text(msg)),
       ]),
-      backgroundColor: AppColors.pierVerde,
+      backgroundColor: AppColors.pierVerdeRelleno,
       behavior: SnackBarBehavior.floating,
       margin: const EdgeInsets.all(16),
       shape:
@@ -877,9 +877,9 @@ class _FormularioQuejaState extends State<_FormularioQueja> {
                             fontWeight: FontWeight.bold)),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.pierVerde,
+                    backgroundColor: AppColors.pierVerdeRelleno,
                     disabledBackgroundColor:
-                        AppColors.pierVerde.withValues(alpha: 0.4),
+                        AppColors.pierVerdeRelleno.withValues(alpha: 0.4),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(50)),
                     elevation: 0,

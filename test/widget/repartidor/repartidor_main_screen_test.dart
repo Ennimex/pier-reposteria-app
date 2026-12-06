@@ -3,6 +3,7 @@
 // Perfil pintan lo que expone RepartidorViewModel, toman pedidos, cambian la
 // disponibilidad y cierran sesión.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
@@ -12,6 +13,7 @@ import 'package:pier_reposteria/ui/auth/widgets/login_screen.dart';
 import 'package:pier_reposteria/ui/repartidor/view_model/repartidor_view_model.dart';
 import 'package:pier_reposteria/ui/repartidor/widgets/entrega_detail_screen.dart';
 import 'package:pier_reposteria/ui/repartidor/widgets/repartidor_main_screen.dart';
+import 'package:pier_reposteria/utils/formatters.dart';
 
 import '../../fakes/fake_api_client.dart';
 import '../../helpers/pump_app.dart';
@@ -40,10 +42,13 @@ Map<String, dynamic> _entrega(String id, String estado,
       'direccion_entrega': {'colonia': 'Colonia $id'},
     };
 
+/// [disponibilidad] reemplaza la respuesta fija de la disponibilidad (por
+/// ejemplo, una RespuestaDinamica que contesta distinto al GET y al PUT).
 FakeApiClient _backend({
   List<Map<String, dynamic>>? entregas,
   List<Map<String, dynamic>>? pool,
   bool disponible = true,
+  RespuestaDinamica? disponibilidad,
 }) =>
     FakeApiClient(respuestas: {
       ApiConstants.login: {'success': true, 'token': 'jwt', 'user': _usuario},
@@ -58,10 +63,11 @@ FakeApiClient _backend({
               _entrega('4', 'fallida'),
             ],
       },
-      ApiConstants.disponibilidad: {
-        'success': true,
-        'disponible': disponible,
-      },
+      ApiConstants.disponibilidad: disponibilidad ??
+          {
+            'success': true,
+            'disponible': disponible,
+          },
       ApiConstants.entregasDisponibles: {
         'success': true,
         'pedidos': pool ??
@@ -98,6 +104,22 @@ Future<FakeApiClient> _montar(
   return backend;
 }
 
+/// La app pasa a segundo plano y vuelve, por los estados intermedios que
+/// recorre Android (AppLifecycleListener no acepta saltos).
+Future<void> _irYVolver(WidgetTester tester) async {
+  for (final estado in const [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(estado);
+    await tester.pump();
+  }
+}
+
 Future<void> _irA(WidgetTester tester, String pestana) async {
   await tester.tap(find.text(pestana).last);
   await tester.pump();
@@ -117,7 +139,8 @@ void main() {
       expect(find.text('PIER-41'), findsOneWidget);
       expect(find.text('Ana López'), findsOneWidget);
       expect(find.text('Aviación'), findsOneWidget);
-      expect(find.text('10 oct · 11:00 AM'), findsOneWidget);
+      // Con espacios que no se parten dentro de la fecha y de la hora.
+      expect(find.text(sinCortes('10 oct · 11:00 AM')), findsOneWidget);
       expect(find.text('En curso'), findsOneWidget);
       expect(find.text('PIER-1'), findsOneWidget);
       expect(find.text('Efectivo'), findsOneWidget);
@@ -129,6 +152,35 @@ void main() {
       expect(find.text('Tarjeta'), findsOneWidget);
       expect(find.text(r'$1,250 MXN'), findsOneWidget);
       expect(find.text('En camino'), findsOneWidget);
+    });
+
+    testWidgets('el encabezado dice «Repartidor» bajo «Mis entregas» (#397)',
+        (tester) async {
+      await _montar(tester);
+
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('rol-encabezado'))).data,
+        'Repartidor',
+      );
+    });
+
+    testWidgets('a 360 dp la hora de la entrega en curso se lee completa '
+        '(#397)', (tester) async {
+      await _montar(tester);
+      tester.view.physicalSize = const Size(1260, 3040);
+      await tester.pump();
+      await tester.scrollUntilVisible(find.text('Colonia 1'), 200);
+
+      final horas = find.textContaining(RegExp(r'\d:\d\d'));
+      expect(horas, findsWidgets);
+      expect(
+        [
+          for (final p in tester.renderObjectList<RenderParagraph>(horas))
+            if (p.didExceedMaxLines) p.text.toPlainText(),
+        ],
+        isEmpty,
+        reason: 'ninguna hora termina en «…»',
+      );
     });
 
     testWidgets('mientras carga muestra el indicador', (tester) async {
@@ -193,6 +245,100 @@ void main() {
           .where((l) => l.endpoint == ApiConstants.misEntregas)
           .length;
       expect(despues, greaterThan(antes));
+    });
+
+    // El repartidor se pone disponible, guarda el celular (la app queda en
+    // segundo plano) y al volver el panel seguía con lo de antes: un pedido
+    // que llegó al pool mientras tanto no aparecía hasta jalar para
+    // refrescar.
+    testWidgets('al volver a la app trae otra vez el pool y las entregas',
+        (tester) async {
+      final api = await _montar(tester, api: _backend(pool: []));
+      expect(find.text('PIER-42'), findsNothing);
+
+      // Mientras la app está en segundo plano llega un pedido al pool.
+      api.responder(ApiConstants.entregasDisponibles, {
+        'success': true,
+        'pedidos': [
+          {
+            'pedido_id': 42,
+            'numero': 'PIER-42',
+            'total': 480,
+            'cliente_nombre': 'Rosa',
+            'cliente_apellido': 'Martínez',
+            'horario_entrega': '2026-10-10T18:00:00.000Z',
+            'direccion_entrega': {'colonia': 'Centro'},
+          },
+        ],
+      });
+      await _irYVolver(tester);
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text('PIER-42'), findsOneWidget);
+      expect(find.text('Rosa Martínez'), findsOneWidget);
+    }, tags: 'regresion');
+
+    // Al volver, la recarga sale sola justo cuando el repartidor va a tocar
+    // algo. Su respuesta, pedida antes del cambio, no lo pisa.
+    testWidgets('la recarga al volver no apaga el switch recién encendido',
+        (tester) async {
+      final api = await _montar(tester,
+          api: _backend(
+            // El GET contesta lo que había antes; el PUT guarda lo que le
+            // mandan.
+            disponibilidad: (llamada) => {
+              'success': true,
+              'disponible': llamada.metodo == 'PUT-Auth'
+                  ? llamada.body!['disponible']
+                  : false,
+            },
+          ));
+      Switch switchDisponible() => tester.widget<Switch>(find.byType(Switch));
+      expect(switchDisponible().value, isFalse);
+
+      // Con mala señal, cada respuesta de la disponibilidad tarda 1 s.
+      api.demorar(ApiConstants.disponibilidad, const Duration(seconds: 1));
+      await _irYVolver(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.byType(Switch));
+      await tester.pump();
+      expect(switchDisponible().value, isTrue);
+
+      // Llega la respuesta de la recarga (pedida antes del cambio) y todavía
+      // no la del cambio: el switch sigue como lo dejó el repartidor.
+      await tester.pump(const Duration(milliseconds: 950));
+      expect(switchDisponible().value, isTrue);
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(switchDisponible().value, isTrue);
+      expect(api.ultima(ApiConstants.disponibilidad)!.body,
+          {'disponible': true});
+    }, tags: 'regresion');
+
+    testWidgets('al irse a segundo plano no vuelve a pedir nada',
+        (tester) async {
+      final api = await _montar(tester);
+      final antes = api.llamadas.length;
+
+      for (final estado in const [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(estado);
+        await tester.pump();
+      }
+
+      expect(api.llamadas.length, antes);
+      // Regresa al estado normal para las pruebas que siguen.
+      for (final estado in const [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(estado);
+        await tester.pump();
+      }
     });
 
     testWidgets('tomar un pedido lo avisa con el mensaje del backend',

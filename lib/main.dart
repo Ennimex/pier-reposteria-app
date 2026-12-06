@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pier_reposteria/app.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
 import 'package:pier_reposteria/config/dependencies.dart';
+import 'package:pier_reposteria/config/licencias.dart';
 import 'package:pier_reposteria/config/monitoreo.dart';
 import 'package:pier_reposteria/data/services/api_service.dart';
 import 'package:pier_reposteria/data/services/cliente_seguro.dart';
@@ -19,6 +20,7 @@ Future<void> main() => Monitoreo.arrancar(_arrancarApp);
 // hoja de pago.
 Future<void> _arrancarApp() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registrarLicenciasDeFuentes();
 
   // ApiService es un Singleton: ApiService() devuelve siempre la misma
   // instancia, el único cliente HTTP de la app, y dependencias() se la pasa a

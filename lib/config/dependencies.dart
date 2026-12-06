@@ -147,6 +147,7 @@ List<SingleChildWidget> dependencias(ApiClient api) => [
         create: (context) => NotificationProvider(repo: context.read()),
       ),
       ChangeNotifierProvider(
-        create: (context) => TemaProvider(repo: context.read()),
+        create: (context) =>
+            TemaProvider(repo: context.read(), auth: context.read()),
       ),
     ];

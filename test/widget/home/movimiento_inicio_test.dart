@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
 import 'package:pier_reposteria/domain/models/order_model.dart';
+import 'package:pier_reposteria/domain/models/slide_hero.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/core/ui/tarjeta_producto_angosta.dart';
 import 'package:pier_reposteria/ui/home/view_model/home_view_model.dart';
@@ -907,16 +908,130 @@ void main() {
       await esperar(tester, const Duration(milliseconds: 4500));
       expect(pagina(tester), 0);
 
-      // Al volver no quedó un deslizamiento congelado que se suelte ahora.
+      // Al volver no quedó un deslizamiento congelado que se suelte ahora, y
+      // la cuenta empieza de cero (#352): un intervalo completo en el primero.
       await montarMovimiento(tester, carrusel(visible: true));
-      for (var i = 0; i < 8; i++) {
+      for (var i = 0; i < 19; i++) {
         await tester.pump(const Duration(milliseconds: 100));
         expect(pagina(tester), 0);
       }
       expect(puntos(tester), [18, 6, 6]);
 
-      // Y sigue con su ritmo: un slide en el siguiente intervalo.
-      await esperar(tester, const Duration(milliseconds: 1600));
+      // Y sigue con su ritmo: un slide al cumplirse el intervalo.
+      await esperar(tester, const Duration(milliseconds: 1000));
+      expect(pagina(tester), 1);
+      await _desmontar(tester);
+    });
+
+    /// Lleva la app de un estado a otro pasando por los de en medio, como
+    /// los manda Android.
+    void llevarLaApp(WidgetTester tester, List<AppLifecycleState> estados) =>
+        estados.forEach(tester.binding.handleAppLifecycleStateChanged);
+
+    // #352: con la app en segundo plano el temporizador seguía corriendo: la
+    // despertaba cada 5 s y, al volver, el carrusel soltaba de golpe el
+    // deslizamiento que había quedado pendiente.
+    testWidgets('con la app en segundo plano no avanza; al volver, la cuenta '
+        'empieza de cero', (tester) async {
+      addTearDown(
+        () => tester.binding
+            .handleAppLifecycleStateChanged(AppLifecycleState.resumed),
+      );
+      await montarMovimiento(
+        tester,
+        const SizedBox(
+          width: 360,
+          child: HomeCarrusel(slides: slides, intervalo: Duration(seconds: 2)),
+        ),
+      );
+      await esperar(tester, const Duration(milliseconds: 1500));
+      expect(pagina(tester), 0);
+
+      // Medio segundo antes de avanzar, la app pasa a segundo plano: ahí se
+      // queda dos intervalos.
+      llevarLaApp(tester, const [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]);
+      await esperar(tester, const Duration(milliseconds: 4500));
+      expect(pagina(tester), 0);
+
+      // Vuelve: un intervalo completo en el mismo slide, sin barrer de golpe.
+      llevarLaApp(tester, const [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]);
+      for (var i = 0; i < 19; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(pagina(tester), 0);
+      }
+      expect(puntos(tester), [18, 6, 6]);
+
+      // Y avanza al cumplirse el intervalo.
+      await esperar(tester, const Duration(milliseconds: 1000));
+      expect(pagina(tester), 1);
+      await _desmontar(tester);
+    }, tags: 'regresion');
+
+    testWidgets('tapada a medias (un aviso del sistema encima) sigue '
+        'avanzando', (tester) async {
+      addTearDown(
+        () => tester.binding
+            .handleAppLifecycleStateChanged(AppLifecycleState.resumed),
+      );
+      await montarMovimiento(
+        tester,
+        const SizedBox(
+          width: 360,
+          child: HomeCarrusel(slides: slides, intervalo: Duration(seconds: 2)),
+        ),
+      );
+      llevarLaApp(tester, const [AppLifecycleState.inactive]);
+
+      await esperar(tester, const Duration(milliseconds: 2900));
+      expect(pagina(tester), 1);
+      await _desmontar(tester);
+    });
+
+    testWidgets('con un solo slide no avanza; empieza cuando llega el '
+        'segundo', (tester) async {
+      Widget carrusel(List<SlideHero> deEstos) => SizedBox(
+        width: 360,
+        child: HomeCarrusel(
+          slides: deEstos,
+          intervalo: const Duration(seconds: 2),
+        ),
+      );
+      await montarMovimiento(tester, carrusel([slides.first]));
+      await esperar(tester, const Duration(milliseconds: 4500));
+      expect(pagina(tester), 0);
+
+      // Llegan los demás (los del panel): la cuenta empieza ahí.
+      await montarMovimiento(tester, carrusel(slides));
+      await esperar(tester, const Duration(milliseconds: 1900));
+      expect(pagina(tester), 0);
+      await esperar(tester, const Duration(milliseconds: 1000));
+      expect(pagina(tester), 1);
+      await _desmontar(tester);
+    });
+
+    testWidgets('si cambia el intervalo, la cuenta empieza de nuevo con él', (
+      tester,
+    ) async {
+      Widget carrusel(Duration intervalo) => SizedBox(
+        width: 360,
+        child: HomeCarrusel(slides: slides, intervalo: intervalo),
+      );
+      await montarMovimiento(tester, carrusel(const Duration(seconds: 2)));
+      await esperar(tester, const Duration(milliseconds: 1500));
+
+      // A medio segundo de avanzar, el intervalo pasa a 4 s.
+      await montarMovimiento(tester, carrusel(const Duration(seconds: 4)));
+      await esperar(tester, const Duration(milliseconds: 3900));
+      expect(pagina(tester), 0);
+      await esperar(tester, const Duration(milliseconds: 1000));
       expect(pagina(tester), 1);
       await _desmontar(tester);
     });
@@ -947,9 +1062,9 @@ void main() {
       expect(find.text('Tradición en cada\nRebanada'), findsOneWidget);
 
       // El siguiente avanza del primero al segundo, también hacia adelante.
-      await esperar(tester, const Duration(milliseconds: 1500));
+      await esperar(tester, const Duration(milliseconds: 1300));
       expect(pagina(tester), inExclusiveRange(0, 1));
-      await esperar(tester, const Duration(milliseconds: 600));
+      await esperar(tester, const Duration(milliseconds: 800));
       expect(pagina(tester), 1);
       await _desmontar(tester);
     });
@@ -1119,6 +1234,62 @@ void main() {
       expect(_opacidad(tester, _entradaDe('¿Por qué elegirnos?')), 1);
       await _desmontar(tester);
     });
+
+    // #341: al llegar los productos, todas las secciones de abajo se armaban
+    // en ese mismo cuadro aunque no se vieran, y el Inicio daba un tirón.
+    testWidgets('una sección que llega lejos de la pantalla aparta su lugar y '
+        'se arma cuando el scroll la acerca', (tester) async {
+      _pantalla(tester, alto: 500);
+      await tester.pumpApp(const HomeScreen(), api: _backend());
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+
+      // Los productos ya llegaron, pero «Mejor calificados» queda lejos de
+      // lo que se ve: todavía no existe.
+      expect(find.text('Mejor calificados', skipOffstage: false), findsNothing);
+
+      await tester.scrollUntilVisible(
+        find.text('Mejor calificados'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Mejor calificados'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Ya armada, se queda aunque el scroll la deje lejos otra vez.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(find.text('Mejor calificados', skipOffstage: false), findsOneWidget);
+      await _desmontar(tester);
+    }, tags: 'regresion');
+
+    // #341: una sección que llega abre su espacio poco a poco. En ese cuadro
+    // todavía no mide nada, así que las que seguían se veían igual de cerca
+    // y se armaban todas juntas, aunque fueran a quedar fuera de la pantalla.
+    testWidgets('de las secciones que llegan a la vez, la que va a quedar '
+        'lejos cuando la de arriba se abra espera al scroll', (tester) async {
+      _pantalla(tester, alto: 700);
+      await tester.pumpApp(const HomeScreen(), api: _backend());
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+
+      // «Destacados» llegó cerca y se armó. «Mejor calificados» llegó con
+      // ella y, cuando «Destacados» terminó de abrirse, quedó lejos.
+      expect(find.text('Destacados', skipOffstage: false), findsOneWidget);
+      expect(find.text('Mejor calificados', skipOffstage: false), findsNothing);
+
+      await tester.scrollUntilVisible(
+        find.text('Mejor calificados'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Mejor calificados'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _desmontar(tester);
+    }, tags: 'regresion');
 
     testWidgets('con movimiento reducido todo está en su lugar desde el '
         'primer cuadro', (tester) async {

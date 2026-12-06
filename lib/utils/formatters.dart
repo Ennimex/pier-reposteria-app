@@ -46,3 +46,10 @@ String horarioEnUtc(DateTime fecha, String hora) {
   final dia = '${fecha.year}-${_dos(fecha.month)}-${_dos(fecha.day)}';
   return DateTime.parse('${dia}T$hora:00-06:00').toUtc().toIso8601String();
 }
+
+/// Une con espacios que no se parten cada tramo de [texto] separado por
+/// « · » («Faltan 2 días», «11:00 a. m.», «10 oct»): si no cabe en un
+/// renglón, el tramo pasa entero al siguiente, en lugar de cortarse con «…»
+/// o partirse a la mitad (#397).
+String sinCortes(String texto) =>
+    texto.split(' · ').map((t) => t.replaceAll(' ', ' ')).join(' · ');

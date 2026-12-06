@@ -6,6 +6,7 @@ import 'package:pier_reposteria/data/api_exception.dart';
 import 'package:pier_reposteria/data/repositories/carrito_repository_remote.dart';
 import 'package:pier_reposteria/domain/models/cart_item_model.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
+import 'package:pier_reposteria/domain/models/temperatura.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
 
 import '../../fakes/fake_api_client.dart';
@@ -171,32 +172,47 @@ void main() {
   });
 
   group('CartProvider: agregar', () {
-    test('envía producto, cantidad y tamaño al backend', () async {
+    test('envía producto, cantidad y tamaño al backend, y exige la '
+        'temperatura (#395)', () async {
       final api = _backendQueAceptaSinRecargar();
       final cart = CartProvider(repo: CarritoRepositoryRemote(api: api));
 
-      final motivo = await cart.addItem(_producto(), 2, 'grande', 180);
+      final motivo =
+          await cart.addItem(_producto(), quantity: 2, tamano: 'grande');
 
       expect(motivo, isNull);
       final post = api.llamadas.firstWhere((l) => l.metodo == 'POST-Auth');
       expect(post.endpoint, ApiConstants.carrito);
-      expect(post.body, {'producto_id': 36, 'cantidad': 2, 'tamano': 'grande'});
-      expect(cart.items['36_grande']!.precio, 180);
+      expect(post.body, {
+        'producto_id': 36,
+        'cantidad': 2,
+        'tamano': 'grande',
+        'temperatura': null,
+        'exigir_temperatura': true,
+      });
     });
 
-    test('el mismo producto suma cantidad; otro tamaño es otra línea',
-        () async {
-      final cart =
-          CartProvider(repo: CarritoRepositoryRemote(api: _backendQueAceptaSinRecargar()));
+    test('agrega con la temperatura elegida (#395)', () async {
+      final api = _backendQueAceptaSinRecargar();
+      final cart = CartProvider(repo: CarritoRepositoryRemote(api: api));
 
-      await cart.addItem(_producto());
-      await cart.addItem(_producto());
-      await cart.addItem(_producto(), 1, 'grande', 180);
+      await cart.addItem(_producto(), temperatura: Temperatura.fria);
 
-      expect(cart.itemCount, 2);
-      expect(cart.items['36_chico']!.quantity, 2);
-      expect(cart.items['36_grande']!.quantity, 1);
-      expect(cart.totalAmount, 380); // 100 x 2 + 180
+      final post = api.llamadas.firstWhere((l) => l.metodo == 'POST-Auth');
+      expect(post.body?['temperatura'], 'fria');
+    });
+
+    test('sin la respuesta del servidor el carrito no inventa renglones '
+        '(#395)', () async {
+      // El POST se acepta pero GET /carrito falla: antes quedaba lo agregado
+      // en local; ahora el carrito solo muestra lo que confirma el servidor.
+      final cart = CartProvider(
+          repo: CarritoRepositoryRemote(api: _backendQueAceptaSinRecargar()));
+
+      final motivo = await cart.addItem(_producto());
+
+      expect(motivo, isNull);
+      expect(cart.itemCount, 0);
     });
 
     test('tras agregar con éxito recarga desde el backend', () async {
@@ -214,22 +230,23 @@ void main() {
       expect(cart.totalAmount, 230);
     });
 
-    test('si el backend rechaza, revierte lo agregado y devuelve el motivo',
-        () async {
+    test('si el backend rechaza, el carrito nunca cambia y devuelve el '
+        'motivo (#395)', () async {
       final api = FakeApiClient()
         ..fallar(ApiConstants.carrito, 'Producto agotado');
       final cart = CartProvider(repo: CarritoRepositoryRemote(api: api));
-      var avisos = 0;
-      cart.addListener(() => avisos++);
+      final renglones = <int>[];
+      cart.addListener(() => renglones.add(cart.itemCount));
 
       final motivo = await cart.addItem(_producto());
 
       expect(motivo, 'Producto agotado');
       expect(cart.itemCount, 0);
-      expect(avisos, 2); // optimista + reversión
+      // Solo avisa que empezó y terminó el alta; ningún renglón apareció.
+      expect(renglones, everyElement(0));
     });
 
-    test('si rechaza una unidad extra, regresa a la cantidad anterior',
+    test('si rechaza una unidad extra, la cantidad nunca cambia (#395)',
         () async {
       final api = FakeApiClient(respuestas: {
         ApiConstants.carrito: (LlamadaApi l) => l.metodo == 'POST-Auth'
@@ -238,11 +255,70 @@ void main() {
       });
       final cart = CartProvider(repo: CarritoRepositoryRemote(api: api));
       await cart.cargarDesdeBackend();
+      final cantidades = <int>[];
+      cart.addListener(() => cantidades.add(cart.items['36_chico']!.quantity));
 
       final motivo = await cart.addItem(_producto());
 
       expect(motivo, 'Solo quedan 2 unidades');
       expect(cart.items['36_chico']!.quantity, 2);
+      expect(cantidades, everyElement(2));
+    });
+
+    test('mientras el servidor no responde, el carrito no cambia y el '
+        'producto está «agregando» (#395)', () async {
+      final api = FakeApiClient(respuestas: {
+        ApiConstants.carrito: (LlamadaApi l) => l.metodo == 'POST-Auth'
+            ? {'success': true}
+            : _carritoDelBackend(),
+      })
+        ..demorar(ApiConstants.carrito, const Duration(milliseconds: 60));
+      final cart = CartProvider(repo: CarritoRepositoryRemote(api: api));
+
+      final alta = cart.addItem(_producto());
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(cart.itemCount, 0);
+      expect(cart.totalQuantity, 0);
+      expect(cart.agregando('36'), isTrue);
+
+      expect(await alta, isNull);
+      expect(cart.agregando('36'), isFalse);
+      expect(cart.items['36_chico']!.quantity, 2);
+    });
+
+    test('un segundo alta del mismo producto mientras responde el primero '
+        'no llama al servidor (#395)', () async {
+      final api = _backendQueAceptaSinRecargar()
+        ..demorar(ApiConstants.carrito, const Duration(milliseconds: 60));
+      final cart = CartProvider(repo: CarritoRepositoryRemote(api: api));
+
+      final primera = cart.addItem(_producto());
+      final segunda = await cart.addItem(_producto());
+      await primera;
+
+      expect(segunda, CartProvider.altaEnCurso);
+      expect(api.llamadas.where((l) => l.metodo == 'POST-Auth'), hasLength(1));
+    });
+
+    test('con ELIGE_TEMPERATURA lanza y el carrito queda igual (#395)',
+        () async {
+      final api = FakeApiClient()
+        ..responder(ApiConstants.carrito, {
+          'success': false,
+          'codigo': 'ELIGE_TEMPERATURA',
+          'message': '¿Caliente o fría? Elige cómo quieres "Moka"',
+          'temperaturas': [
+            {'temperatura': 'caliente', 'precio': 60},
+            {'temperatura': 'fria', 'precio': 60},
+          ],
+        });
+      final cart = CartProvider(repo: CarritoRepositoryRemote(api: api));
+
+      await expectLater(cart.addItem(_producto()),
+          throwsA(isA<EligeTemperaturaException>()));
+      expect(cart.itemCount, 0);
+      expect(cart.agregando('36'), isFalse);
     });
   });
 
@@ -281,9 +357,25 @@ void main() {
     });
 
     test('una línea aún sin id del backend solo cambia en local', () async {
-      final api = _backendQueAceptaSinRecargar();
+      // Agregar ya no crea renglones locales (#395): el renglón sin id
+      // llega de un GET /carrito que no trae carrito_item_id.
+      final api = FakeApiClient()
+        ..responder(ApiConstants.carrito, {
+          'success': true,
+          'carrito': {
+            'items': [
+              {
+                'producto_id': 36,
+                'nombre': 'Fresa Matcha Bliss',
+                'precio_unitario': '100.00',
+                'cantidad': 1,
+                'tamano': 'chico',
+              },
+            ],
+          },
+        });
       final cart = CartProvider(repo: CarritoRepositoryRemote(api: api));
-      await cart.addItem(_producto());
+      await cart.cargarDesdeBackend();
 
       final motivo = await cart.cambiarCantidad('36_chico', 4);
 

@@ -142,7 +142,7 @@ class _MisDatosScreenState extends State<MisDatosScreen> {
       texto: ofrecerCorreo ? '$aviso\n\n${MisDatosScreen.respaldoCorreo}' : aviso,
       cerrar: ofrecerCorreo ? 'Cerrar' : 'Entendido',
       aceptar: ofrecerCorreo ? 'Pedirlo por correo' : null,
-      colorAceptar: AppColors.pierVerde,
+      colorAceptar: AppColors.pierVerdeRelleno,
     );
     if (escribir && mounted) await _pedirPorCorreo();
   }
@@ -287,7 +287,7 @@ class _MisDatosScreenState extends State<MisDatosScreen> {
         FilledButton.icon(
           onPressed: _corregir,
           style: FilledButton.styleFrom(
-              backgroundColor: AppColors.pierVerde,
+              backgroundColor: AppColors.pierVerdeRelleno,
               minimumSize: const Size.fromHeight(48)),
           icon: const Icon(LucideIcons.pencil, size: 18),
           label: const Text('Corregir mis datos'),
