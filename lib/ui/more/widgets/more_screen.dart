@@ -391,6 +391,18 @@ class _MoreScreenState extends State<MoreScreen> {
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(
                           builder: (_) => const PrivacidadScreen())),
+                ),
+                _buildDivider(),
+                // Las de los paquetes y las OFL de Poppins y Playfair (#398).
+                _buildTile(
+                  icon: LucideIcons.scrollText,
+                  iconColor: AppColors.pierVerde,
+                  title: 'Licencias de software',
+                  onTap: () => showLicensePage(
+                    context: context,
+                    applicationName: 'Pier Repostería',
+                    applicationVersion: AppVersion.name,
+                  ),
                   last: true,
                 ),
               ]),
