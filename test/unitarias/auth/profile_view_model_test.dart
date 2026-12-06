@@ -7,6 +7,7 @@ import 'package:pier_reposteria/data/api_exception.dart';
 import 'package:pier_reposteria/data/repositories/favoritos_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/pedidos_repository_remote.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
+import 'package:pier_reposteria/domain/models/temperatura.dart';
 import 'package:pier_reposteria/ui/more/view_model/profile_view_model.dart';
 
 import '../../fakes/fake_api_client.dart';
@@ -36,13 +37,18 @@ ProfileViewModel _vm(FakeApiClient api) => ProfileViewModel(
       pedidosRepo: PedidosRepositoryRemote(api: api),
     );
 
-/// Carrito falso: registra (id, cantidad, tamaño, precio).
+/// Carrito falso: registra (id, cantidad, tamaño, temperatura) y rechaza
+/// los productos de [rechazar].
 class _Carrito {
-  final List<(String, int, String, double)> lineas = [];
+  _Carrito({this.rechazar = const {}});
 
-  Future<void> agregar(Product p, int cantidad, String tamano, double precio) {
-    lineas.add((p.id, cantidad, tamano, precio));
-    return Future.value();
+  final Set<String> rechazar;
+  final List<(String, int, String, Temperatura?)> lineas = [];
+
+  Future<bool> agregar(
+      Product p, int cantidad, String tamano, Temperatura? temperatura) {
+    lineas.add((p.id, cantidad, tamano, temperatura));
+    return Future.value(!rechazar.contains(p.id));
   }
 }
 
@@ -129,7 +135,8 @@ void main() {
       expect(vm.pedidos, hasLength(1));
     });
 
-    test('reordenar agrega los productos con producto_id', () async {
+    test('reordenar agrega los productos con producto_id; el que ya no '
+        'existe cuenta en el total (#395)', () async {
       final api = FakeApiClient(
         respuestas: {
           _detalle9: {
@@ -155,10 +162,11 @@ void main() {
 
       final r = await vm.reordenar('9', agregar: carrito.agregar);
 
-      expect(r, ResultadoReorden.agregado);
+      expect(r.resultado, ResultadoReorden.parcial);
+      expect((r.agregados, r.total), (2, 3));
       expect(carrito.lineas, [
-        ('36', 2, 'grande', 450.0),
-        ('40', 1, 'chico', 90.0),
+        ('36', 2, 'grande', null),
+        ('40', 1, 'chico', null),
       ]);
       expect(durante, ['9', null]);
       expect(vm.reordenandoId, isNull);
@@ -170,7 +178,7 @@ void main() {
 
       final r = await _vm(api).reordenar('9', agregar: carrito.agregar);
 
-      expect(r, ResultadoReorden.sinProductos);
+      expect(r.resultado, ResultadoReorden.sinProductos);
       expect(carrito.lineas, isEmpty);
     });
 
@@ -188,7 +196,7 @@ void main() {
 
       final r = await _vm(api).reordenar('9', agregar: _Carrito().agregar);
 
-      expect(r, ResultadoReorden.ningunoAgregado);
+      expect(r.resultado, ResultadoReorden.ningunoAgregado);
     });
 
     test('no reordena dos pedidos a la vez', () async {
@@ -204,8 +212,46 @@ void main() {
       final segundo = await vm.reordenar('9', agregar: carrito.agregar);
       await primero;
 
-      expect(segundo, ResultadoReorden.ocupado);
+      expect(segundo.resultado, ResultadoReorden.ocupado);
       expect(api.llamadas, hasLength(1));
+    });
+  });
+
+  group('ProfileViewModel: «Volver a pedir» con bebidas (#395)', () {
+    FakeApiClient conItems(List<Map<String, dynamic>> items) =>
+        FakeApiClient(respuestas: {
+          _detalle9: {'success': true, 'items': items},
+        });
+
+    test('repite la temperatura de cada bebida', () async {
+      final carrito = _Carrito();
+      final r = await _vm(conItems([
+        {'producto_id': 61, 'nombre_producto': 'Moka', 'cantidad': 1, 'tamano': 'chico', 'temperatura': 'fria'},
+      ])).reordenar('9', agregar: carrito.agregar);
+
+      expect(r.resultado, ResultadoReorden.agregado);
+      expect(carrito.lineas, [('61', 1, 'chico', Temperatura.fria)]);
+    });
+
+    test('si llegó sin elegir manda null y el servidor pregunta', () async {
+      final carrito = _Carrito();
+      await _vm(conItems([
+        {'producto_id': 61, 'nombre_producto': 'Matcha', 'cantidad': 1, 'tamano': 'chico', 'temperatura': 'sin_elegir'},
+      ])).reordenar('9', agregar: carrito.agregar);
+
+      expect(carrito.lineas, [('61', 1, 'chico', null)]);
+    });
+
+    test('«X de Y» cuenta productos distintos, no piezas', () async {
+      final carrito = _Carrito(rechazar: {'62'});
+      final r = await _vm(conItems([
+        {'producto_id': 61, 'nombre_producto': 'Moka', 'cantidad': 3, 'tamano': 'chico', 'temperatura': 'fria'},
+        {'producto_id': 62, 'nombre_producto': 'Matcha', 'cantidad': 1, 'tamano': 'chico', 'temperatura': 'caliente'},
+      ])).reordenar('9', agregar: carrito.agregar);
+
+      // 3 Mokas y 1 Matcha son 2 productos; el Matcha no se agregó.
+      expect(r.resultado, ResultadoReorden.parcial);
+      expect((r.agregados, r.total), (1, 2));
     });
   });
 }

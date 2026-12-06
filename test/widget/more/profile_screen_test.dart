@@ -134,4 +134,70 @@ void main() {
       expect(galeria.ambito, 'perfil');
     });
   });
+
+  group('ProfileScreen: «Volver a pedir» (#395)', () {
+    testWidgets('si no se agrega todo dice cuántos productos se agregaron',
+        (tester) async {
+      final api = FakeApiClient(respuestas: {
+        ApiConstants.favoritos: {'success': true, 'favoritos': <Object>[]},
+        ApiConstants.misPedidos: {
+          'success': true,
+          'pedidos': [
+            {
+              'id': 9,
+              'numero': 'PIER-9',
+              'estado': 'completado',
+              'total': '120',
+              'items': [
+                {'nombre_producto': 'Moka', 'cantidad': 1},
+                {'nombre_producto': 'Matcha', 'cantidad': 1},
+              ],
+            },
+          ],
+        },
+        ApiConstants.pedidoById('9'): {
+          'success': true,
+          'items': [
+            {'producto_id': 61, 'nombre_producto': 'Moka', 'cantidad': 1, 'tamano': 'chico', 'temperatura': 'fria'},
+            // Ya no existe en el catálogo: cuenta en el total, no se agrega.
+            {'nombre_producto': 'Matcha', 'cantidad': 1},
+          ],
+        },
+        ApiConstants.carrito: {
+          'success': true,
+          'carrito': {'items': <Object>[]},
+        },
+      });
+      // «Volver a pedir» cierra el perfil: se abre con push desde una
+      // página anfitriona, como desde «Más».
+      await tester.pumpApp(
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => ProfileScreen(
+                    viewModel: ProfileViewModel(
+                      favoritosRepo: FavoritosRepositoryRemote(api: api),
+                      pedidosRepo: PedidosRepositoryRemote(api: api),
+                    ),
+                  ),
+                ),
+              ),
+              child: const Text('Abrir perfil'),
+            ),
+          ),
+        ),
+        api: api,
+      );
+      await tester.tap(find.text('Abrir perfil'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Reordenar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Agregamos 1 de 2 productos'), findsOneWidget);
+    });
+  });
 }

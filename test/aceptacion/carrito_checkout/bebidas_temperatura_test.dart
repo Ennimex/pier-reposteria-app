@@ -10,6 +10,7 @@ import 'package:pier_reposteria/config/api_constants.dart';
 import 'package:pier_reposteria/data/repositories/carrito_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/demanda_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/favoritos_repository_remote.dart';
+import 'package:pier_reposteria/data/repositories/pedidos_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/productos_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/resenas_repository_remote.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
@@ -20,6 +21,8 @@ import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
 import 'package:pier_reposteria/ui/core/ui/hoja_temperatura.dart';
 import 'package:pier_reposteria/ui/favorites/view_model/favorites_view_model.dart';
 import 'package:pier_reposteria/ui/favorites/widgets/favorites_screen.dart';
+import 'package:pier_reposteria/ui/more/view_model/profile_view_model.dart';
+import 'package:pier_reposteria/ui/more/widgets/profile_screen.dart';
 import 'package:pier_reposteria/ui/products/view_model/product_detail_view_model.dart';
 import 'package:pier_reposteria/ui/products/widgets/product_detail_screen.dart';
 import 'package:pier_reposteria/ui/products/widgets/producto_catalogo_card.dart';
@@ -630,6 +633,102 @@ void main() {
       // Entonces el Moka dice «Chico · Fría» y el Matcha se marca sin elegir
       expect(find.text('Chico · Fría'), findsOneWidget);
       expect(find.text('Fría o caliente: sin elegir'), findsOneWidget);
+    });
+
+    // Escenario: volver a pedir repite la temperatura y pregunta cuando no la hay
+    //   Dado un pedido anterior con un Moka frío y un Matcha que llegó sin
+    //   elegir
+    //   Cuando toco «Reordenar» y en la hoja elijo «Fría» para el Matcha
+    //   Entonces se agregan los dos fríos
+    testWidgets('Escenario: volver a pedir repite la temperatura y pregunta '
+        'cuando no la hay', (tester) async {
+      // Ancho de sobra: con la letra de prueba, el título «Historial de
+      // Pedidos» no cabe en 411 dp (en el teléfono sí cabe).
+      tester.view
+        ..physicalSize = const Size(1080, 4200)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      // Dado un pedido anterior con un Moka frío y un Matcha sin elegir
+      final api = FakeApiClient(respuestas: {
+        ApiConstants.favoritos: {'success': true, 'favoritos': <Object>[]},
+        ApiConstants.misPedidos: {
+          'success': true,
+          'pedidos': [
+            {
+              'id': 9,
+              'numero': 'PIER-9',
+              'estado': 'completado',
+              'total': '120',
+              'items': [
+                {'nombre_producto': 'Moka', 'cantidad': 1},
+                {'nombre_producto': 'Matcha', 'cantidad': 1},
+              ],
+            },
+          ],
+        },
+        ApiConstants.pedidoById('9'): {
+          'success': true,
+          'items': [
+            {'producto_id': 61, 'nombre_producto': 'Moka', 'cantidad': 1, 'tamano': 'chico', 'temperatura': 'fria'},
+            {'producto_id': 62, 'nombre_producto': 'Matcha', 'cantidad': 1, 'tamano': 'chico', 'temperatura': 'sin_elegir'},
+          ],
+        },
+        ApiConstants.carrito: (LlamadaApi l) => l.metodo == 'POST-Auth' &&
+                l.body?['temperatura'] == null
+            ? {
+                'success': false,
+                'codigo': 'ELIGE_TEMPERATURA',
+                'message': '¿Caliente o fría? Elige cómo quieres "Matcha"',
+                'temperaturas': [
+                  {'temperatura': 'caliente', 'precio': 60},
+                  {'temperatura': 'fria', 'precio': 60},
+                ],
+              }
+            : {'success': true, 'carrito': {'items': <Object>[]}},
+      });
+      await tester.pumpApp(
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => ProfileScreen(
+                    viewModel: ProfileViewModel(
+                      favoritosRepo: FavoritosRepositoryRemote(api: api),
+                      pedidosRepo: PedidosRepositoryRemote(api: api),
+                    ),
+                  ),
+                ),
+              ),
+              child: const Text('Abrir perfil'),
+            ),
+          ),
+        ),
+        api: api,
+      );
+      await tester.tap(find.text('Abrir perfil'));
+      await tester.pumpAndSettle();
+
+      // Cuando toco «Reordenar» y en la hoja elijo «Fría» para el Matcha
+      // Mientras la hoja espera, «Reordenar» gira su indicador: se avanza
+      // con pump en lugar de pumpAndSettle.
+      await tester.tap(find.text('Reordenar'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Elige cómo quieres «Matcha».'), findsOneWidget);
+      await tester.tap(find.descendant(
+          of: find.byType(HojaTemperatura), matching: find.text('Fría')));
+      await tester.pumpAndSettle();
+
+      // Entonces se agregan los dos fríos
+      final temperaturas = [
+        for (final l in api.llamadas)
+          if (l.endpoint == ApiConstants.carrito && l.metodo == 'POST-Auth')
+            l.body?['temperatura'],
+      ];
+      expect(temperaturas, ['fria', null, 'fria']);
+      expect(find.text('Productos agregados al carrito'), findsOneWidget);
     });
 
     // Escenario: mientras se agrega, «Añadir» espera
