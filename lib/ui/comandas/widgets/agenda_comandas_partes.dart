@@ -66,10 +66,64 @@ class TarjetaComanda extends StatelessWidget {
   /// Abre el detalle de la comanda.
   final VoidCallback? alTocar;
 
+  /// El folio, la urgencia y cuándo se entrega. La hora nunca termina en «…»
+  /// ni se parte, aun con la letra del sistema grande (#398): en las
+  /// pendientes, el día y la hora van en su renglón, bajo el folio, y si no
+  /// caben en uno la hora pasa entera al siguiente; en la lista por día la
+  /// hora va junto al folio y, si ahí no cabe, debajo de él.
+  Widget _encabezado(ResumenComanda c) {
+    final folio = Text(
+      '#${c.folio}',
+      style: const TextStyle(
+        fontFamily: 'Playfair Display',
+        fontSize: 18,
+        fontWeight: FontWeight.bold,
+        color: AppColors.textPrimary,
+      ),
+    );
+    const estilo = TextStyle(fontSize: 13, color: AppColors.textSecondary);
+    final hora = horaLegible(c.horaEntrega);
+    if (!mostrarDia) {
+      return Row(
+        children: [
+          Expanded(
+            child: Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [folio, Text(hora, style: estilo)],
+            ),
+          ),
+          _ChipEstado(c),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            folio,
+            const SizedBox(width: 8),
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: _ChipEstado(c),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          sinCortes('${textoDiasRestantes(c.diasRestantes)} · $hora'),
+          style: estilo,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = comanda;
-    final hora = horaLegible(c.horaEntrega);
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       clipBehavior: Clip.antiAlias,
@@ -91,35 +145,7 @@ class TarjetaComanda extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Text(
-                            '#${c.folio}',
-                            style: const TextStyle(
-                              fontFamily: 'Playfair Display',
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          // Sin «…»: si no cabe, la hora pasa entera al
-                          // segundo renglón (#397).
-                          Expanded(
-                            child: Text(
-                              mostrarDia
-                                  ? sinCortes(
-                                      '${textoDiasRestantes(c.diasRestantes)} · $hora')
-                                  : hora,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                          _ChipEstado(c),
-                        ],
-                      ),
+                      _encabezado(c),
                       const SizedBox(height: 4),
                       Text(
                         c.clienteNombre,

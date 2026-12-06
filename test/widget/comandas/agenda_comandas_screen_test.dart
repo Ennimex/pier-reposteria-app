@@ -262,8 +262,10 @@ void main() {
       expect(api.llamo('/auth/logout'), isTrue);
     });
 
-    testWidgets('a 360 dp la hora de cada tarjeta se lee completa (#397)',
-        (tester) async {
+    // Que la hora no se parta lo revisa tarjeta_comanda_hora_test.dart con las
+    // fuentes de la app: con la de pruebas cada letra mide un em y no cabe lo
+    // que en el celular sí.
+    testWidgets('a 360 dp ninguna hora termina en «…» (#398)', (tester) async {
       await _montar(tester, _backend());
 
       final horas = find.textContaining(RegExp(r'\d:\d\d'));
