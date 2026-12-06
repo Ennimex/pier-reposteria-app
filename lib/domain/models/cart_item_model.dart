@@ -2,7 +2,9 @@
 //
 // Una línea del carrito (producto + tamaño), tal como la devuelve GET /carrito.
 // El backend manda el precio ya con descuento (precio_unitario) y el de lista
-// (precio_original); el ahorro se calcula aquí y nunca sale negativo.
+// (precio_original); el ahorro se calcula aquí y nunca sale negativo. Las
+// bebidas frías o calientes (#395) traen la temperatura elegida.
+import 'package:pier_reposteria/domain/models/temperatura.dart';
 
 class CartItem {
   CartItem({
@@ -16,6 +18,8 @@ class CartItem {
     this.tieneDescuento = false,
     this.promoNombre,
     this.tamano = 'chico',
+    this.temperatura,
+    this.opcionTemperatura = false,
   }) : precioOriginal = precioOriginal ?? precio;
 
   /// Línea de GET /carrito. Sin precio_original (o menor que el precio) se
@@ -37,6 +41,8 @@ class CartItem {
           json['tiene_descuento'] == true && precioOriginal > precio,
       promoNombre: json['promo_nombre']?.toString(),
       tamano: json['tamano']?.toString() ?? 'chico',
+      temperatura: temperaturaDeApi(json['temperatura']),
+      opcionTemperatura: json['opcion_temperatura'] == true,
     );
   }
 
@@ -51,11 +57,24 @@ class CartItem {
   final String? promoNombre;    // nombre_temporada de la promoción
   final String tamano;          // 'chico' | 'grande' — el backend cobra según esto
 
+  /// La elegida; null si el producto no la pide o si el renglón entró sin
+  /// elegir (desde Alexa o una versión vieja de la app).
+  final Temperatura? temperatura;
+
+  /// El producto se sirve frío o caliente (#395).
+  final bool opcionTemperatura;
+
+  /// Pedía la temperatura y no la trae: el personal tendrá que preguntar.
+  bool get sinElegir => opcionTemperatura && temperatura == null;
+
   static double? _numero(Object? valor) =>
       valor == null ? null : double.tryParse(valor.toString());
 
-  // Clave única de línea: un mismo producto en chico y grande son dos líneas.
-  String get lineKey => '${id}_$tamano';
+  // Clave única de línea: un mismo producto en chico y grande, o frío y
+  // caliente, son dos líneas (como la web). Sin temperatura, la de siempre.
+  String get lineKey => temperatura == null
+      ? '${id}_$tamano'
+      : '${id}_${tamano}_${temperatura!.name}';
 
   CartItem copyWith({
     int? quantity,
@@ -77,6 +96,8 @@ class CartItem {
       tieneDescuento: tieneDescuento ?? this.tieneDescuento,
       promoNombre: promoNombre ?? this.promoNombre,
       tamano: tamano ?? this.tamano,
+      temperatura: temperatura,
+      opcionTemperatura: opcionTemperatura,
     );
   }
 

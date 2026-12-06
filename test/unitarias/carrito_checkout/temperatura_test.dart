@@ -3,7 +3,9 @@
 // que precioDeLista del backend (utils/temperaturaProducto.js), las
 // etiquetas y los campos nuevos de Product y DetalleProducto.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pier_reposteria/domain/models/cart_item_model.dart';
 import 'package:pier_reposteria/domain/models/detalle_producto.dart';
+import 'package:pier_reposteria/domain/models/order_model.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/domain/models/temperatura.dart';
 
@@ -167,6 +169,74 @@ void main() {
 
       expect(d.opcionTemperatura, isFalse);
       expect(d.precioFrioChico, isNull);
+    });
+  });
+
+  group('Renglones con temperatura', () {
+    const fria = {
+      'producto_id': 7,
+      'nombre': 'Moka',
+      'precio_unitario': '65.00',
+      'cantidad': 1,
+      'tamano': 'chico',
+      'temperatura': 'fria',
+      'opcion_temperatura': true,
+    };
+
+    test('CartItem: la temperatura entra en la clave del renglón', () {
+      final linea = CartItem.fromJson(fria);
+
+      expect(linea.temperatura, Temperatura.fria);
+      expect(linea.sinElegir, isFalse);
+      expect(linea.lineKey, '7_chico_fria');
+    });
+
+    test('CartItem sin elegir: se marca y la clave es la de siempre', () {
+      final linea = CartItem.fromJson({
+        ...fria,
+        'temperatura': null,
+        'precio_unitario': '60.00',
+      });
+
+      expect(linea.temperatura, isNull);
+      expect(linea.sinElegir, isTrue);
+      expect(linea.lineKey, '7_chico');
+    });
+
+    test('CartItem de un producto sin la opción: sin temperatura ni aviso',
+        () {
+      final linea = CartItem.fromJson(const {
+        'producto_id': 12,
+        'nombre': 'Pay de limón',
+        'precio_unitario': '50.00',
+        'cantidad': 1,
+        'tamano': 'grande',
+      });
+
+      expect(linea.sinElegir, isFalse);
+      expect(linea.lineKey, '12_grande');
+    });
+
+    test('copyWith conserva la temperatura y la opción', () {
+      final otra = CartItem.fromJson(fria).copyWith(quantity: 3);
+
+      expect(otra.temperatura, Temperatura.fria);
+      expect(otra.opcionTemperatura, isTrue);
+      expect(otra.lineKey, '7_chico_fria');
+    });
+
+    test('OrderItem: fría, sin elegir y sin la opción', () {
+      expect(OrderItem.fromJson(const {'nombre': 'Moka', 'temperatura': 'fria'})
+          .temperatura, Temperatura.fria);
+
+      final sinElegir = OrderItem.fromJson(
+          const {'nombre': 'Matcha', 'temperatura': 'sin_elegir'});
+      expect(sinElegir.temperatura, isNull);
+      expect(sinElegir.temperaturaSinElegir, isTrue);
+
+      final pay = OrderItem.fromJson(const {'nombre': 'Pay de limón'});
+      expect(pay.temperatura, isNull);
+      expect(pay.temperaturaSinElegir, isFalse);
     });
   });
 }
