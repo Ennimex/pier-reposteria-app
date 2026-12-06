@@ -12,13 +12,16 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/domain/models/publicacion.dart';
+import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/ui/cargando_alta.dart';
 import 'package:pier_reposteria/ui/core/ui/foto_producto.dart';
 import 'package:pier_reposteria/ui/core/ui/pie_de_lista.dart';
 import 'package:pier_reposteria/ui/feed/view_model/feed_view_model.dart';
 import 'package:pier_reposteria/ui/feed/widgets/comentarios_sheet.dart';
 import 'package:pier_reposteria/ui/feed/widgets/tarjeta_publicacion.dart';
 import 'package:pier_reposteria/utils/moneda.dart';
+import 'package:provider/provider.dart';
 
 /// Agrega [producto] (tamaño chico) al carrito con [precio] de referencia.
 typedef AgregarAlCarrito =
@@ -293,6 +296,7 @@ class _TarjetaPromocion extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   BotonAgregar(
+                    productoId: p.comoProducto.id,
                     alTocar: () => alAgregar(p.comoProducto, p.precioPromocion),
                   ),
                 ],
@@ -401,6 +405,7 @@ class _TarjetaSugerido extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 BotonAgregar(
+                  productoId: s.comoProducto.id,
                   alTocar: () => alAgregar(s.comoProducto, s.precioChico),
                 ),
               ],
@@ -435,7 +440,15 @@ class _FotoDeProducto extends StatelessWidget {
 
 /// «Agregar» que se deshabilita mientras se agrega (sin dobles toques).
 class BotonAgregar extends StatefulWidget {
-  const BotonAgregar({required this.alTocar, super.key});
+  const BotonAgregar({
+    required this.productoId,
+    required this.alTocar,
+    super.key,
+  });
+
+  /// Si el carrito ya está agregando este producto (desde otra tarjeta),
+  /// el botón también espera (#395).
+  final String productoId;
 
   final Future<void> Function() alTocar;
 
@@ -453,16 +466,24 @@ class _BotonAgregarState extends State<BotonAgregar> {
   }
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) {
+    final enCurso = _agregando ||
+        context.select<CartProvider, bool>(
+            (c) => c.agregando(widget.productoId));
+    return SizedBox(
     width: double.infinity,
     child: FilledButton(
-      onPressed: _agregando ? null : () => unawaited(_agregar()),
+      onPressed: enCurso ? null : () => unawaited(_agregar()),
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.pierVerde,
         minimumSize: const Size(0, 36),
         padding: EdgeInsets.zero,
       ),
-      child: const Text('Agregar'),
+      // Mientras va el alta, muestra que está cargando (#395).
+      child: enCurso
+          ? const CargandoAlta(tamano: 16)
+          : const Text('Agregar'),
     ),
   );
+  }
 }

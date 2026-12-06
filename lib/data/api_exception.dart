@@ -3,6 +3,8 @@
 // Error que lanzan los repositorios tipados (MVVM, Fase 3 en adelante) cuando
 // el backend responde {success: false} o falta un dato obligatorio. Lleva el
 // mensaje listo para mostrarse al usuario; el ViewModel lo atrapa y lo expone.
+import 'package:pier_reposteria/domain/models/temperatura.dart';
+
 class ApiException implements Exception {
   const ApiException(this.message, {this.codigo});
 
@@ -49,4 +51,14 @@ class PublicacionNoDisponibleException extends ApiException {
 /// repetido con «No se puede pasar de "entregada" a "entregada"» (#270).
 class EntregaYaConfirmadaException extends ApiException {
   const EntregaYaConfirmadaException(super.message);
+}
+
+/// El servidor pide elegir fría o caliente antes de agregar una bebida al
+/// carrito (#395, `codigo: 'ELIGE_TEMPERATURA'`). [opciones] son las dos,
+/// con su precio de lista (antes de promociones).
+class EligeTemperaturaException extends ApiException {
+  const EligeTemperaturaException(super.message, {required this.opciones})
+      : super(codigo: 'ELIGE_TEMPERATURA');
+
+  final List<OpcionTemperatura> opciones;
 }

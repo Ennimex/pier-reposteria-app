@@ -23,6 +23,15 @@ class Product {
   final double rating;
   final int totalResenas;
 
+  /// Bebida que se sirve fría o caliente y el cliente elige (#395). Solo
+  /// la traen el catálogo y el detalle; en otras respuestas queda en false.
+  final bool opcionTemperatura;
+
+  /// Precio de la fría si es distinto; null = cuesta lo mismo que la
+  /// caliente.
+  final double? precioFrioChico;
+  final double? precioFrioGrande;
+
   Product({
     required this.id,
     required this.nombre,
@@ -42,6 +51,9 @@ class Product {
     this.disponible = true,
     this.rating = 0.0,
     this.totalResenas = 0,
+    this.opcionTemperatura = false,
+    this.precioFrioChico,
+    this.precioFrioGrande,
   });
 
   // Método estático — Dart no permite funciones locales tipadas dentro de factories
@@ -95,6 +107,9 @@ class Product {
       disponible: json['activo'] == true || json['activo'] == 1,
       rating: double.tryParse(json['rating']?.toString() ?? '0') ?? 0.0,
       totalResenas: int.tryParse(json['reviews']?.toString() ?? '0') ?? 0,
+      opcionTemperatura: json['opcion_temperatura'] == true,
+      precioFrioChico: double.tryParse('${json['precio_frio_chico']}'),
+      precioFrioGrande: double.tryParse('${json['precio_frio_grande']}'),
     );
   }
 
@@ -120,6 +135,9 @@ class Product {
         'activo': disponible,
         'rating': rating,
         'reviews': totalResenas,
+        'opcion_temperatura': opcionTemperatura,
+        'precio_frio_chico': precioFrioChico,
+        'precio_frio_grande': precioFrioGrande,
       };
 
   /// stock_online = 0 significa agotado (el backend rechaza agregarlo al

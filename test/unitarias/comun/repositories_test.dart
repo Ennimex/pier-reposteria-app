@@ -127,7 +127,8 @@ void main() {
   });
 
   group('CarritoRepository', () {
-    test('agregar manda producto_id, cantidad y tamano', () async {
+    test('agregar manda producto_id, cantidad y tamano, y exige la '
+        'temperatura (#395)', () async {
       final api = FakeApiClient(respuestas: {
         '/carrito': {'success': true},
       });
@@ -140,6 +141,8 @@ void main() {
         'producto_id': 15,
         'cantidad': 2,
         'tamano': 'grande',
+        'temperatura': null,
+        'exigir_temperatura': true,
       });
     });
 

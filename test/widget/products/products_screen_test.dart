@@ -492,7 +492,14 @@ void main() {
       expect(find.text('Chocoflan agregado'), findsOneWidget);
       final alta = api.llamadas.lastWhere((l) =>
           l.endpoint == ApiConstants.carrito && l.metodo == 'POST-Auth');
-      expect(alta.body, {'producto_id': 1, 'cantidad': 1, 'tamano': 'chico'});
+      expect(alta.body, {
+        'producto_id': 1,
+        'cantidad': 1,
+        'tamano': 'chico',
+        // #395: siempre exige la temperatura
+        'temperatura': null,
+        'exigir_temperatura': true,
+      });
     }, tags: 'regresion');
 
     // #275: sin red, GET /favoritos/ids falla y el detalle de un favorito

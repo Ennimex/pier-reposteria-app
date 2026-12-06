@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/domain/models/order_model.dart';
+import 'package:pier_reposteria/domain/models/temperatura.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/orders/widgets/movimiento_pedidos.dart';
@@ -115,6 +116,12 @@ class RenglonProducto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tamano = item.tamano != null ? ' · ${item.tamano}' : '';
+    // Bebida fría o caliente (#395): la elegida o que llegó sin elegir.
+    final temperatura = switch (etiquetaTemperatura(item.temperatura,
+        sinElegir: item.temperaturaSinElegir)) {
+      final etiqueta? => ' · $etiqueta',
+      null => '',
+    };
     return Row(children: [
       Container(
         width: 44, height: 44,
@@ -137,7 +144,8 @@ class RenglonProducto extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               '${item.cantidad}× '
-              '\$${item.precioUnitario.toStringAsFixed(0)} c/u$tamano',
+              '\$${item.precioUnitario.toStringAsFixed(0)} c/u$tamano'
+              '$temperatura',
               style: TextStyle(fontSize: 12, color: Colors.grey[500]),
             ),
           ],

@@ -12,6 +12,7 @@ import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
 import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/ui/cargando_alta.dart';
 import 'package:pier_reposteria/ui/core/ui/foto_producto.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/products/widgets/movimiento_catalogo.dart';
@@ -455,6 +456,8 @@ class _BotonAgregarState extends State<_BotonAgregar>
   AnimationController? _campana;
 
   void _alTocar() {
+    // Mientras va el alta de este producto, no acepta otro toque (#395).
+    if (context.read<CartProvider>().agregando(widget.producto.id)) return;
     widget.onTap(context);
     if (!widget.producto.agotado || AppMovimiento.reducido(context)) return;
     var campana = _campana;
@@ -488,6 +491,8 @@ class _BotonAgregarState extends State<_BotonAgregar>
     final compacto = widget.compacto;
     final enCarrito =
         context.select<CartProvider, bool>((c) => c.isInCart(producto.id));
+    final agregando =
+        context.select<CartProvider, bool>((c) => c.agregando(producto.id));
     final agotado = producto.agotado;
     final icono = agotado
         ? LucideIcons.bellRing
@@ -526,10 +531,16 @@ class _BotonAgregarState extends State<_BotonAgregar>
                 : CambioAnimado(
                     tipo: TipoCambio.escalar,
                     alineacion: Alignment.center,
-                    child: KeyedSubtree(
-                      key: ValueKey<IconData>(icono),
-                      child: _conVaiven(Icon(icono, color: Colors.white, size: 20)),
-                    ),
+                    child: agregando && !agotado
+                        ? const KeyedSubtree(
+                            key: ValueKey<String>('cargando'),
+                            child: CargandoAlta(tamano: 16),
+                          )
+                        : KeyedSubtree(
+                            key: ValueKey<IconData>(icono),
+                            child: _conVaiven(
+                                Icon(icono, color: Colors.white, size: 20)),
+                          ),
                   ),
           ),
         ),

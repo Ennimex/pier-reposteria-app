@@ -39,9 +39,10 @@ class VueloAlCarrito extends StatefulWidget {
   /// favoritos): se llama desde el manejador del toque, en el mismo bloque
   /// que el alta, así la insignia del carrito ya ve la miniatura en el aire
   /// cuando cambia y la espera. Un alta que espera al backend usa
-  /// [lanzarAlConfirmar]: CartProvider.addItem muestra el +1 antes de su
-  /// primer await, así que lanzar después del await llega tarde (la
-  /// insignia ya rebotó). No espera ni devuelve nada; con `context`
+  /// [lanzarAlConfirmar]: CartProvider.addItem cambia el contador cuando
+  /// el servidor confirma, antes de devolver, así que lanzar después del
+  /// await llega tarde (la insignia ya rebotó). No espera ni devuelve
+  /// nada; con `context`
   /// desmontado o fuera de la vista (en una pestaña oculta o bajo otra
   /// ruta) no hace nada.
   static void lanzar(
@@ -65,8 +66,9 @@ class VueloAlCarrito extends StatefulWidget {
   /// lo que devuelve este método en lugar de [alta]: es el mismo resultado,
   /// o el mismo error.
   ///
-  /// Reserva el vuelo antes de esperar: la insignia, que cambia con el +1
-  /// optimista, ve la reserva y espera a la miniatura en lugar de rebotar.
+  /// Reserva el vuelo antes de esperar: la insignia, que cambia cuando el
+  /// servidor confirma el alta (#395), ve la reserva y espera a la
+  /// miniatura en lugar de rebotar.
   /// Si el backend acepta, la miniatura sale como en [lanzar] (de `context`,
   /// [origen] o [desde]) antes de que siga el manejador, así que su aviso y
   /// su pop van después del await como siempre; si ya no puede salir (p. ej.
