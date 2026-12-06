@@ -61,20 +61,18 @@ class TemaPier {
   });
 }
 
-/// Pier Clásico. verdeOscuro y doradoOscuro conservan los valores HISTÓRICOS
-/// de la app (0xFF4A5A2B / 0xFFB8895C), ligeramente distintos de los de la
-/// web (#556332 / #b8894f), para que la app se vea idéntica a como era antes
-/// del theming dinámico. Los 3 tokens que la app no tenía (claro/arenaOscuro)
-/// sí toman los valores web.
+/// Pier Clásico, con los mismos 8 colores que la web (#397). Antes,
+/// verdeOscuro y doradoOscuro conservaban los tonos de la app previos al
+/// theming dinámico (0xFF4A5A2B y 0xFFB8895C).
 const TemaPier temaNormal = TemaPier(
   id: 'normal',
   nombre: 'Pier Clásico',
   colores: PaletaPier(
     verde: Color(0xFF6B7C3E),
-    verdeOscuro: Color(0xFF4A5A2B),
+    verdeOscuro: Color(0xFF556332),
     verdeClaro: Color(0xFF8A9B5E),
     dorado: Color(0xFFD4A574),
-    doradoOscuro: Color(0xFFB8895C),
+    doradoOscuro: Color(0xFFB8894F),
     doradoClaro: Color(0xFFE8C9A0),
     arena: Color(0xFFF5F1ED),
     arenaOscuro: Color(0xFFE8E0D5),
