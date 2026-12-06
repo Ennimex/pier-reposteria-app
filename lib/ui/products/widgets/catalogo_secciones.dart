@@ -268,9 +268,9 @@ class _CatalogoCategoriasState extends State<CatalogoCategorias> {
                     curve: AppMovimiento.curvaEstandar,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
-                      color: sel ? AppColors.pierVerde : Colors.white,
+                      color: sel ? AppColors.pierVerdeRelleno : Colors.white,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: sel ? AppColors.pierVerde : AppColors.textSecondary.withValues(alpha: 0.2)),
+                      border: Border.all(color: sel ? AppColors.pierVerdeRelleno : AppColors.textSecondary.withValues(alpha: 0.2)),
                     ),
                     // Ícono y texto cambian de color junto con el fondo (antes
                     // saltaban mientras el fondo se rellenaba).

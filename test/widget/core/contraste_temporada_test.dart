@@ -12,6 +12,7 @@ import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/themes/app_theme.dart';
 import 'package:pier_reposteria/ui/core/themes/tema_catalogo.dart';
 import 'package:pier_reposteria/ui/products/widgets/producto_catalogo_card.dart';
+import 'package:pier_reposteria/ui/products/widgets/products_screen.dart';
 import 'package:provider/provider.dart';
 
 import '../../fakes/fake_api_client.dart';
@@ -46,6 +47,40 @@ void main() {
       expect(_fondo(tema.elevatedButtonTheme.style), _navidad.verde);
       expect(_fondo(tema.filledButtonTheme.style), _navidad.verde);
     });
+  });
+
+  testWidgets('la categoría elegida del catálogo, con Primavera, va en su '
+      'verdeOscuro (#397)', (tester) async {
+    // Como products_screen_test: ancha, para la fuente de pruebas.
+    tester.view
+      ..physicalSize = const Size(1080, 4000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final api = FakeApiClient(respuestas: {
+      ApiConstants.productos: {'success': true, 'productos': <Object>[]},
+      ApiConstants.categorias: {
+        'success': true,
+        'categorias': [
+          {'id': 1, 'nombre': 'Pasteles'},
+        ],
+      },
+      ApiConstants.promocionesActivas: {
+        'success': true,
+        'promociones': <Object>[],
+      },
+      ApiConstants.configuracionSeccion('personalizacion'): {
+        'success': true,
+        'config': {'modo_auto': false, 'tema_activo': 'primavera'},
+      },
+    });
+    await tester.pumpApp(const ProductsScreen(), api: api);
+    await tester.pumpAndSettle();
+
+    final pildora = tester.widget<AnimatedContainer>(find
+        .ancestor(
+            of: find.text('Todos'), matching: find.byType(AnimatedContainer))
+        .first);
+    expect((pildora.decoration! as BoxDecoration).color, _primavera.verdeOscuro);
   });
 
   testWidgets('el «+» de una tarjeta del catálogo, con Primavera, va en su '
