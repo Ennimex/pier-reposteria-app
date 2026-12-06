@@ -3,7 +3,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
+import 'package:pier_reposteria/config/business_info.dart';
 import 'package:pier_reposteria/data/repositories/configuracion_repository_remote.dart';
+import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/themes/contraste.dart';
+import 'package:pier_reposteria/ui/core/themes/tema_catalogo.dart';
 import 'package:pier_reposteria/ui/public/view_model/about_us_view_model.dart';
 import 'package:pier_reposteria/ui/public/widgets/about_us_screen.dart';
 
@@ -22,6 +26,32 @@ Future<void> _montar(WidgetTester tester, FakeApiClient api) =>
 
 void main() {
   group('AboutUsScreen', () {
+    testWidgets('con «Pier Clásico», la dirección y el horario de la sucursal '
+        'dan 4.5:1 sobre su verde (#397)', (tester) async {
+      final api = FakeApiClient()
+        ..responder(ApiConstants.configuracionSeccion('personalizacion'), {
+          'success': true,
+          'config': {'modo_auto': false, 'tema_activo': 'normal'},
+        });
+      await _montar(tester, api);
+      await tester.pump();
+
+      final fondo = AppColors.pierVerdeOscuro;
+      expect(fondo, temaNormal.colores.verdeOscuro);
+      for (final texto in [
+        '${BusinessInfo.calle}\n${BusinessInfo.ciudad}',
+        BusinessInfo.horario,
+      ]) {
+        final color = tester
+            .widget<Text>(find.text(texto, skipOffstage: false))
+            .style!
+            .color!;
+        expect(contraste(Color.alphaBlend(color, fondo), fondo),
+            greaterThanOrEqualTo(contrasteMinimoTexto),
+            reason: texto);
+      }
+    });
+
     testWidgets('pinta lo capturado en el panel', (tester) async {
       final api = FakeApiClient(
         respuestas: {

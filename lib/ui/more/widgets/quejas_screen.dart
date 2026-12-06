@@ -142,10 +142,12 @@ class _QuejasScreenState extends State<QuejasScreen> {
                                     fontSize: 26,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white)),
+                            // Blanco al 85 %: 4.5:1 sobre el verdeOscuro
+                            // de «Pier Clásico» (#397).
                             Text('Quejas, sugerencias y comentarios',
                                 style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.white70)),
+                                    color: Color(0xD9FFFFFF))),
                           ],
                         ),
                       ),
@@ -201,9 +203,11 @@ class _QuejasScreenState extends State<QuejasScreen> {
                             child: Text(
                               '${quejas.length} registro${quejas.length == 1 ? '' : 's'}',
                               key: ValueKey<int>(quejas.length),
+                              // En blanco: la píldora aclara el verde y con
+                              // menos no da 4.5:1 (#397).
                               style: const TextStyle(
                                   fontSize: 13,
-                                  color: Colors.white70,
+                                  color: Colors.white,
                                   fontWeight: FontWeight.w500),
                             ),
                           ),

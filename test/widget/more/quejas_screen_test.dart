@@ -6,6 +6,9 @@ import 'package:pier_reposteria/config/api_constants.dart';
 import 'package:pier_reposteria/data/repositories/pedidos_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/quejas_repository_remote.dart';
 import 'package:pier_reposteria/domain/models/queja.dart';
+import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/themes/contraste.dart';
+import 'package:pier_reposteria/ui/core/themes/tema_catalogo.dart';
 import 'package:pier_reposteria/ui/more/view_model/quejas_view_model.dart';
 import 'package:pier_reposteria/ui/more/widgets/quejas_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,6 +42,52 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('QuejasScreen', () {
+    testWidgets('con «Pier Clásico», el subtítulo y el contador del '
+        'encabezado dan 4.5:1 sobre su verde (#397)', (tester) async {
+      final api = FakeApiClient(
+        respuestas: {
+          ..._sinPedidos,
+          ApiConstants.misQuejas: {
+            'success': true,
+            'quejas': [
+              {
+                'id': 7,
+                'ticket': 'QJ-0007',
+                'tipo': 'sugerencia',
+                'categoria': 'servicio',
+                'asunto': 'Más horarios',
+                'descripcion': 'Abran los domingos',
+                'estado': 'pendiente',
+                'created_at': '2026-10-02T15:00:00',
+              },
+            ],
+          },
+          ApiConstants.configuracionSeccion('personalizacion'): {
+            'success': true,
+            'config': {'modo_auto': false, 'tema_activo': 'normal'},
+          },
+        },
+      );
+      await _montar(tester, api);
+      await tester.pump();
+
+      final fondo = AppColors.pierVerdeOscuro;
+      expect(fondo, temaNormal.colores.verdeOscuro);
+      final subtitulo = tester
+          .widget<Text>(find.text('Quejas, sugerencias y comentarios'))
+          .style!
+          .color!;
+      expect(contraste(Color.alphaBlend(subtitulo, fondo), fondo),
+          greaterThanOrEqualTo(contrasteMinimoTexto));
+      // El contador va en una píldora de blanco al 15 % sobre el verde.
+      final pildora =
+          Color.alphaBlend(Colors.white.withValues(alpha: 0.15), fondo);
+      final contador =
+          tester.widget<Text>(find.text('1 registro')).style!.color!;
+      expect(contraste(Color.alphaBlend(contador, pildora), pildora),
+          greaterThanOrEqualTo(contrasteMinimoTexto));
+    });
+
     testWidgets('sin quejas muestra el estado vacío', (tester) async {
       final api = FakeApiClient(
         respuestas: {

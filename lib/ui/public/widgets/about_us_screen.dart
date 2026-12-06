@@ -403,13 +403,15 @@ class _AboutUsScreenState extends State<AboutUsScreen> {
                       fontWeight: FontWeight.bold,
                       fontSize: 15)),
               SizedBox(height: 3),
+              // Blanco al 85 %: 4.5:1 sobre el verdeOscuro de «Pier
+              // Clásico» (#397).
               Text('${BusinessInfo.calle}\n${BusinessInfo.ciudad}',
                   style: TextStyle(
-                      color: Colors.white70, fontSize: 12, height: 1.4)),
+                      color: Color(0xD9FFFFFF), fontSize: 12, height: 1.4)),
               SizedBox(height: 4),
               Text(BusinessInfo.horario,
                   style: TextStyle(
-                      color: Colors.white60, fontSize: 11)),
+                      color: Color(0xD9FFFFFF), fontSize: 11)),
             ],
           ),
         ),
