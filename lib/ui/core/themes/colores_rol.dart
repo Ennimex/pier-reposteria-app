@@ -21,7 +21,12 @@ const Color _grisOscuro = Color(0xFFE5E7EB);
 
 /// El dorado de los paneles (la barra activa del menú en la web).
 const Color _dorado = Color(0xFFD4A574);
-const Color _doradoOscuro = Color(0xFFB8894F);
+
+/// El ámbar de aviso de los paneles (amber-800 en la web): «pendiente»,
+/// «Bebidas sin elegir» y los avisos con texto blanco. Da 7.09:1 con
+/// blanco y 5.88:1 sobre su tinte; el #B8894F de «Pier Clásico» daba
+/// 3.12:1.
+const Color _doradoOscuro = Color(0xFF92400E);
 const Color _doradoClaro = Color(0xFFE8C9A0);
 
 /// Empleado: oliva (acento #556332 y menú #404B26 en la web).

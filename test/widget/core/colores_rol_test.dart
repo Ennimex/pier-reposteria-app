@@ -130,6 +130,21 @@ void main() {
       });
     }
 
+    test('personal: el ámbar de aviso se lee como texto, sobre su tinte y '
+        'con texto blanco encima', () {
+      for (final rol in _roles.where((r) => r != 'repartidor')) {
+        final ambar = paletaDeRol(rol)!.doradoOscuro;
+        final tinte =
+            Color.alphaBlend(ambar.withValues(alpha: 0.12), Colors.white);
+        expect(contraste(ambar, Colors.white),
+            greaterThanOrEqualTo(contrasteMinimoTexto),
+            reason: rol);
+        expect(contraste(ambar, tinte),
+            greaterThanOrEqualTo(contrasteMinimoTexto),
+            reason: rol);
+      }
+    });
+
     test('repartidor: el ámbar con texto blanco es #B45309 (5.02:1)', () {
       expect(paletaRepartidor.doradoOscuro, const Color(0xFFB45309));
       expect(contraste(paletaRepartidor.doradoOscuro, Colors.white),
