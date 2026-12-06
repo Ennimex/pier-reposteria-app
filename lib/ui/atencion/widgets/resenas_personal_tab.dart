@@ -23,7 +23,7 @@ enum _Accion { aprobar, rechazar, responder }
 
 Color _colorEstado(EstadoResena estado) => switch (estado) {
       EstadoResena.enRevision => AppColors.pierDoradoOscuro,
-      EstadoResena.aprobada => AppColors.pierVerde,
+      EstadoResena.aprobada => AppColors.exito,
       EstadoResena.rechazada => AppColors.error,
     };
 

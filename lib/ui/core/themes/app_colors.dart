@@ -35,10 +35,10 @@ class AppColors {
   // paleta siguen al tema activo; error/cancelado son terracota fija.
   static Color get estadoPendiente => pierDorado; // espera (cálido)
   static Color get estadoPreparacion => pierDoradoOscuro; // en proceso
-  static Color get estadoListo => pierVerde; // listo / go
+  static Color get estadoListo => _paleta.verdePositivo; // listo / go
   static const Color estadoCompletado = textSecondary; // cerrado
   static const Color estadoCancelado = Color(0xFFC1665A); // terracota Pier
-  static Color get exito => pierVerde;
+  static Color get exito => _paleta.verdePositivo;
   static Color get aviso => pierDoradoOscuro;
   static const Color error = Color(0xFFC1665A);
 
@@ -46,6 +46,6 @@ class AppColors {
   // "en camino" (tránsito), distinguible del verde de "entregada".
   static Color get estadoAsignada => pierDorado; // por iniciar (cálido)
   static const Color estadoEnCamino = Color(0xFF5B7BA5); // en tránsito
-  static Color get estadoEntregada => pierVerde; // entregada OK
+  static Color get estadoEntregada => _paleta.verdePositivo; // entregada OK
   static const Color estadoFallida = error; // fallo (terracota)
 }

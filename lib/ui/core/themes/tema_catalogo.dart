@@ -19,6 +19,10 @@ class PaletaPier {
   final Color arena;
   final Color arenaOscuro;
 
+  /// Color fijo de los estados positivos (entregada, lista, resuelta) en
+  /// las paletas de rol; null en los temas de temporada (#397).
+  final Color? positivo;
+
   const PaletaPier({
     required this.verde,
     required this.verdeOscuro,
@@ -28,6 +32,7 @@ class PaletaPier {
     required this.doradoClaro,
     required this.arena,
     required this.arenaOscuro,
+    this.positivo,
   });
 
   /// El verde de las superficies con texto blanco (barras, botones
@@ -38,6 +43,10 @@ class PaletaPier {
       contraste(verde, const Color(0xFFFFFFFF)) >= contrasteMinimoTexto
           ? verde
           : verdeOscuro;
+
+  /// Los estados positivos: [positivo] con color de rol (para no
+  /// confundirse con él) y, con la temporada, [verde].
+  Color get verdePositivo => positivo ?? verde;
 }
 
 /// Rango mes/día para el modo automático; puede cruzar el año

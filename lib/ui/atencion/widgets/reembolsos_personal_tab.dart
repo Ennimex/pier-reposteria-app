@@ -32,7 +32,7 @@ Color _colorEstado(EstadoReembolso estado) => switch (estado) {
         AppColors.pierDoradoOscuro,
       EstadoReembolso.aprobado ||
       EstadoReembolso.procesado =>
-        AppColors.pierVerde,
+        AppColors.exito,
       EstadoReembolso.rechazado => AppColors.error,
     };
 

@@ -49,13 +49,27 @@ enum Semaforo {
 /// Áreas de producción que confirman «Enterado»; [name] es el rol del
 /// backend y la clave de `firmas`.
 enum AreaProduccion {
-  hornos('Hornos', Color(0xFFEA580C)),
-  decoracion('Decoración', Color(0xFFDB2777));
+  hornos('Hornos', relleno: Color(0xFFC2410C), texto: Color(0xFF9A3412)),
+  decoracion(
+    'Decoración',
+    relleno: Color(0xFFDB2777),
+    texto: Color(0xFFBE185D),
+  );
 
-  const AreaProduccion(this.etiqueta, this.color);
+  const AreaProduccion(
+    this.etiqueta, {
+    required this.relleno,
+    required this.texto,
+  });
 
   final String etiqueta;
-  final Color color;
+
+  /// Fondo de lo que lleva texto blanco, como «Enterado»: 5.18:1 y 4.60:1
+  /// (#397; la web usa #EA580C, que da 3.56:1).
+  final Color relleno;
+
+  /// Texto e íconos sobre el tinte del área: 4.5:1 o más (#397).
+  final Color texto;
 
   /// El área de un rol, o null si el rol no es de producción.
   static AreaProduccion? deRol(String? rol) =>

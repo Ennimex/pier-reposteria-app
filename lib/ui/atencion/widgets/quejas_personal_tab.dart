@@ -52,7 +52,7 @@ List<String> _rapidasDe(String tipo) =>
 Color _colorEstado(EstadoQueja estado) => switch (estado) {
       EstadoQueja.pendiente => AppColors.pierDoradoOscuro,
       EstadoQueja.enProceso => AppColors.textSecondary,
-      EstadoQueja.resuelto => AppColors.pierVerde,
+      EstadoQueja.resuelto => AppColors.exito,
     };
 
 Color _colorPrioridad(PrioridadQueja prioridad) =>

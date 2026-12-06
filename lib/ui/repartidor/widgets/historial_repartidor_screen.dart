@@ -273,7 +273,7 @@ class _HistorialItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entregada = entrega.estado == EstadoEntrega.entregada;
-    final color = entregada ? AppColors.pierVerde : AppColors.error;
+    final color = entregada ? AppColors.exito : AppColors.error;
 
     return PresionEscala(
       child: GestureDetector(

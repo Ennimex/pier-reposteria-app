@@ -306,23 +306,23 @@ class SeccionPendientes extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
       decoration: BoxDecoration(
-        color: area.color.withValues(alpha: 0.06),
+        color: area.relleno.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: area.color.withValues(alpha: 0.3)),
+        border: Border.all(color: area.relleno.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(LucideIcons.clipboardCheck, size: 18, color: area.color),
+              Icon(LucideIcons.clipboardCheck, size: 18, color: area.texto),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Pendientes de tu confirmación ($total)',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: area.color,
+                    color: area.texto,
                   ),
                 ),
               ),
