@@ -1,8 +1,9 @@
 // lib/ui/more/widgets/foto_perfil_editable.dart
 //
-// Avatar de «Mi perfil» con la insignia de cámara (#345). Al tocarlo sale una
-// hoja para tomar la foto, elegirla de la galería o quitarla (solo si ya hay
-// una). La foto se reduce en el teléfono antes de subirla (como la de un
+// Avatar con la insignia de cámara (#345): en «Mi perfil» y en «Editar
+// perfil» (#393), donde además lleva «Cambiar foto» debajo. Al tocarlo sale
+// una hoja para tomar la foto, elegirla de la galería o quitarla (solo si ya
+// hay una). La foto se reduce en el teléfono antes de subirla (como la de un
 // reembolso), y lo que guarda el backend se mezcla en la sesión, así que «Más»
 // la muestra en cuanto termina.
 import 'package:flutter/material.dart';
@@ -25,18 +26,35 @@ typedef ElegirFoto = Future<String?> Function(ImageSource fuente);
 enum _OpcionFoto { camara, galeria, quitar }
 
 class FotoPerfilEditable extends StatefulWidget {
-  /// [viewModel] y [elegirFoto] solo se pasan en pruebas; en la app el
-  /// ViewModel usa el CuentaRepository y la foto sale de image_picker.
+  /// Sin [viewModel], el avatar crea el suyo con el CuentaRepository; si se
+  /// lo pasan («Editar perfil», #393, o una prueba), quien lo pasa es su
+  /// dueño. [elegirFoto] solo se pasa en pruebas; en la app la foto sale de
+  /// image_picker.
   const FotoPerfilEditable({
     super.key,
     this.diametro = 72,
     this.viewModel,
     this.elegirFoto,
+    this.iniciales,
+    this.mostrarTextoCambiar = false,
+    this.envolverAvatar,
   });
 
   final double diametro;
   final FotoPerfilViewModel? viewModel;
   final ElegirFoto? elegirFoto;
+
+  /// Lo que se ve sin foto; null = las iniciales de la sesión. «Editar
+  /// perfil» pasa las del formulario: cambian con un pop mientras se escribe.
+  final String? iniciales;
+
+  /// «Cambiar foto» debajo del avatar, en la misma zona táctil y con la
+  /// misma etiqueta para TalkBack («Editar perfil»).
+  final bool mostrarTextoCambiar;
+
+  /// Envuelve solo el círculo del avatar (el anillo de guardado de «Editar
+  /// perfil»); «Cambiar foto» queda fuera.
+  final Widget Function(Widget avatar)? envolverAvatar;
 
   @override
   State<FotoPerfilEditable> createState() => _FotoPerfilEditableState();
@@ -54,7 +72,9 @@ class _FotoPerfilEditableState extends State<FotoPerfilEditable> {
 
   @override
   void dispose() {
-    _vm.dispose();
+    // Solo destruye el que creó: uno que le pasan es de quien lo pasó
+    // («Editar perfil» lo destruye en su propio dispose).
+    if (widget.viewModel == null) _vm.dispose();
     super.dispose();
   }
 
@@ -179,6 +199,13 @@ class _FotoPerfilEditableState extends State<FotoPerfilEditable> {
       listenable: _vm,
       builder: (context, _) {
         final ocupado = _vm.ocupado;
+        final circulo = _circulo(
+          diametro: diametro,
+          fotoUrl: fotoUrl,
+          iniciales: widget.iniciales ?? inicialesDe(usuario),
+          ocupado: ocupado,
+        );
+        final avatar = widget.envolverAvatar?.call(circulo) ?? circulo;
         return MergeSemantics(
           child: Semantics(
             button: true,
@@ -186,57 +213,28 @@ class _FotoPerfilEditableState extends State<FotoPerfilEditable> {
             child: PresionEscala(
               escala: AppMovimiento.escalaPresionChica,
               child: GestureDetector(
+                // Opaco: el hueco entre el avatar y el texto también cuenta.
+                behavior: HitTestBehavior.opaque,
                 onTap: ocupado
                     ? null
                     : () => _abrirOpciones(tieneFoto: fotoUrl != null),
-                child: SizedBox(
-                  width: diametro,
-                  height: diametro,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      AvatarUsuario(
-                        diametro: diametro,
-                        iniciales: inicialesDe(usuario),
-                        fotoUrl: fotoUrl,
-                        fondo: AppColors.pierVerde,
-                        colorIniciales: Colors.white,
-                      ),
-                      if (ocupado)
-                        Positioned.fill(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.black.withValues(alpha: 0.45),
-                            ),
-                            child: const Center(
-                              child: SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2.5, color: Colors.white),
-                              ),
-                            ),
+                child: widget.mostrarTextoCambiar
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          avatar,
+                          const SizedBox(height: 8),
+                          // La etiqueta del botón ya lo dice.
+                          ExcludeSemantics(
+                            child: Text('Cambiar foto',
+                                style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.pierVerde)),
                           ),
-                        ),
-                      Positioned(
-                        right: -2,
-                        bottom: -2,
-                        child: Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            color: AppColors.pierVerde,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
-                          ),
-                          child: const Icon(LucideIcons.camera,
-                              size: 14, color: Colors.white),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                        ],
+                      )
+                    : avatar,
               ),
             ),
           ),
@@ -244,4 +242,62 @@ class _FotoPerfilEditableState extends State<FotoPerfilEditable> {
       },
     );
   }
+
+  /// El círculo: foto o iniciales, el velo mientras se guarda y la insignia
+  /// de cámara.
+  Widget _circulo({
+    required double diametro,
+    required String? fotoUrl,
+    required String iniciales,
+    required bool ocupado,
+  }) =>
+      SizedBox(
+        width: diametro,
+        height: diametro,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            AvatarUsuario(
+              diametro: diametro,
+              iniciales: iniciales,
+              animarIniciales: widget.iniciales != null,
+              fotoUrl: fotoUrl,
+              fondo: AppColors.pierVerde,
+              colorIniciales: Colors.white,
+            ),
+            if (ocupado)
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.black.withValues(alpha: 0.45),
+                  ),
+                  child: const Center(
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2.5, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ),
+            Positioned(
+              right: -2,
+              bottom: -2,
+              child: Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: AppColors.pierVerde,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+                child: const Icon(LucideIcons.camera,
+                    size: 14, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      );
 }
