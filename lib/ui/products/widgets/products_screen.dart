@@ -324,7 +324,7 @@ class _ProductsScreenState extends State<ProductsScreen>
       return;
     }
     _aviso('${p.nombre} agregado',
-        icono: Icons.check_circle_rounded, color: AppColors.pierVerde);
+        icono: Icons.check_circle_rounded, color: AppColors.pierVerdeRelleno);
   }
 
   Future<void> _toggleFavorito(String id) async {

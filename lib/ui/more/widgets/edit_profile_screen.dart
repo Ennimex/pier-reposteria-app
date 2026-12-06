@@ -95,7 +95,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           SizedBox(width: 8),
           Text('Perfil actualizado'),
         ]),
-        backgroundColor: AppColors.pierVerde,
+        backgroundColor: AppColors.pierVerdeRelleno,
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.all(16),
         shape: RoundedRectangleBorder(
@@ -408,7 +408,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                       fontWeight: FontWeight.bold)),
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.pierVerde,
+                              backgroundColor: AppColors.pierVerdeRelleno,
                               disabledBackgroundColor: AppColors.textSecondary.withValues(alpha: 0.3),
                               shape: RoundedRectangleBorder(
                                   borderRadius:

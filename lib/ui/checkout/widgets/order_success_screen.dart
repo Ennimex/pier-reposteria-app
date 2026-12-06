@@ -253,7 +253,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                         child: ElevatedButton(
                           onPressed: () => _goHome(context),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.pierVerde,
+                            backgroundColor: AppColors.pierVerdeRelleno,
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12)),

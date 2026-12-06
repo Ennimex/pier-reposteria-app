@@ -126,7 +126,7 @@ class _Encabezado extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor: AppColors.pierVerde,
+            backgroundColor: AppColors.pierVerdeRelleno,
             child: const Text(
               'P',
               style: TextStyle(

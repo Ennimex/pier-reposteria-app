@@ -162,7 +162,7 @@ class _AgendaComandasScreenState extends State<AgendaComandasScreen>
       // Producción (hornos y decoración) solo confirma: no captura.
       floatingActionButton: area == null
           ? FloatingActionButton.extended(
-              backgroundColor: AppColors.pierVerde,
+              backgroundColor: AppColors.pierVerdeRelleno,
               foregroundColor: Colors.white,
               onPressed: () => unawaited(_nueva()),
               icon: const Icon(LucideIcons.plus),
@@ -170,7 +170,7 @@ class _AgendaComandasScreenState extends State<AgendaComandasScreen>
             )
           : null,
       appBar: AppBar(
-        backgroundColor: AppColors.pierVerde,
+        backgroundColor: AppColors.pierVerdeRelleno,
         foregroundColor: Colors.white,
         title: Text(area == null ? 'Comandas' : 'Comandas · ${area.etiqueta}'),
         actions: [

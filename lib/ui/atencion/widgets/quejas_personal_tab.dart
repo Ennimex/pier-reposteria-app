@@ -342,7 +342,7 @@ class _DetalleQuejaState extends State<_DetalleQueja> {
             ),
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.pierVerde,
+                backgroundColor: AppColors.pierVerdeRelleno,
               ),
               onPressed: () => _responder(resolver: true),
               icon: const Icon(LucideIcons.send, size: 18),

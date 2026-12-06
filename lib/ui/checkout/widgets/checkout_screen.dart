@@ -98,7 +98,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(mensaje),
-      backgroundColor: error ? AppColors.error : AppColors.pierVerde,
+      backgroundColor: error ? AppColors.error : AppColors.pierVerdeRelleno,
       behavior: SnackBarBehavior.floating,
       margin: const EdgeInsets.all(16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -184,7 +184,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
           colorScheme: ColorScheme.light(
-            primary: AppColors.pierVerde,
+            primary: AppColors.pierVerdeRelleno,
             onSurface: AppColors.textPrimary,
           ),
         ),
@@ -273,7 +273,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ),
             FilledButton(
               style:
-                  FilledButton.styleFrom(backgroundColor: AppColors.pierVerde),
+                  FilledButton.styleFrom(backgroundColor: AppColors.pierVerdeRelleno),
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Continuar y pagar'),
             ),
@@ -478,8 +478,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       child: ElevatedButton(
         onPressed: corriendo ? null : _vm.pagar.execute,
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.pierVerde,
-          disabledBackgroundColor: AppColors.pierVerde.withValues(alpha: 0.5),
+          backgroundColor: AppColors.pierVerdeRelleno,
+          disabledBackgroundColor: AppColors.pierVerdeRelleno.withValues(alpha: 0.5),
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           elevation: 4,

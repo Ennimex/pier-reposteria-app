@@ -475,7 +475,7 @@ class _BotonAgregarState extends State<BotonAgregar> {
     child: FilledButton(
       onPressed: enCurso ? null : () => unawaited(_agregar()),
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.pierVerde,
+        backgroundColor: AppColors.pierVerdeRelleno,
         minimumSize: const Size(0, 36),
         padding: EdgeInsets.zero,
       ),

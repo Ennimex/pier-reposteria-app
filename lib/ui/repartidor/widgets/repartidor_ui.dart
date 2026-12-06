@@ -68,7 +68,7 @@ void mostrarAviso(
   (avisos ?? ScaffoldMessenger.of(context)).showSnackBar(
     SnackBar(
       content: Text(mensaje),
-      backgroundColor: ok ? AppColors.pierVerde : AppColors.error,
+      backgroundColor: ok ? AppColors.pierVerdeRelleno : AppColors.error,
       behavior: SnackBarBehavior.floating,
       duration: reintentar == null
           ? const Duration(seconds: 4)

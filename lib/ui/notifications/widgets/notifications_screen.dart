@@ -78,7 +78,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(texto),
-        backgroundColor: motivo == null ? AppColors.pierVerde : AppColors.error,
+        backgroundColor: motivo == null ? AppColors.pierVerdeRelleno : AppColors.error,
         behavior: SnackBarBehavior.floating,
       ));
   }
@@ -223,7 +223,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(
-                        color: AppColors.pierVerde,
+                        color: AppColors.pierVerdeRelleno,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: TamanoSuave(

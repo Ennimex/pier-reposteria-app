@@ -107,7 +107,7 @@ class _VincularAlexaScreenState extends State<VincularAlexaScreen> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: AppColors.pierVerde,
+                          color: AppColors.pierVerdeRelleno,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Icon(LucideIcons.mic,
@@ -248,7 +248,7 @@ class _VincularAlexaScreenState extends State<VincularAlexaScreen> {
                             fontWeight: FontWeight.bold)),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.pierVerde,
+                    backgroundColor: AppColors.pierVerdeRelleno,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),

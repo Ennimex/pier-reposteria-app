@@ -411,7 +411,7 @@ class DisponibleCard extends StatelessWidget {
             child: ElevatedButton.icon(
               onPressed: aceptando ? null : () => _aceptar(context),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.pierVerde,
+                backgroundColor: AppColors.pierVerdeRelleno,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(

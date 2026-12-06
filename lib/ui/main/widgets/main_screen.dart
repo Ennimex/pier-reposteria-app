@@ -347,7 +347,7 @@ class _LoginRequiredView extends StatelessWidget {
                               fontSize: 16,
                               fontWeight: FontWeight.bold)),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.pierVerde,
+                        backgroundColor: AppColors.pierVerdeRelleno,
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14)),
                         elevation: 0,

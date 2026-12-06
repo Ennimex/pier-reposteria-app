@@ -138,7 +138,7 @@ class _LegalScreenState extends State<LegalScreen>
                   labelColor: Colors.white,
                   unselectedLabelColor: AppColors.textSecondary,
                   indicator: BoxDecoration(
-                    color: AppColors.pierVerde,
+                    color: AppColors.pierVerdeRelleno,
                     borderRadius: BorderRadius.circular(50),
                   ),
                   indicatorSize: TabBarIndicatorSize.tab,

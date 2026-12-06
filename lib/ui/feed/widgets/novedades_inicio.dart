@@ -138,7 +138,7 @@ class InvitacionNovedades extends StatelessWidget {
         const SizedBox(height: 12),
         FilledButton(
           onPressed: () => context.go(AppRoutes.login),
-          style: FilledButton.styleFrom(backgroundColor: AppColors.pierVerde),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.pierVerdeRelleno),
           child: const Text('Iniciar sesión'),
         ),
       ],

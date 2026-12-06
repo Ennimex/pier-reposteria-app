@@ -135,7 +135,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppColors.pierVerde,
+                              color: AppColors.pierVerdeRelleno,
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: TamanoSuave(
@@ -174,7 +174,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                   labelColor: Colors.white,
                   unselectedLabelColor: Colors.grey[600],
                   indicator: BoxDecoration(
-                    color: AppColors.pierVerde,
+                    color: AppColors.pierVerdeRelleno,
                     borderRadius: BorderRadius.circular(50),
                   ),
                   indicatorSize: TabBarIndicatorSize.tab,
@@ -365,7 +365,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold)),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.pierVerde,
+                            backgroundColor: AppColors.pierVerdeRelleno,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 28, vertical: 13),

@@ -59,7 +59,7 @@ Future<bool> confirmarAccion(
           child: const Text('Volver'),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.pierVerde),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.pierVerdeRelleno),
           onPressed: () => Navigator.pop(context, true),
           child: Text(c.boton),
         ),
@@ -250,7 +250,7 @@ class _HojaRepartidoresState extends State<_HojaRepartidores> {
                 const SizedBox(height: 8),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.pierVerde),
+                      backgroundColor: AppColors.pierVerdeRelleno),
                   onPressed: _elegido == null
                       ? null
                       : () => Navigator.pop(context, _elegido),

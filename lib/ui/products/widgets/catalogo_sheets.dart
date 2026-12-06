@@ -165,7 +165,7 @@ class CatalogoFiltrosSheet extends StatelessWidget {
                     child: ElevatedButton(
                       onPressed: () => Navigator.pop(context),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.pierVerde,
+                        backgroundColor: AppColors.pierVerdeRelleno,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                       child: const Text('Aplicar filtros',
@@ -301,7 +301,7 @@ class CatalogoOrdenSheet extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: sel ? AppColors.pierVerde : AppColors.textSecondary.withValues(alpha: 0.1),
+                            color: sel ? AppColors.pierVerdeRelleno : AppColors.textSecondary.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(t.$3, size: 18, color: sel ? Colors.white : AppColors.textSecondary),

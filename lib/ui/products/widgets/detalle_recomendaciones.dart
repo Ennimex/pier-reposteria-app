@@ -196,7 +196,7 @@ class _BotonAgregarRelacionado extends StatelessWidget {
           child: Container(
             width: 30, height: 30,
             decoration: BoxDecoration(
-              color: AppColors.pierVerde,
+              color: AppColors.pierVerdeRelleno,
               borderRadius: BorderRadius.circular(9),
               boxShadow: [BoxShadow(
                   color: Colors.black.withValues(alpha: 0.15), blurRadius: 6)],

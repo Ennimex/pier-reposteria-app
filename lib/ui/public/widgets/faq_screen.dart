@@ -214,7 +214,7 @@ class _FAQScreenState extends State<FAQScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.pierVerde,
+        color: AppColors.pierVerdeRelleno,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(children: [

@@ -57,7 +57,7 @@ class EntregasScreen extends StatelessWidget {
                   user?['apellido']?.toString() ?? '',
                 ),
                 size: 44,
-                background: AppColors.pierVerde,
+                background: AppColors.pierVerdeRelleno,
                 foreground: Colors.white,
               ),
             ],

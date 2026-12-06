@@ -514,7 +514,7 @@ class _BotonAgregarState extends State<_BotonAgregar>
                 ? null
                 : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-                color: agotado ? AppColors.pierDorado : AppColors.pierVerde,
+                color: agotado ? AppColors.pierDorado : AppColors.pierVerdeRelleno,
                 borderRadius: BorderRadius.circular(compacto ? 10 : 12)),
             child: agotado && !compacto
                 ? Row(

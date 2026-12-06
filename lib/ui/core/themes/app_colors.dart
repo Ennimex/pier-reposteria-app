@@ -23,6 +23,10 @@ class AppColors {
   static Color get pierArena => _paleta.arena;
   static Color get pierArenaOscuro => _paleta.arenaOscuro;
 
+  /// Verde de las superficies con texto o íconos blancos: el del tema si
+  /// da 4.5:1 con el blanco y, si no, su verdeOscuro (#397).
+  static Color get pierVerdeRelleno => _paleta.verdeRelleno;
+
   // Colores de texto de apoyo (fijos: no cambian con el tema)
   static const Color textPrimary = Color(0xFF222222);
   static const Color textSecondary = Color(0xFF757575);

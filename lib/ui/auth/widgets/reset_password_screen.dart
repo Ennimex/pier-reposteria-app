@@ -297,7 +297,7 @@ class _DialogoRestablecida extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: onIrAlLogin,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.pierVerde,
+                    backgroundColor: AppColors.pierVerdeRelleno,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(50)),
                     elevation: 0,
@@ -411,7 +411,7 @@ class _InsigniaExitoState extends State<_InsigniaExito>
               width: 56,
               height: 56,
               decoration: BoxDecoration(
-                color: AppColors.pierVerde,
+                color: AppColors.pierVerdeRelleno,
                 shape: BoxShape.circle,
               ),
               child: FadeTransition(

@@ -88,7 +88,7 @@ class _NovedadesScreenState extends State<NovedadesScreen> {
     if (altaSilenciosa(error)) return;
     avisos.showSnackBar(SnackBar(
       content: Text(error ?? 'Se agregó al carrito'),
-      backgroundColor: error == null ? AppColors.pierVerde : AppColors.error,
+      backgroundColor: error == null ? AppColors.pierVerdeRelleno : AppColors.error,
       behavior: SnackBarBehavior.floating,
     ));
   }

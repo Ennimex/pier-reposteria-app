@@ -465,7 +465,7 @@ class _ContenidoSlide extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: AppColors.pierVerde,
+            color: AppColors.pierVerdeRelleno,
             borderRadius: BorderRadius.circular(20),
           ),
           child: Text(slide.cta,

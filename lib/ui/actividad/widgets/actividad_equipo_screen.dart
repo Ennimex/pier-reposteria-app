@@ -35,7 +35,7 @@ class ActividadEquipoScreen extends StatelessWidget {
       child: Scaffold(
         backgroundColor: AppColors.pierArena,
         appBar: AppBar(
-          backgroundColor: AppColors.pierVerde,
+          backgroundColor: AppColors.pierVerdeRelleno,
           foregroundColor: Colors.white,
           title: const Text('Actividad del equipo'),
           bottom: TabBar(

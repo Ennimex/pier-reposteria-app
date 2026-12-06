@@ -384,7 +384,7 @@ class BotonPrincipalAuth extends StatelessWidget {
       child: ElevatedButton(
         onPressed: cargando ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.pierVerde,
+          backgroundColor: AppColors.pierVerdeRelleno,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           elevation: 0,

@@ -23,7 +23,7 @@ class PasarelaStripe implements PasarelaPago {
           style: ThemeMode.light,
           appearance: PaymentSheetAppearance(
             colors: PaymentSheetAppearanceColors(
-              primary: AppColors.pierVerde,
+              primary: AppColors.pierVerdeRelleno,
             ),
           ),
         ),

@@ -138,7 +138,7 @@ class _TarjetaOpcion extends StatelessWidget {
             margin: EdgeInsets.only(right: conMargen ? 10 : 0),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: sel ? AppColors.pierVerde : Colors.white,
+              color: sel ? AppColors.pierVerdeRelleno : Colors.white,
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
@@ -266,7 +266,7 @@ class DetalleBarraCompra extends StatelessWidget {
           onPressed: agotado ? onAvisarme : (agregando ? null : onAgregar),
           style: ElevatedButton.styleFrom(
             backgroundColor:
-                agotado ? AppColors.pierDorado : AppColors.pierVerde,
+                agotado ? AppColors.pierDorado : AppColors.pierVerdeRelleno,
             disabledBackgroundColor:
                 AppColors.textSecondary.withValues(alpha: 0.35),
             padding: EdgeInsets.zero,

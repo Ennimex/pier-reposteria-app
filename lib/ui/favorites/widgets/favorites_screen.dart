@@ -175,7 +175,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text('${p.nombre} agregado al carrito'),
-        backgroundColor: AppColors.pierVerde,
+        backgroundColor: AppColors.pierVerdeRelleno,
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.all(16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -783,7 +783,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         fontSize: 16,
                         fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.pierVerde,
+                  backgroundColor: AppColors.pierVerdeRelleno,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14)),
                   elevation: 0,
@@ -946,7 +946,7 @@ class _BotonAgregarState extends State<_BotonAgregar>
           child: Container(
             width: 36, height: 36,
             decoration: BoxDecoration(
-              color: agotado ? AppColors.pierDorado : AppColors.pierVerde,
+              color: agotado ? AppColors.pierDorado : AppColors.pierVerdeRelleno,
               borderRadius: BorderRadius.circular(10),
             ),
             child: agotado

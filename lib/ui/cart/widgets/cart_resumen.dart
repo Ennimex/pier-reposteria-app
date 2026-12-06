@@ -104,7 +104,7 @@ class CartResumen extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                       color: Colors.white)),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.pierVerde,
+                backgroundColor: AppColors.pierVerdeRelleno,
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(50)),
                 elevation: 0,

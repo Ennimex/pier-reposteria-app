@@ -208,7 +208,7 @@ class _ContactScreenState extends State<ContactScreen> {
                       child: ElevatedButton(
                         onPressed: () => Navigator.of(dialogContext).pop(),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.pierVerde,
+                          backgroundColor: AppColors.pierVerdeRelleno,
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(50)),
                           elevation: 0,
@@ -637,9 +637,9 @@ class _ContactScreenState extends State<ContactScreen> {
           ),
         ),
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.pierVerde,
+          backgroundColor: AppColors.pierVerdeRelleno,
           disabledBackgroundColor:
-              AppColors.pierVerde.withValues(alpha: 0.4),
+              AppColors.pierVerdeRelleno.withValues(alpha: 0.4),
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(50)),
           elevation: 0,

@@ -233,7 +233,7 @@ class _ProductReviewsScreenState extends State<ProductReviewsScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 9),
                         decoration: BoxDecoration(
-                          color: AppColors.pierVerde,
+                          color: AppColors.pierVerdeRelleno,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Row(

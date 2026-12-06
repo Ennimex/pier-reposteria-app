@@ -180,7 +180,7 @@ class _FotoPerfilEditableState extends State<FotoPerfilEditable> {
   void _snack(String mensaje, {bool error = false}) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(mensaje),
-      backgroundColor: error ? AppColors.error : AppColors.pierVerde,
+      backgroundColor: error ? AppColors.error : AppColors.pierVerdeRelleno,
       behavior: SnackBarBehavior.floating,
       margin: const EdgeInsets.all(16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -262,7 +262,7 @@ class _FotoPerfilEditableState extends State<FotoPerfilEditable> {
               iniciales: iniciales,
               animarIniciales: widget.iniciales != null,
               fotoUrl: fotoUrl,
-              fondo: AppColors.pierVerde,
+              fondo: AppColors.pierVerdeRelleno,
               colorIniciales: Colors.white,
             ),
             if (ocupado)
@@ -289,7 +289,7 @@ class _FotoPerfilEditableState extends State<FotoPerfilEditable> {
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: AppColors.pierVerde,
+                  color: AppColors.pierVerdeRelleno,
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2),
                 ),

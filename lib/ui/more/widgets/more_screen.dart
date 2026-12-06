@@ -816,7 +816,7 @@ class _MoreScreenState extends State<MoreScreen> {
                     fontSize: 15,
                     fontWeight: FontWeight.bold)),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.pierVerde,
+              backgroundColor: AppColors.pierVerdeRelleno,
               elevation: 0,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14)),

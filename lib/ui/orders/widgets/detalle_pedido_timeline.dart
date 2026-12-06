@@ -256,7 +256,7 @@ class _Circulo extends StatelessWidget {
               scale: lleno,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: AppColors.pierVerde,
+                  color: AppColors.pierVerdeRelleno,
                   shape: BoxShape.circle,
                   border: esActual
                       ? Border.all(color: AppColors.pierVerde, width: 2.5)

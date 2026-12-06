@@ -462,7 +462,7 @@ class _CartScreenState extends State<CartScreen> {
                         style: TextStyle(
                             color: Colors.white, fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.pierVerde,
+                      backgroundColor: AppColors.pierVerdeRelleno,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 28, vertical: 14),
                       shape: RoundedRectangleBorder(

@@ -41,7 +41,7 @@ class AppTheme {
 
       // AppBar — verde Pier, título Playfair (sin cambios respecto al actual)
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.pierVerde,
+        backgroundColor: AppColors.pierVerdeRelleno,
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
@@ -121,7 +121,7 @@ class AppTheme {
 
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.pierVerde,
+          backgroundColor: AppColors.pierVerdeRelleno,
           foregroundColor: Colors.white,
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
           padding: const EdgeInsets.symmetric(
@@ -132,6 +132,14 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
           ),
+        ),
+      ),
+
+      // Los FilledButton sin color propio: mismo verde que los demás botones
+      // rellenos (texto blanco con 4.5:1 o más, #397).
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.pierVerdeRelleno,
         ),
       ),
 

@@ -258,7 +258,7 @@ class CheckoutRecoger extends StatelessWidget {
               trailing: Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                    color: AppColors.pierVerde, shape: BoxShape.circle),
+                    color: AppColors.pierVerdeRelleno, shape: BoxShape.circle),
                 child:
                     const Icon(LucideIcons.check, color: Colors.white, size: 16),
               ),

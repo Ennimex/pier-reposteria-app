@@ -252,7 +252,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
       null => '',
     };
     _aviso('$cantidad × ${_producto.nombre}$sufijoTam$sufijoTemp agregado',
-        icono: Icons.check_circle_rounded, color: AppColors.pierVerde);
+        icono: Icons.check_circle_rounded, color: AppColors.pierVerdeRelleno);
     Navigator.pop(context);
   }
 
@@ -288,7 +288,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     }
     _aviso('${p.nombre} agregado',
         icono: Icons.check_circle_rounded,
-        color: AppColors.pierVerde,
+        color: AppColors.pierVerdeRelleno,
         segundos: 2);
   }
 

@@ -5,6 +5,7 @@
 // fechas, para que web y app cambien juntas desde el mismo panel de
 // Personalización. Si se agrega un tema allá, hay que agregarlo acá.
 import 'package:flutter/material.dart';
+import 'package:pier_reposteria/ui/core/themes/contraste.dart';
 
 /// Los 8 tokens de color que la web pinta como variables CSS --pier-*.
 /// Aquí alimentan los getters dinámicos de AppColors.
@@ -28,6 +29,15 @@ class PaletaPier {
     required this.arena,
     required this.arenaOscuro,
   });
+
+  /// El verde de las superficies con texto blanco (barras, botones
+  /// rellenos, avisos, avatares): [verde] si da 4.5:1 o más con el blanco
+  /// y, si no, [verdeOscuro], como en Primavera y Verano (#397). La paleta
+  /// no cambia, así sigue siendo espejo de la web.
+  Color get verdeRelleno =>
+      contraste(verde, const Color(0xFFFFFFFF)) >= contrasteMinimoTexto
+          ? verde
+          : verdeOscuro;
 }
 
 /// Rango mes/día para el modo automático; puede cruzar el año

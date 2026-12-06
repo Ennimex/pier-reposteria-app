@@ -264,7 +264,7 @@ class _TarjetaResena extends StatelessWidget {
                 if (puedeModerar) ...[
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.pierVerde,
+                      backgroundColor: AppColors.pierVerdeRelleno,
                     ),
                     onPressed: () => alHacer(_Accion.aprobar),
                     icon: const Icon(LucideIcons.thumbsUp, size: 18),
