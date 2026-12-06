@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/domain/models/cart_item_model.dart';
+import 'package:pier_reposteria/domain/models/temperatura.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/core/ui/precios_carrito.dart';
@@ -140,13 +141,26 @@ class _CartLineaState extends State<CartLinea> {
                 color: AppColors.textPrimary),
             maxLines: 1,
             overflow: TextOverflow.ellipsis),
+        // Tamaño y, en una bebida fría o caliente, la elegida (#395).
         Text(
-          linea.tamano == 'grande' ? 'Grande' : 'Chico',
+          [
+            linea.tamano == 'grande' ? 'Grande' : 'Chico',
+            ?etiquetaTemperatura(linea.temperatura, sinElegir: false),
+          ].join(' · '),
           style: const TextStyle(
               fontSize: 11,
               color: AppColors.textSecondary,
               fontWeight: FontWeight.w500),
         ),
+        // Entró sin elegir (desde Alexa o una versión vieja de la app).
+        if (linea.sinElegir)
+          Text(
+            etiquetaTemperatura(null, sinElegir: true)!,
+            style: TextStyle(
+                fontSize: 11,
+                color: AppColors.pierDoradoOscuro,
+                fontWeight: FontWeight.w600),
+          ),
         const SizedBox(height: 4),
         PrecioUnitario(linea: linea),
         if (linea.tieneDescuento && linea.promoNombre != null) ...[

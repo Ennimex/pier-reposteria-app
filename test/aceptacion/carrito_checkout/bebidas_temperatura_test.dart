@@ -7,12 +7,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
+import 'package:pier_reposteria/data/repositories/carrito_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/demanda_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/favoritos_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/productos_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/resenas_repository_remote.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/domain/models/temperatura.dart';
+import 'package:pier_reposteria/ui/cart/view_model/cart_view_model.dart';
+import 'package:pier_reposteria/ui/cart/widgets/cart_screen.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
 import 'package:pier_reposteria/ui/core/ui/hoja_temperatura.dart';
 import 'package:pier_reposteria/ui/favorites/view_model/favorites_view_model.dart';
@@ -568,6 +571,65 @@ void main() {
       // Entonces se agrega sin temperatura y no aparece ninguna pregunta
       expect(find.byType(HojaTemperatura), findsNothing);
       expect(altas.single['temperatura'], isNull);
+    });
+
+    // Escenario: el carrito muestra la temperatura
+    //   Dado que en mi carrito hay un Moka frío y un Matcha que entró sin
+    //   elegir (desde Alexa o una versión vieja de la app)
+    //   Cuando abro el carrito
+    //   Entonces el Moka dice «Chico · Fría» y el Matcha se marca sin elegir
+    testWidgets('Escenario: el carrito muestra la temperatura', (tester) async {
+      tester.view
+        ..physicalSize = const Size(1440, 3040)
+        ..devicePixelRatio = 3.5;
+      addTearDown(tester.view.reset);
+      // Dado que en mi carrito hay un Moka frío y un Matcha sin elegir
+      final api = FakeApiClient(respuestas: {
+        ApiConstants.carrito: {
+          'success': true,
+          'carrito': {
+            'items': [
+              {
+                'producto_id': 61,
+                'carrito_item_id': 301,
+                'nombre': 'Moka',
+                'precio_unitario': '60.00',
+                'cantidad': 1,
+                'tamano': 'chico',
+                'temperatura': 'fria',
+                'opcion_temperatura': true,
+              },
+              {
+                'producto_id': 62,
+                'carrito_item_id': 302,
+                'nombre': 'Matcha',
+                'precio_unitario': '60.00',
+                'cantidad': 1,
+                'tamano': 'chico',
+                'temperatura': null,
+                'opcion_temperatura': true,
+              },
+            ],
+          },
+        },
+      });
+
+      // Cuando abro el carrito
+      await tester.pumpApp(
+        CartScreen(
+          viewModel: CartViewModel(
+            carrito: CartProvider(repo: CarritoRepositoryRemote(api: api)),
+            sesionIniciada: () => true,
+          ),
+        ),
+        api: api,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      // Entonces el Moka dice «Chico · Fría» y el Matcha se marca sin elegir
+      expect(find.text('Chico · Fría'), findsOneWidget);
+      expect(find.text('Fría o caliente: sin elegir'), findsOneWidget);
     });
 
     // Escenario: mientras se agrega, «Añadir» espera

@@ -11,6 +11,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/domain/models/cart_item_model.dart';
+import 'package:pier_reposteria/domain/models/temperatura.dart';
 import 'package:pier_reposteria/ui/checkout/view_model/checkout_view_model.dart';
 import 'package:pier_reposteria/ui/checkout/widgets/checkout_partes.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
@@ -166,10 +167,15 @@ class _CheckoutResumenState extends State<CheckoutResumen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Con la temperatura de una bebida fría o caliente (#395).
                 Text(
-                    item.tamano == 'grande'
-                        ? '${item.nombre} (Grande)'
-                        : item.nombre,
+                    [
+                      item.tamano == 'grande'
+                          ? '${item.nombre} (Grande)'
+                          : item.nombre,
+                      ?etiquetaTemperatura(item.temperatura,
+                          sinElegir: item.sinElegir),
+                    ].join(' · '),
                     style: const TextStyle(
                         fontSize: 15, fontWeight: FontWeight.w500)),
                 if (item.tieneDescuento) PrecioUnitario(linea: item),

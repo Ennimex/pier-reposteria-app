@@ -334,4 +334,46 @@ void main() {
       expect(find.text('Fuera de servicio'), findsNothing);
     });
   });
+
+  group('CheckoutScreen: bebidas frías o calientes (#395)', () {
+    testWidgets('el resumen dice la temperatura de cada bebida',
+        (tester) async {
+      final (api, _, _) = await _montar(tester);
+      api.responder(ApiConstants.carrito, {
+          'success': true,
+          'carrito': {
+            'items': [
+              {
+                'producto_id': 61,
+                'carrito_item_id': 301,
+                'nombre': 'Moka',
+                'precio_unitario': '60.00',
+                'cantidad': 1,
+                'tamano': 'chico',
+                'temperatura': 'fria',
+                'opcion_temperatura': true,
+              },
+              {
+                'producto_id': 62,
+                'carrito_item_id': 302,
+                'nombre': 'Matcha',
+                'precio_unitario': '60.00',
+                'cantidad': 1,
+                'tamano': 'chico',
+                'temperatura': null,
+                'opcion_temperatura': true,
+              },
+            ],
+          },
+        });
+      await tester
+          .element(find.byType(CheckoutScreen))
+          .read<CartProvider>()
+          .cargarDesdeBackend();
+      await _asentar(tester);
+
+      expect(find.text('Moka · Fría'), findsOneWidget);
+      expect(find.text('Matcha · Fría o caliente: sin elegir'), findsOneWidget);
+    });
+  });
 }
