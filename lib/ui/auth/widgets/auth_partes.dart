@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/routing/app_routes.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/themes/text_styles.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/public/widgets/legal_screen.dart';
 
@@ -726,7 +727,9 @@ class _CasillaLegalState extends State<CasillaLegal> {
             child: RichText(
               text: TextSpan(
                 style: const TextStyle(
-                    color: AppColors.textSecondary, fontSize: 13),
+                    fontFamily: AppTextStyles.sans,
+                    color: AppColors.textSecondary,
+                    fontSize: 13),
                 children: [
                   TextSpan(text: widget.antes),
                   TextSpan(

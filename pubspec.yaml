@@ -88,10 +88,25 @@ flutter:
     # Fotos incluidas en la web ("local:productoN…" del editor del sitio, #168)
     - assets/images/sitio/
     - assets/lottie/
+    # Licencias OFL de las fuentes, para la pantalla de licencias (#398)
+    - assets/licencias/
 
   fonts:
     - family: Playfair Display
       fonts:
         - asset: assets/fonts/PlayfairDisplay-Regular.ttf
+        - asset: assets/fonts/PlayfairDisplay-SemiBold.ttf
+          weight: 600
         - asset: assets/fonts/PlayfairDisplay-Bold.ttf
+          weight: 700
+    # El texto de la app, como la web (#398): solo los 4 pesos que se usan.
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Poppins-Bold.ttf
           weight: 700
