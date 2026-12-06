@@ -56,7 +56,11 @@ class _HomeScreenState extends State<HomeScreen> {
         pedidosRepo: context.read(),
       );
   late final FeedViewModel _feed;
+  late final AppLifecycleListener _cicloDeVida;
   String? _lastUserEmail;
+
+  // La temporada con la que se pidió la frase bajo el saludo.
+  String? _temporadaDeLaFrase;
 
   // Las secciones que están abriendo su espacio (ver _AperturasEnCurso).
   final _AperturasEnCurso _aperturas = _AperturasEnCurso();
@@ -70,16 +74,37 @@ class _HomeScreenState extends State<HomeScreen> {
           configRepo: context.read<ConfiguracionRepository>(),
         );
     PierLog.nav('→ HomeScreen');
+    // El Inicio no se vuelve a crear mientras la app vive: al regresar de
+    // segundo plano puede tocar otra frase (otra parte del día u otra fecha).
+    _cicloDeVida = AppLifecycleListener(onResume: _revisarFrase);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      // La frase bajo el saludo, con la temporada que ya se conoce; si el
+      // servidor la manda después, didChangeDependencies la revisa.
+      final temporada = context.read<TemaProvider>().tema.id;
+      _temporadaDeLaFrase = temporada;
+      unawaited(_vm.elegirFrase(temporada: temporada));
       unawaited(context.read<ProductProvider>().cargarProductos());
       unawaited(_vm.cargar());
     });
   }
 
+  /// Otra frase si ya toca otro grupo (HomeViewModel.revisarFrase).
+  void _revisarFrase() {
+    if (!mounted) return;
+    final temporada = context.read<TemaProvider>().tema.id;
+    _temporadaDeLaFrase = temporada;
+    unawaited(_vm.revisarFrase(temporada: temporada));
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // La temporada llegó tarde o Dirección la cambió con la app abierta.
+    final temporada = context.read<TemaProvider>().tema.id;
+    if (_temporadaDeLaFrase != null && temporada != _temporadaDeLaFrase) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _revisarFrase());
+    }
     final auth = context.read<AuthProvider>();
     final userEmail = auth.currentUser?['email']?.toString();
     if (userEmail == _lastUserEmail) return;
@@ -104,6 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _cicloDeVida.dispose();
     _vm.dispose();
     _feed.dispose();
     super.dispose();
@@ -117,6 +143,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _refrescar() async {
     PierLog.info('Refresh HomeScreen');
+    _revisarFrase();
     PaintingBinding.instance.imageCache.clear();
     PaintingBinding.instance.imageCache.clearLiveImages();
     if (context.read<AuthProvider>().esCliente) unawaited(_feed.recargar());
@@ -152,6 +179,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     id: 'encabezado',
                     child: HomeEncabezado(
                       auth: auth,
+                      frase: _vm.frase,
                       onVolverDeNotificaciones: () =>
                           unawaited(_cargarDatosUsuario()),
                     ),

@@ -1,12 +1,13 @@
 // lib/ui/home/view_model/home_view_model.dart
 //
-// Estado del inicio (MVVM, Fase 4): categorías, reseñas destacadas,
-// promociones por tipo, datos de contacto y sucursales, slides del carrusel
-// (los del editor del sitio, los del panel o los de respaldo) y, con sesión,
-// "Pide de nuevo" y el pedido activo. El catálogo, la sesión y las
-// notificaciones siguen en sus providers globales; la vista avisa cuando
-// cambia la sesión.
+// Estado del inicio (MVVM, Fase 4): la frase bajo el saludo, categorías,
+// reseñas destacadas, promociones por tipo, datos de contacto y sucursales,
+// slides del carrusel (los del editor del sitio, los del panel o los de
+// respaldo) y, con sesión, "Pide de nuevo" y el pedido activo. El catálogo,
+// la sesión y las notificaciones siguen en sus providers globales; la vista
+// avisa cuando cambia la sesión.
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:pier_reposteria/data/api_exception.dart';
@@ -14,6 +15,7 @@ import 'package:pier_reposteria/data/repositories/configuracion_repository.dart'
 import 'package:pier_reposteria/data/repositories/pedidos_repository.dart';
 import 'package:pier_reposteria/data/repositories/productos_repository.dart';
 import 'package:pier_reposteria/data/repositories/resenas_repository.dart';
+import 'package:pier_reposteria/data/services/preferencias_service.dart';
 import 'package:pier_reposteria/domain/models/category_model.dart';
 import 'package:pier_reposteria/domain/models/config_testimonios.dart';
 import 'package:pier_reposteria/domain/models/imagen_sitio.dart';
@@ -21,6 +23,7 @@ import 'package:pier_reposteria/domain/models/order_model.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/domain/models/promociones_inicio.dart';
 import 'package:pier_reposteria/domain/models/slide_hero.dart';
+import 'package:pier_reposteria/ui/home/view_model/frase_inicio.dart';
 import 'package:pier_reposteria/utils/logger.dart';
 
 /// "2d 5h", "3h 20m", "45m", "Expirada"; vacío si no hay fecha válida.
@@ -125,10 +128,16 @@ class HomeViewModel extends ChangeNotifier {
     required ResenasRepository resenasRepo,
     required ConfiguracionRepository configRepo,
     required PedidosRepository pedidosRepo,
+    PreferenciasService? preferencias,
+    DateTime Function()? reloj,
+    Random? azar,
   })  : _productosRepo = productosRepo,
         _resenasRepo = resenasRepo,
         _configRepo = configRepo,
-        _pedidosRepo = pedidosRepo;
+        _pedidosRepo = pedidosRepo,
+        _preferencias = preferencias ?? PreferenciasService(),
+        _reloj = reloj ?? DateTime.now,
+        _azar = azar ?? Random();
 
   /// Slides de la app si el panel no tiene configurados.
   static const List<SlideHero> slidesDeRespaldo = [
@@ -172,8 +181,16 @@ class HomeViewModel extends ChangeNotifier {
   final ResenasRepository _resenasRepo;
   final ConfiguracionRepository _configRepo;
   final PedidosRepository _pedidosRepo;
+  final PreferenciasService _preferencias;
+  final DateTime Function() _reloj;
+  final Random _azar;
   bool _cerrado = false;
 
+  String? _frase;
+  // La temporada más reciente que pasó la vista y el grupo de frases con el
+  // que se eligió la que se ve (frase_inicio.dart: grupoDeFrases).
+  String _temporada = 'normal';
+  String _grupo = '';
   List<Categoria> _categorias = const [];
   List<Map<String, dynamic>> _resenasDestacadas = const [];
   ConfigTestimonios? _testimonios;
@@ -182,6 +199,9 @@ class HomeViewModel extends ChangeNotifier {
   List<SlideHero> _slides = slidesDeRespaldo;
   List<Product> _comprados = const [];
   Order? _pedidoActivo;
+
+  /// El renglón bajo el saludo; null mientras se elige.
+  String? get frase => _frase;
 
   /// Nombres de las categorías del backend, o los de respaldo.
   List<String> get nombresCategorias => _categorias.isEmpty
@@ -228,6 +248,41 @@ class HomeViewModel extends ChangeNotifier {
       .toList();
 
   bool get hayCompras => _comprados.isNotEmpty;
+
+  // ── Frase bajo el saludo ────────────────────────────────────────────────
+
+  /// Elige la frase del renglón bajo el saludo (frase_inicio.dart) con la
+  /// [temporada] que manda el servidor, sin repetir la de la vez anterior, y
+  /// la guarda en el teléfono para la próxima.
+  Future<void> elegirFrase({required String temporada}) async {
+    _temporada = temporada;
+    final anterior = await _preferencias.fraseInicioAnterior();
+    if (_cerrado) return;
+    // Si mientras se leía el teléfono llegó otra temporada, ya va con ella.
+    await _elegir(evitar: anterior);
+  }
+
+  /// El Inicio sigue abierto mucho tiempo (vuelve de segundo plano, se
+  /// recarga, llega o cambia la temporada): si ya toca otro grupo de frases
+  /// (otra parte del día, otra fecha o la [temporada]), elige otra; si es el
+  /// mismo, la frase se queda.
+  Future<void> revisarFrase({required String temporada}) async {
+    _temporada = temporada;
+    // La primera elección todavía lee el teléfono: usará esta temporada.
+    if (_frase == null || _cerrado) return;
+    if (grupoDeFrases(_reloj(), temporada: temporada) == _grupo) return;
+    await _elegir(evitar: _frase);
+  }
+
+  Future<void> _elegir({String? evitar}) async {
+    final ahora = _reloj();
+    final frase = elegirFraseInicio(ahora,
+        temporada: _temporada, anterior: evitar, azar: _azar);
+    _frase = frase;
+    _grupo = grupoDeFrases(ahora, temporada: _temporada);
+    notifyListeners();
+    await _preferencias.guardarFraseInicio(frase);
+  }
 
   // ── Carga ────────────────────────────────────────────────────────────────
 

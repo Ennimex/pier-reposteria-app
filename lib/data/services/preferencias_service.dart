@@ -1,11 +1,13 @@
 // lib/data/services/preferencias_service.dart
 //
 // Preferencias del cliente que se guardan solo en el teléfono y no son
-// secretas (SharedPreferences): cuándo aceptó el aviso de privacidad (#220)
-// y a qué tratamiento se opone (#223). Lo sensible (token y datos
-// personales) vive en StorageService, cifrado.
+// secretas (SharedPreferences): cuándo aceptó el aviso de privacidad (#220),
+// a qué tratamiento se opone (#223) y la última frase que vio bajo el saludo
+// del Inicio. Lo sensible (token y datos personales) vive en StorageService,
+// cifrado.
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Cuándo y cómo se aceptó el aviso de privacidad. [versionApp] es la versión
@@ -42,6 +44,31 @@ class PreferenciasService {
   static const _aceptacionKey = 'pierreposteria_privacidad_aceptada';
   static const _diagnosticosKey = 'pierreposteria_enviar_diagnosticos';
   static const _busquedasKey = 'pierreposteria_registrar_busquedas';
+
+  /// La última frase del renglón bajo el saludo del Inicio.
+  @visibleForTesting
+  static const fraseInicioKey = 'pierreposteria_frase_inicio';
+
+  /// La frase que se vio la vez anterior, o null si no hay o no se puede
+  /// leer (en ese caso puede repetirse, nada más).
+  Future<String?> fraseInicioAnterior() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(fraseInicioKey);
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Si no se puede guardar, la próxima vez solo podría repetirse.
+  Future<void> guardarFraseInicio(String frase) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(fraseInicioKey, frase);
+    } on Object {
+      // Sin almacenamiento del teléfono: no pasa nada más.
+    }
+  }
 
   /// ¿Se mandan a Sentry los errores y la medición del rendimiento? Sí, hasta
   /// que el cliente se oponga (#223).

@@ -1,7 +1,9 @@
 // lib/ui/home/widgets/home_encabezado.dart
 //
 // Parte de arriba del inicio: saludo con campana de notificaciones, banner
-// del pedido activo, buscador (lleva al catálogo) y chips de categoría.
+// del pedido activo, buscador (lleva al catálogo) y chips de categoría. Bajo
+// el saludo va una frase que cambia según la hora, la fecha y la temporada
+// (lib/config/frases_inicio.dart).
 //
 // Movimiento: el saludo cambia rodando al entrar o salir de la sesión; la
 // campana se mece cuando llegan avisos y su insignia aparece creciendo; el
@@ -38,15 +40,21 @@ IconData _iconoDeCategoria(String nombre) {
   }
 }
 
-/// "Hola, Ana" (o "Bienvenido") y, con sesión, la campana con no leídas.
+/// "Hola, Ana" (o "Bienvenido") con su frase debajo y, con sesión, la
+/// campana con no leídas.
 class HomeEncabezado extends StatelessWidget {
   const HomeEncabezado({
     required this.auth,
     required this.onVolverDeNotificaciones,
+    this.frase,
     super.key,
   });
 
   final AuthProvider auth;
+
+  /// El renglón bajo el saludo; null mientras se elige (el renglón guarda su
+  /// lugar para que nada brinque).
+  final String? frase;
 
   /// Al regresar de notificaciones (pudo cambiar el estado de un pedido).
   final VoidCallback onVolverDeNotificaciones;
@@ -86,8 +94,16 @@ class HomeEncabezado extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                const Text('Descubre algo dulce hoy',
-                    style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                // La frase aparece en cuanto se elige; con la letra grande
+                // baja entera a un segundo renglón.
+                CambioAnimado(
+                  child: Text(
+                    frase ?? ' ',
+                    key: ValueKey(frase),
+                    style: const TextStyle(
+                        fontSize: 13, color: AppColors.textSecondary),
+                  ),
+                ),
               ],
             ),
           ),
