@@ -6,8 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
+import 'package:pier_reposteria/data/repositories/cuenta_repository_remote.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
+import 'package:pier_reposteria/ui/core/ui/avatar_usuario.dart';
 import 'package:pier_reposteria/ui/core/ui/explicacion_permiso.dart';
+import 'package:pier_reposteria/ui/more/view_model/foto_perfil_view_model.dart';
 import 'package:pier_reposteria/ui/more/widgets/foto_perfil_editable.dart';
 import 'package:provider/provider.dart';
 
@@ -75,6 +78,17 @@ Map<String, dynamic>? _sesion(WidgetTester tester) => tester
     .element(find.byType(FotoPerfilEditable))
     .read<AuthProvider>()
     .currentUser;
+
+/// Monta [avatar] tal cual (con sus parámetros) y abre la sesión de Ana.
+Future<void> _montarAvatar(
+  WidgetTester tester,
+  FakeApiClient api,
+  FotoPerfilEditable avatar,
+) async {
+  await tester.pumpApp(Scaffold(body: Center(child: avatar)), api: api);
+  await tester.iniciarSesion(find.byType(FotoPerfilEditable));
+  await tester.pump();
+}
 
 Future<void> _elegir(WidgetTester tester, String opcion) async {
   await tester.tap(find.byType(FotoPerfilEditable));
@@ -180,6 +194,67 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       expect(_sesion(tester)?['avatar_url'], _url);
+    });
+  });
+
+  group('FotoPerfilEditable dentro de «Editar perfil» (#393)', () {
+    testWidgets('usa las iniciales que recibe en lugar de las de la sesión',
+        (tester) async {
+      await _montarAvatar(
+          tester, _backend(), const FotoPerfilEditable(iniciales: 'BL'));
+
+      expect(find.text('BL'), findsOneWidget);
+      expect(find.text('AG'), findsNothing);
+    });
+
+    testWidgets('«Cambiar foto» abre la misma hoja sin repetir la etiqueta',
+        (tester) async {
+      await _montarAvatar(tester, _backend(),
+          const FotoPerfilEditable(mostrarTextoCambiar: true));
+
+      // Un solo botón para TalkBack: «Cambiar foto de perfil» (más las
+      // iniciales), sin un «Cambiar foto» aparte ni repetido al final.
+      expect(find.bySemanticsLabel(RegExp('^Cambiar foto de perfil')),
+          findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'Cambiar foto$')), findsNothing);
+
+      await tester.tap(find.text('Cambiar foto'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tomar foto'), findsOneWidget);
+    });
+
+    testWidgets('envolverAvatar envuelve el círculo y deja fuera el texto',
+        (tester) async {
+      const anillo = Key('anillo');
+      await _montarAvatar(
+        tester,
+        _backend(),
+        FotoPerfilEditable(
+          mostrarTextoCambiar: true,
+          envolverAvatar: (avatar) => KeyedSubtree(key: anillo, child: avatar),
+        ),
+      );
+
+      expect(
+          find.descendant(
+              of: find.byKey(anillo), matching: find.byType(AvatarUsuario)),
+          findsOneWidget);
+      expect(
+          find.descendant(
+              of: find.byKey(anillo), matching: find.text('Cambiar foto')),
+          findsNothing);
+    });
+
+    testWidgets('no destruye el ViewModel que le pasan', (tester) async {
+      final api = _backend();
+      final vm = FotoPerfilViewModel(repo: CuentaRepositoryRemote(api: api));
+      await _montarAvatar(tester, api, FotoPerfilEditable(viewModel: vm));
+
+      await tester.pumpWidget(const SizedBox());
+
+      // Quien lo creó (p. ej. «Editar perfil») es quien lo destruye.
+      expect(() => vm.addListener(() {}), returnsNormally);
+      vm.dispose();
     });
   });
 }
