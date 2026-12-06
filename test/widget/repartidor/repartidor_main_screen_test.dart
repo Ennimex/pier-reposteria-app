@@ -3,6 +3,7 @@
 // Perfil pintan lo que expone RepartidorViewModel, toman pedidos, cambian la
 // disponibilidad y cierran sesión.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
@@ -12,6 +13,7 @@ import 'package:pier_reposteria/ui/auth/widgets/login_screen.dart';
 import 'package:pier_reposteria/ui/repartidor/view_model/repartidor_view_model.dart';
 import 'package:pier_reposteria/ui/repartidor/widgets/entrega_detail_screen.dart';
 import 'package:pier_reposteria/ui/repartidor/widgets/repartidor_main_screen.dart';
+import 'package:pier_reposteria/utils/formatters.dart';
 
 import '../../fakes/fake_api_client.dart';
 import '../../helpers/pump_app.dart';
@@ -137,7 +139,8 @@ void main() {
       expect(find.text('PIER-41'), findsOneWidget);
       expect(find.text('Ana López'), findsOneWidget);
       expect(find.text('Aviación'), findsOneWidget);
-      expect(find.text('10 oct · 11:00 AM'), findsOneWidget);
+      // Con espacios que no se parten dentro de la fecha y de la hora.
+      expect(find.text(sinCortes('10 oct · 11:00 AM')), findsOneWidget);
       expect(find.text('En curso'), findsOneWidget);
       expect(find.text('PIER-1'), findsOneWidget);
       expect(find.text('Efectivo'), findsOneWidget);
@@ -158,6 +161,25 @@ void main() {
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('rol-encabezado'))).data,
         'Repartidor',
+      );
+    });
+
+    testWidgets('a 360 dp la hora de la entrega en curso se lee completa '
+        '(#397)', (tester) async {
+      await _montar(tester);
+      tester.view.physicalSize = const Size(1260, 3040);
+      await tester.pump();
+      await tester.scrollUntilVisible(find.text('Colonia 1'), 200);
+
+      final horas = find.textContaining(RegExp(r'\d:\d\d'));
+      expect(horas, findsWidgets);
+      expect(
+        [
+          for (final p in tester.renderObjectList<RenderParagraph>(horas))
+            if (p.didExceedMaxLines) p.text.toPlainText(),
+        ],
+        isEmpty,
+        reason: 'ninguna hora termina en «…»',
       );
     });
 

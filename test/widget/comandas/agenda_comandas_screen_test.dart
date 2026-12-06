@@ -5,6 +5,7 @@
 // regresar de lo que se abre desde la agenda no le devuelve el foco al
 // buscador (#280).
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pier_reposteria/ui/comandas/widgets/agenda_comandas_screen.dart';
 import 'package:pier_reposteria/ui/core/ui/franja_rol.dart';
@@ -103,6 +104,9 @@ void main() {
       await tester.tap(find.text('Ver las 4 pendientes'));
       await tester.pumpAndSettle();
       expect(find.text('#5005'), findsOneWidget);
+      // Si la hora pasa al segundo renglón, las tarjetas crecen.
+      await tester.ensureVisible(find.text('Ver menos'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Ver menos'));
       await tester.pumpAndSettle();
       expect(find.text('#5005'), findsNothing);
@@ -253,6 +257,22 @@ void main() {
 
       expect(find.text('LOGIN'), findsOneWidget);
       expect(api.llamo('/auth/logout'), isTrue);
+    });
+
+    testWidgets('a 360 dp la hora de cada tarjeta se lee completa (#397)',
+        (tester) async {
+      await _montar(tester, _backend());
+
+      final horas = find.textContaining(RegExp(r'\d:\d\d'));
+      expect(horas, findsWidgets);
+      expect(
+        [
+          for (final p in tester.renderObjectList<RenderParagraph>(horas))
+            if (p.didExceedMaxLines) p.text.toPlainText(),
+        ],
+        isEmpty,
+        reason: 'ninguna hora termina en «…»',
+      );
     });
 
     testWidgets('decoración ve su rol bajo la barra', (tester) async {

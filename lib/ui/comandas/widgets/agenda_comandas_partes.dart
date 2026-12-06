@@ -12,6 +12,7 @@ import 'package:pier_reposteria/ui/comandas/widgets/comandas_formato.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/notification_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/utils/formatters.dart';
 import 'package:pier_reposteria/utils/moneda.dart';
 import 'package:provider/provider.dart';
 
@@ -102,16 +103,18 @@ class TarjetaComanda extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
+                          // Sin «…»: si no cabe, la hora pasa entera al
+                          // segundo renglón (#397).
                           Expanded(
                             child: Text(
                               mostrarDia
-                                  ? '${textoDiasRestantes(c.diasRestantes)} · $hora'
+                                  ? sinCortes(
+                                      '${textoDiasRestantes(c.diasRestantes)} · $hora')
                                   : hora,
                               style: const TextStyle(
                                 fontSize: 13,
                                 color: AppColors.textSecondary,
                               ),
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           _ChipEstado(c),
