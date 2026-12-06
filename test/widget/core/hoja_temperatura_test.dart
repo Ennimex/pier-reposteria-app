@@ -117,9 +117,9 @@ void main() {
       await tester.tap(find.text('Abrir'));
       await tester.pumpAndSettle();
 
-      expect(find.text(r'$50.00'), findsOneWidget);
-      expect(find.text(r'$55.00'), findsOneWidget);
-      expect(find.bySemanticsLabel(r'Fría, $55.00'), findsOneWidget);
+      expect(find.text(r'$50'), findsOneWidget);
+      expect(find.text(r'$55'), findsOneWidget);
+      expect(find.bySemanticsLabel(r'Fría, $55'), findsOneWidget);
     });
 
     testWidgets('con el mismo precio no muestra ninguno', (tester) async {
@@ -250,8 +250,8 @@ void main() {
       await tester.tap(find.text('Agregar'));
       await tester.pumpAndSettle();
 
-      expect(find.text(r'$45.00'), findsOneWidget);
-      expect(find.text(r'$50.00'), findsOneWidget);
+      expect(find.text(r'$45'), findsOneWidget);
+      expect(find.text(r'$50'), findsOneWidget);
     });
 
     testWidgets('si la pantalla se cierra mientras espera, no hay error ni '

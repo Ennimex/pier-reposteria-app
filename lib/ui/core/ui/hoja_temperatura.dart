@@ -14,7 +14,6 @@ import 'package:pier_reposteria/domain/models/temperatura.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
-import 'package:pier_reposteria/utils/moneda.dart';
 import 'package:provider/provider.dart';
 
 /// Lo que devuelve [agregarConTemperatura] si el cliente cerró la hoja sin
@@ -184,7 +183,8 @@ class _BotonTemperatura extends StatelessWidget {
   Widget build(BuildContext context) {
     final caliente = opcion.temperatura == Temperatura.caliente;
     final texto = caliente ? 'Caliente' : 'Fría';
-    final precio = moneda(opcion.precio);
+    // Mismo formato que el selector del detalle y las tarjetas.
+    final precio = '\$${opcion.precio.toStringAsFixed(0)}';
     return Semantics(
       button: true,
       label: conPrecio ? '$texto, $precio' : texto,

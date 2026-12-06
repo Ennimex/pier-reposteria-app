@@ -10,6 +10,7 @@ import 'package:pier_reposteria/data/repositories/productos_repository_remote.da
 import 'package:pier_reposteria/data/repositories/resenas_repository_remote.dart';
 import 'package:pier_reposteria/domain/models/detalle_producto.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
+import 'package:pier_reposteria/domain/models/temperatura.dart';
 import 'package:pier_reposteria/ui/products/view_model/product_detail_view_model.dart';
 import 'package:pier_reposteria/ui/products/widgets/detalle_resenas.dart';
 
@@ -329,6 +330,53 @@ void main() {
           'Hace 2 sem.');
       expect(fechaRelativa(DateTime(2026, 7, 1, 12), ahora: ahora),
           'Hace 3 mes');
+    });
+  });
+
+  group('ProductDetailViewModel: bebidas frías o calientes (#395)', () {
+    final moka = Product(
+      id: '7',
+      nombre: 'Moka',
+      descripcion: '',
+      precio: 60,
+      categoria: 'Cafetería',
+      imagenUrl: '',
+      opcionTemperatura: true,
+      precioFrioChico: 65,
+    );
+
+    test('el precio sigue a la temperatura elegida', () {
+      final vm = _vm(FakeApiClient(), producto: moka);
+
+      expect(vm.pideTemperatura, isTrue);
+      expect(vm.temperatura, isNull);
+      expect(vm.precioDe(tamano: 0, temperatura: Temperatura.fria), 65);
+      expect(vm.precioDe(tamano: 0, temperatura: Temperatura.caliente), 60);
+      expect(vm.precioBase, 60);
+
+      vm.elegirTemperatura(Temperatura.fria);
+
+      expect(vm.temperatura, Temperatura.fria);
+      expect(vm.precioBase, 65);
+      expect([for (final o in vm.opcionesTemperatura) (o.temperatura, o.precio)],
+          [(Temperatura.caliente, 60.0), (Temperatura.fria, 65.0)]);
+    });
+
+    test('un producto que llegó sin esos datos los toma del detalle',
+        () async {
+      final api = _backend()
+        ..responder(ApiConstants.productoById('7'), {
+          'success': true,
+          'producto': {'opcion_temperatura': true, 'precio_frio_chico': '70.00'},
+          'resenas': <Map<String, dynamic>>[],
+        });
+      final vm = _vm(api);
+      expect(vm.pideTemperatura, isFalse);
+
+      await vm.cargarDetalle();
+
+      expect(vm.pideTemperatura, isTrue);
+      expect(vm.precioDe(tamano: 0, temperatura: Temperatura.fria), 70);
     });
   });
 }
