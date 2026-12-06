@@ -14,8 +14,9 @@ import 'package:pier_reposteria/domain/models/temperatura.dart';
 
 /// Agrega al carrito: producto, cantidad, tamaño y temperatura (null si no
 /// aplica o si el pedido llegó sin elegirla: el servidor la pregunta).
-/// Termina en true si quedó agregado (#395).
-typedef AgregarAlCarrito = Future<bool> Function(
+/// Termina en true si quedó agregado, false si falló y null si el cliente
+/// cerró la hoja «¿Caliente o fría?» (no es una falla) (#395).
+typedef AgregarAlCarrito = Future<bool?> Function(
   Product producto,
   int cantidad,
   String tamano,
@@ -23,7 +24,16 @@ typedef AgregarAlCarrito = Future<bool> Function(
 );
 
 /// Cómo terminó «Volver a pedir».
-enum ResultadoReorden { agregado, parcial, sinProductos, ningunoAgregado, ocupado }
+/// [cancelado]: no se agregó nada porque el cliente cerró la hoja; no se
+/// avisa como error.
+enum ResultadoReorden {
+  agregado,
+  parcial,
+  cancelado,
+  sinProductos,
+  ningunoAgregado,
+  ocupado,
+}
 
 /// Cómo terminó «Volver a pedir» y cuántos productos distintos (renglones
 /// del pedido, no piezas) se agregaron de cuántos (#395).
@@ -104,6 +114,7 @@ class ProfileViewModel extends ChangeNotifier {
     }
 
     var agregados = 0;
+    var cerradas = 0;
     if (!_cerrado) {
       for (final it in items) {
         final pid = it.productoId ?? '';
@@ -121,7 +132,11 @@ class ProfileViewModel extends ChangeNotifier {
           it.tamano ?? 'chico',
           it.temperatura,
         );
-        if (agrego) agregados++;
+        if (agrego ?? false) {
+          agregados++;
+        } else if (agrego == null) {
+          cerradas++;
+        }
       }
     }
 
@@ -130,13 +145,14 @@ class ProfileViewModel extends ChangeNotifier {
       notifyListeners();
     }
     final total = items.length;
-    final resultado = items.isEmpty
-        ? ResultadoReorden.sinProductos
-        : agregados == 0
-            ? ResultadoReorden.ningunoAgregado
-            : agregados < total
-                ? ResultadoReorden.parcial
-                : ResultadoReorden.agregado;
+    final fallidos = total - agregados - cerradas;
+    final resultado = switch (agregados) {
+      _ when items.isEmpty => ResultadoReorden.sinProductos,
+      _ when agregados == total => ResultadoReorden.agregado,
+      > 0 => ResultadoReorden.parcial,
+      _ when fallidos == 0 => ResultadoReorden.cancelado,
+      _ => ResultadoReorden.ningunoAgregado,
+    };
     return (resultado: resultado, agregados: agregados, total: total);
   }
 

@@ -12,6 +12,7 @@ import 'package:pier_reposteria/domain/models/temperatura.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
 import 'package:pier_reposteria/ui/core/ui/hoja_temperatura.dart';
 
+import '../../helpers/movimiento.dart';
 import '../../helpers/pump_app.dart';
 
 const String _pide = '¿Caliente o fría? Elige cómo quieres "Moka"';
@@ -142,6 +143,44 @@ void main() {
 
       expect(elegidas, [Temperatura.fria]);
       expect(find.byType(HojaTemperatura), findsNothing);
+    });
+
+    testWidgets('con TalkBack, «Fría» se puede activar', (tester) async {
+      final elegidas = <Temperatura?>[];
+      await _montarHoja(tester, elegidas);
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+
+      tester.semantics.tap(find.semantics.byLabel(RegExp('^Fría')));
+      await tester.pumpAndSettle();
+
+      expect(elegidas, [Temperatura.fria]);
+    });
+
+    testWidgets('con movimiento reducido aparece sin animación',
+        (tester) async {
+      await tester.pumpApp(
+        Scaffold(
+          body: ConMovimientoReducido(
+            child: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => mostrarHojaTemperatura(context,
+                    nombre: 'Moka',
+                    opciones: const [
+                      OpcionTemperatura(Temperatura.caliente, 50),
+                      OpcionTemperatura(Temperatura.fria, 55),
+                    ]),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pump();
+
+      final ruta = ModalRoute.of(tester.element(find.byType(HojaTemperatura)))!;
+      expect(ruta.animation!.status, AnimationStatus.completed);
     });
 
     testWidgets('dos toques rápidos dan un solo resultado y no cierran la '
@@ -286,8 +325,10 @@ void main() {
               'carrito.'),
           findsOneWidget);
 
+      // Al llegar la respuesta el aviso se quita: no tapa el mensaje real.
       respuesta.complete(null);
       await tester.pumpAndSettle();
+      expect(find.textContaining('La conexión está lenta'), findsNothing);
     });
 
     testWidgets('si responde antes de 8 s no avisa', (tester) async {

@@ -69,7 +69,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final resumen = await _vm.reordenar(
       pedidoId,
       agregar: (producto, cantidad, tamano, temperatura) async =>
-          await agregarConTemperatura(
+          switch (await agregarConTemperatura(
             context,
             nombre: producto.nombre,
             temperatura: temperatura,
@@ -77,13 +77,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 promociones.precioConDescuento(producto.id, precio),
             agregar: (t) => cart.addItem(producto,
                 quantity: cantidad, tamano: tamano, temperatura: t),
-          ) ==
-          null,
+          )) {
+            null => true,
+            altaCancelada => null,
+            _ => false,
+          },
     );
     if (!mounted) return;
 
     switch (resumen.resultado) {
-      case ResultadoReorden.ocupado:
+      // Cerrar la hoja «¿Caliente o fría?» no es una falla (#395).
+      case ResultadoReorden.ocupado || ResultadoReorden.cancelado:
         return;
       case ResultadoReorden.sinProductos:
         _snack('No se pudieron cargar los productos del pedido');

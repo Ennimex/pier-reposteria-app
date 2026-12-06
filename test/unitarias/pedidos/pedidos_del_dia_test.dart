@@ -66,8 +66,17 @@ void main() {
       expect(p.bebidasSinElegir, isTrue);
     });
 
-    test('#395: sin bebidas sin elegir no hay aviso', () {
-      expect(_pedido(pedidoJson(id: 5)).bebidasSinElegir, isFalse);
+    test('#395: con todas las bebidas elegidas no hay aviso', () {
+      final p = _pedido({
+        ...pedidoJson(id: 5),
+        'items': [
+          {'nombre': 'Moka', 'cantidad': 1, 'temperatura': 'fria'},
+          {'nombre': 'Latte', 'cantidad': 1, 'temperatura': 'caliente'},
+          {'nombre': 'Pay de limón', 'cantidad': 1, 'temperatura': null},
+        ],
+      });
+
+      expect(p.bebidasSinElegir, isFalse);
     });
 
     test('cada estado va a su sección', () {

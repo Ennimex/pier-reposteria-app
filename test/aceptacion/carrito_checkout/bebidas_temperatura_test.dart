@@ -213,8 +213,9 @@ RespuestaDinamica _carritoQuePide() {
 /// El catálogo con el Moka y la sesión de Ana; [carrito] responde /carrito.
 Future<FakeApiClient> _abrirCatalogo(
   WidgetTester tester,
-  RespuestaDinamica carrito,
-) async {
+  RespuestaDinamica carrito, {
+  List<Map<String, dynamic>> promociones = const [],
+}) async {
   tester.view.physicalSize = const Size(1080, 4000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -236,7 +237,7 @@ Future<FakeApiClient> _abrirCatalogo(
     },
     ApiConstants.promocionesActivas: {
       'success': true,
-      'promociones': <Map<String, dynamic>>[],
+      'promociones': promociones,
     },
     ApiConstants.categorias: {
       'success': true,
@@ -295,6 +296,41 @@ void _escenariosDesdeTarjetas() {
       // Entonces se agrega fría
       expect([for (final p in _posts(api)) p?['temperatura']], [null, 'fria']);
       expect(_renglones(tester, ProductsScreen), 1);
+    });
+
+    // Escenario: la hoja muestra el precio con la promoción
+    //   Dado que el Moka tiene 10 % de descuento y la fría cuesta $65
+    //   Cuando toco su «+»
+    //   Entonces la hoja muestra $54 caliente y $59 fría (Math.round)
+    testWidgets('Escenario: la hoja muestra el precio con la promoción',
+        (tester) async {
+      // Dado que el Moka tiene 10 % de descuento y la fría cuesta $65
+      final api = await _abrirCatalogo(
+          tester,
+          (LlamadaApi l) => l.metodo == 'POST-Auth'
+              ? {
+                  'success': false,
+                  'codigo': 'ELIGE_TEMPERATURA',
+                  'message': _pide,
+                  'temperaturas': [
+                    {'temperatura': 'caliente', 'precio': 60},
+                    {'temperatura': 'fria', 'precio': 65},
+                  ],
+                }
+              : {'success': true, 'carrito': {'items': <Object>[]}},
+          promociones: [
+            {'producto_id': 61, 'tipo': 'temporada', 'descuento_porcentaje': 10},
+          ]);
+
+      // Cuando toco su «+»
+      await tester.tap(find.byIcon(LucideIcons.plus));
+      await tester.pumpAndSettle();
+
+      // Entonces la hoja muestra $54 caliente y $59 fría (65 × 0.9 = 58.5)
+      final hoja = find.byType(HojaTemperatura);
+      expect(find.descendant(of: hoja, matching: find.text(r'$54')), findsOneWidget);
+      expect(find.descendant(of: hoja, matching: find.text(r'$59')), findsOneWidget);
+      expect(_posts(api), hasLength(1));
     });
 
     // Escenario: cerrar la hoja no agrega nada
@@ -529,6 +565,9 @@ void main() {
       // Entonces se agrega fría y el carrito la muestra fría
       expect(find.byType(HojaTemperatura), findsNothing);
       expect(altas.single['temperatura'], 'fria');
+      expect(
+          tester.element(find.byType(_Anfitrion)).read<CartProvider>().items.keys,
+          contains('61_chico_fria'));
     });
 
     // Escenario: añadir sin elegir abre la hoja y marca el selector

@@ -236,7 +236,21 @@ void main() {
 
     testWidgets('si todas las bebidas se eligieron no hay aviso',
         (tester) async {
-      await _pantalla(tester, _backend());
+      final api = _backend()
+        ..responder(pedidosAbiertos, {
+          'success': true,
+          'pedidos': [
+            {
+              ...pedidoJson(id: 71),
+              'items': [
+                {'nombre': 'Moka', 'cantidad': 1, 'tamano': 'chico', 'temperatura': 'fria'},
+                {'nombre': 'Latte', 'cantidad': 1, 'tamano': 'chico', 'temperatura': 'caliente'},
+              ],
+            },
+          ],
+        });
+      await _pantalla(tester, api);
+      expect(find.text('1 × Latte (chico) · Caliente'), findsOneWidget);
 
       expect(find.text('Bebidas sin elegir: pregunta al cliente'), findsNothing);
     });

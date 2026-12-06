@@ -37,17 +37,20 @@ ProfileViewModel _vm(FakeApiClient api) => ProfileViewModel(
       pedidosRepo: PedidosRepositoryRemote(api: api),
     );
 
-/// Carrito falso: registra (id, cantidad, tamaño, temperatura) y rechaza
-/// los productos de [rechazar].
+/// Carrito falso: registra (id, cantidad, tamaño, temperatura), rechaza los
+/// productos de [rechazar] y en los de [cerrar] el cliente cierra la hoja
+/// (null).
 class _Carrito {
-  _Carrito({this.rechazar = const {}});
+  _Carrito({this.rechazar = const {}, this.cerrar = const {}});
 
   final Set<String> rechazar;
+  final Set<String> cerrar;
   final List<(String, int, String, Temperatura?)> lineas = [];
 
-  Future<bool> agregar(
+  Future<bool?> agregar(
       Product p, int cantidad, String tamano, Temperatura? temperatura) {
     lineas.add((p.id, cantidad, tamano, temperatura));
+    if (cerrar.contains(p.id)) return Future.value();
     return Future.value(!rechazar.contains(p.id));
   }
 }
@@ -252,6 +255,42 @@ void main() {
       // 3 Mokas y 1 Matcha son 2 productos; el Matcha no se agregó.
       expect(r.resultado, ResultadoReorden.parcial);
       expect((r.agregados, r.total), (1, 2));
+    });
+  });
+
+  group('ProfileViewModel: cerrar la hoja al volver a pedir (#395)', () {
+    test('si se cierra la hoja de todas las bebidas no es una falla',
+        () async {
+      final api = FakeApiClient(respuestas: {
+        _detalle9: {
+          'success': true,
+          'items': [
+            {'producto_id': 62, 'nombre_producto': 'Matcha', 'cantidad': 1, 'tamano': 'chico', 'temperatura': 'sin_elegir'},
+          ],
+        },
+      });
+
+      final r = await _vm(api)
+          .reordenar('9', agregar: _Carrito(cerrar: {'62'}).agregar);
+
+      expect(r.resultado, ResultadoReorden.cancelado);
+    });
+
+    test('si una se cierra y otra falla, sí es una falla', () async {
+      final api = FakeApiClient(respuestas: {
+        _detalle9: {
+          'success': true,
+          'items': [
+            {'producto_id': 61, 'nombre_producto': 'Moka', 'cantidad': 1},
+            {'producto_id': 62, 'nombre_producto': 'Matcha', 'cantidad': 1},
+          ],
+        },
+      });
+
+      final r = await _vm(api).reordenar('9',
+          agregar: _Carrito(rechazar: {'61'}, cerrar: {'62'}).agregar);
+
+      expect(r.resultado, ResultadoReorden.ningunoAgregado);
     });
   });
 }

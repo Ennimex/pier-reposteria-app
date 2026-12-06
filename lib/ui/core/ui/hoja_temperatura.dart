@@ -14,6 +14,7 @@ import 'package:pier_reposteria/domain/models/temperatura.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/themes/app_movimiento.dart';
 import 'package:provider/provider.dart';
 
 /// Lo que devuelve [agregarConTemperatura] si el cliente cerró la hoja sin
@@ -38,6 +39,8 @@ Future<Temperatura?> mostrarHojaTemperatura(
     showModalBottomSheet<Temperatura>(
       context: context,
       showDragHandle: true,
+      // Con «reducir movimiento», sin animación, como las demás hojas.
+      sheetAnimationStyle: AppMovimiento.estiloHoja(context),
       builder: (_) => HojaTemperatura(nombre: nombre, opciones: opciones),
     );
 
@@ -82,18 +85,27 @@ Future<String?> _esperarAvisando(
   String nombre,
   Future<String?> alta,
 ) async {
+  // El aviso sigue a la vista hasta que se cierra solo o llega la respuesta.
+  var avisoVisible = false;
   final reloj = Timer(esperaAltaLenta, () {
     if (!context.mounted) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+    final aviso = ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
       content: Text(
           'La conexión está lenta: seguimos agregando «$nombre» al carrito.'),
       behavior: SnackBarBehavior.floating,
     ));
+    if (aviso == null) return;
+    avisoVisible = true;
+    aviso.closed.then((_) => avisoVisible = false).ignore();
   });
   try {
     return await alta;
   } finally {
     reloj.cancel();
+    // Que el mensaje real (agregado o el motivo) no espere detrás del aviso.
+    if (avisoVisible && context.mounted) {
+      ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+    }
   }
 }
 
@@ -188,6 +200,9 @@ class _BotonTemperatura extends StatelessWidget {
     return Semantics(
       button: true,
       label: conPrecio ? '$texto, $precio' : texto,
+      // excludeSemantics quita la acción del InkWell: TalkBack necesita
+      // la suya para poder elegir.
+      onTap: alTocar,
       excludeSemantics: true,
       child: Material(
         color: Colors.white,

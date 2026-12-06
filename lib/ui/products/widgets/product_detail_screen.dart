@@ -263,13 +263,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
       _irALogin();
       return;
     }
+    final cart = context.read<CartProvider>();
+    final promociones = context.read<ProductProvider>();
+    // Ya va un alta de este producto (#395): ni otra alta ni rebote.
+    if (cart.agregando(p.id)) return;
     PierLog.info('🛒 Agregando relacionado: ${p.nombre}');
     // El botón responde al toque, como «Añadir»; solo la miniatura espera a
     // que el backend acepte.
     _pulsoRecomendado(p.id);
-    final cart = context.read<CartProvider>();
-    final promociones = context.read<ProductProvider>();
-    if (cart.agregando(p.id)) return;
     final error = await VueloAlCarrito.lanzarAlConfirmar(
       boton,
       agregarConTemperatura(
