@@ -7,7 +7,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pier_reposteria/domain/models/comanda.dart';
 import 'package:pier_reposteria/ui/comandas/widgets/agenda_comandas_screen.dart';
+import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/themes/contraste.dart';
 import 'package:pier_reposteria/ui/core/ui/franja_rol.dart';
 
 import '../../fakes/comandas_json.dart';
@@ -273,6 +276,39 @@ void main() {
         isEmpty,
         reason: 'ninguna hora termina en «…»',
       );
+    });
+
+    testWidgets('decoración: los chips de vista y «Ver las N pendientes» '
+        'dan 4.5:1 sobre su fondo (#397)', (tester) async {
+      await _montar(tester, _backend(), rol: 'decoracion');
+      // El color que la pantalla configura (las pruebas montan la app sin
+      // su tema, así que lo pintado sería el de Material).
+      Color colorDe(String texto) {
+        final chip = find.ancestor(
+            of: find.text(texto), matching: find.byType(ChoiceChip));
+        if (chip.evaluate().isNotEmpty) {
+          return tester.widget<ChoiceChip>(chip.first).labelStyle!.color!;
+        }
+        return tester
+            .widget<TextButton>(find.ancestor(
+                of: find.text(texto), matching: find.byType(TextButton)))
+            .style!
+            .foregroundColor!
+            .resolve({})!;
+      }
+      Color tinte(Color c, double alfa) =>
+          Color.alphaBlend(c.withValues(alpha: alfa), AppColors.pierArena);
+
+      expect(
+          contraste(colorDe('Próximos 15 días'), tinte(AppColors.pierVerde, .18)),
+          greaterThanOrEqualTo(contrasteMinimoTexto));
+      expect(
+          contraste(colorDe('Todas las activas'), tinte(AppColors.pierVerde, .08)),
+          greaterThanOrEqualTo(contrasteMinimoTexto));
+      expect(
+          contraste(colorDe('Ver las 5 pendientes'),
+              tinte(AreaProduccion.decoracion.relleno, .06)),
+          greaterThanOrEqualTo(contrasteMinimoTexto));
     });
 
     testWidgets('decoración ve su rol bajo la barra', (tester) async {

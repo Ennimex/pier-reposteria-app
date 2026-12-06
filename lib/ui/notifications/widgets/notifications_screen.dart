@@ -182,7 +182,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         child: Text('Leer todas',
                             style: TextStyle(
                                 fontSize: 14,
-                                color: AppColors.pierVerde,
+                                // 4.5:1 también con decoración (#397).
+                                color: AppColors.textoVerdeSobre(
+                                    AppColors.pierArena),
                                 fontWeight: FontWeight.w600)),
                       ),
                     ),

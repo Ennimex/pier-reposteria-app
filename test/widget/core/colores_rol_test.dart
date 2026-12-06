@@ -183,6 +183,36 @@ void main() {
     });
   });
 
+  group('texto en el color del rol sobre fondos claros', () {
+    Color tinte(PaletaPier p, double alfa) =>
+        Color.alphaBlend(p.verde.withValues(alpha: alfa), p.arena);
+
+    test('con hornos y decoración se oscurece hasta 4.5:1 sobre su fondo, '
+        'su tinte de 8 % y el de 18 %', () {
+      for (final paleta in [paletaHornos, paletaDecoracion]) {
+        AppColors.aplicarPaleta(paleta);
+        for (final fondo in [paleta.arena, tinte(paleta, .08), tinte(paleta, .18)]) {
+          expect(contraste(AppColors.textoVerdeSobre(fondo), fondo),
+              greaterThanOrEqualTo(contrasteMinimoTexto));
+        }
+      }
+    });
+
+    test('lo que ya cumple se queda igual', () {
+      AppColors.aplicarPaleta(paletaGerencia);
+      expect(AppColors.textoVerdeSobre(tinte(paletaGerencia, .18)),
+          paletaGerencia.verde);
+      AppColors.aplicarPaleta(paletaHornos);
+      expect(AppColors.textoVerdeSobre(Colors.white), paletaHornos.verde);
+    });
+
+    test('con la temporada no cambia: lo que ya fallaba va en su issue', () {
+      final primavera = temaPorId('primavera')!.colores;
+      AppColors.aplicarPaleta(primavera);
+      expect(AppColors.textoVerdeSobre(Colors.white), primavera.verde);
+    });
+  });
+
   group('texto sobre un tinte', () {
     test('oscurecerHasta no toca un color que ya da 4.5:1', () {
       const azul = Color(0xFF1A2744);

@@ -1,5 +1,7 @@
 //app/lib/core/constants/app_colors.dart
 import 'package:flutter/material.dart';
+import 'package:pier_reposteria/ui/core/themes/colores_rol.dart';
+import 'package:pier_reposteria/ui/core/themes/contraste.dart';
 import 'package:pier_reposteria/ui/core/themes/tema_catalogo.dart';
 
 /// Fachada de color de la app. Los tokens de MARCA ya no son const: leen la
@@ -26,6 +28,17 @@ class AppColors {
   /// Verde de las superficies con texto o íconos blancos: el del tema si
   /// da 4.5:1 con el blanco y, si no, su verdeOscuro (#397).
   static Color get pierVerdeRelleno => _paleta.verdeRelleno;
+
+  /// true si la paleta que se ve es la de un rol del personal o del
+  /// repartidor (#397).
+  static bool get colorDeRol => paletasDeRol.contains(_paleta);
+
+  /// [pierVerde] como texto sobre [fondo]: con la paleta de un rol se
+  /// oscurece lo justo para dar 4.5:1 (el rosa de decoración y el naranja
+  /// de hornos sobre sus tintes, #397); si ya cumple, o con la temporada,
+  /// queda igual.
+  static Color textoVerdeSobre(Color fondo) =>
+      colorDeRol ? oscurecerHasta(pierVerde, fondo) : pierVerde;
 
   // Colores de texto de apoyo (fijos: no cambian con el tema)
   static const Color textPrimary = Color(0xFF222222);

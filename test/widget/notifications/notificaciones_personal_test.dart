@@ -3,12 +3,15 @@
 // las alertas tienen su ícono, tocar un aviso de comanda abre esa comanda (o
 // regresa a la agenda si no se encuentra) y al cerrar sesión la campana se
 // vacía.
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
 import 'package:pier_reposteria/ui/comandas/widgets/agenda_comandas_screen.dart';
 import 'package:pier_reposteria/ui/comandas/widgets/detalle_comanda_screen.dart';
 import 'package:pier_reposteria/ui/core/state/notification_provider.dart';
+import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/themes/contraste.dart';
 import 'package:pier_reposteria/ui/home/widgets/home_encabezado.dart';
 import 'package:pier_reposteria/ui/notifications/widgets/notifications_screen.dart';
 import 'package:provider/provider.dart';
@@ -63,6 +66,25 @@ void main() {
         find.byType(CampanaNotificaciones),
       );
       expect(campana.cantidad, 2);
+    });
+
+    testWidgets('decoración: «Leer todas» da 4.5:1 sobre su fondo (#397)',
+        (tester) async {
+      await montarComandas(
+        tester,
+        _backend(),
+        pantalla: const AgendaComandasScreen(),
+        rol: 'decoracion',
+      );
+      await _abrirNotificaciones(tester);
+
+      final color = tester
+          .renderObject<RenderParagraph>(find.text('Leer todas'))
+          .text
+          .style!
+          .color!;
+      expect(contraste(color, AppColors.pierArena),
+          greaterThanOrEqualTo(contrasteMinimoTexto));
     });
 
     testWidgets('las alertas tienen su propio ícono', (tester) async {

@@ -392,6 +392,14 @@ class SeccionPendientes extends StatelessWidget {
             Center(
               child: TextButton(
                 onPressed: alAlternar,
+                // Sobre el tinte del área, 4.5:1 también con decoración
+                // (#397).
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.textoVerdeSobre(Color.alphaBlend(
+                    area.relleno.withValues(alpha: 0.06),
+                    AppColors.pierArena,
+                  )),
+                ),
                 child: Text(
                   verTodas ? 'Ver menos' : 'Ver las $total pendientes',
                 ),

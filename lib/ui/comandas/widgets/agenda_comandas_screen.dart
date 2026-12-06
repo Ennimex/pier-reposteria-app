@@ -362,6 +362,16 @@ class _SelectorVistas extends StatelessWidget {
               selected: v == vista,
               onSelected: (_) => alCambiar(v),
               selectedColor: AppColors.pierVerde.withValues(alpha: 0.18),
+              // Con hornos y decoración, su color no llega a 4.5:1 sobre el
+              // tinte del chip (el de chipTheme: 8 %, o 18 % si es la
+              // elegida): se oscurece lo justo (#397).
+              labelStyle: TextStyle(
+                color: AppColors.textoVerdeSobre(Color.alphaBlend(
+                  AppColors.pierVerde
+                      .withValues(alpha: v == vista ? 0.18 : 0.08),
+                  AppColors.pierArena,
+                )),
+              ),
             ),
           ),
       ],

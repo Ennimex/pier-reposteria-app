@@ -112,6 +112,16 @@ const PaletaPier paletaRepartidor = PaletaPier(
   positivo: _positivo,
 );
 
+/// Las paletas de los paneles, para saber si la que se ve es de un rol.
+const List<PaletaPier> paletasDeRol = [
+  paletaEmpleado,
+  paletaGerencia,
+  paletaDireccion,
+  paletaHornos,
+  paletaDecoracion,
+  paletaRepartidor,
+];
+
 /// La paleta fija del [rol] del backend, o null si va con la temporada
 /// (cliente o sin sesión).
 PaletaPier? paletaDeRol(String? rol) => switch (rol) {
