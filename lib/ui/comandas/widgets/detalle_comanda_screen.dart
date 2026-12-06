@@ -387,21 +387,7 @@ class _Cabecera extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (semaforo != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: semaforo.color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                semaforo.etiqueta,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: semaforo.color,
-                ),
-              ),
-            ),
+          if (semaforo != null) ChipSemaforo(semaforo, grande: true),
           const SizedBox(height: 8),
           Text(
             '$dia · $hora',

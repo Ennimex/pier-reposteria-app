@@ -82,7 +82,7 @@ class TarjetaComanda extends StatelessWidget {
             children: [
               Container(
                 width: 5,
-                color: c.semaforo?.color ?? Colors.grey.shade300,
+                color: c.semaforo?.franja ?? Colors.grey.shade300,
               ),
               Expanded(
                 child: Padding(
@@ -188,24 +188,70 @@ class _ChipEstado extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final semaforo = comanda.semaforo;
-    final color = semaforo?.color ?? AppColors.textSecondary;
+    if (comanda.semaforo case final semaforo?) return ChipSemaforo(semaforo);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: AppColors.textSecondary.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        semaforo?.etiqueta ?? comanda.estado.etiqueta,
-        style: TextStyle(
+        comanda.estado.etiqueta,
+        style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: semaforo == Semaforo.vencida ? semaforo!.color : color,
+          color: AppColors.textSecondary,
         ),
       ),
     );
   }
+}
+
+/// La urgencia de una comanda como en la web: fondo claro, texto oscuro y
+/// un punto, así no depende solo del color (#397). [grande] es el del
+/// detalle.
+class ChipSemaforo extends StatelessWidget {
+  const ChipSemaforo(this.semaforo, {this.grande = false, super.key});
+
+  final Semaforo semaforo;
+  final bool grande;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: grande
+            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 4)
+            : const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: semaforo.fondo,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              key: const ValueKey('punto-semaforo'),
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: semaforo.texto,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                semaforo.etiqueta,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: grande ? 14 : 12,
+                  fontWeight: grande ? FontWeight.bold : FontWeight.w600,
+                  color: semaforo.texto,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
 }
 
 /// «Hornos: confirmó» · «Decoración: pendiente» · «…: falta re-confirmar».
