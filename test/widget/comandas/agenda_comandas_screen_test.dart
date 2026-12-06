@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pier_reposteria/ui/comandas/widgets/agenda_comandas_screen.dart';
+import 'package:pier_reposteria/ui/core/ui/franja_rol.dart';
 
 import '../../fakes/comandas_json.dart';
 import '../../fakes/fake_api_client.dart';
@@ -54,6 +55,10 @@ FakeApiClient _backend() => FakeApiClient()
   )
   ..responder('/auth/logout', {'success': true});
 
+/// El nombre del rol en la franja bajo la barra (#397).
+Finder _rolEnEncabezado(String rol) =>
+    find.descendant(of: find.byType(FranjaRol), matching: find.text(rol));
+
 /// Monta la agenda con sesión de [rol].
 Future<void> _montar(
   WidgetTester tester,
@@ -73,7 +78,8 @@ void main() {
       (tester) async {
         await _montar(tester, _backend());
 
-        expect(find.text('Comandas · Hornos'), findsOneWidget);
+        expect(find.text('Comandas'), findsOneWidget);
+        expect(_rolEnEncabezado('Hornos'), findsOneWidget);
         expect(find.text('Hoy · lunes 12 de octubre'), findsOneWidget);
         expect(find.text('Miércoles 14 de octubre'), findsOneWidget);
         expect(find.text('#5001'), findsWidgets);
@@ -249,10 +255,11 @@ void main() {
       expect(api.llamo('/auth/logout'), isTrue);
     });
 
-    testWidgets('decoración ve su área en el título', (tester) async {
+    testWidgets('decoración ve su rol bajo la barra', (tester) async {
       await _montar(tester, _backend(), rol: 'decoracion');
 
-      expect(find.text('Comandas · Decoración'), findsOneWidget);
+      expect(find.text('Comandas'), findsOneWidget);
+      expect(_rolEnEncabezado('Decoración'), findsOneWidget);
       expect(find.text('Pendientes de tu confirmación (5)'), findsOneWidget);
     });
 

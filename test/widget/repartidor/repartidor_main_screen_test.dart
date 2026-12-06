@@ -151,6 +151,16 @@ void main() {
       expect(find.text('En camino'), findsOneWidget);
     });
 
+    testWidgets('el encabezado dice «Repartidor» bajo «Mis entregas» (#397)',
+        (tester) async {
+      await _montar(tester);
+
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('rol-encabezado'))).data,
+        'Repartidor',
+      );
+    });
+
     testWidgets('mientras carga muestra el indicador', (tester) async {
       final api = _backend()
         ..demorar(ApiConstants.misEntregas, const Duration(seconds: 1));

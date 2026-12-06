@@ -16,6 +16,7 @@ import 'package:pier_reposteria/domain/models/entrega_model.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/themes/colores_rol.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/repartidor/view_model/repartidor_view_model.dart';
 import 'package:pier_reposteria/ui/repartidor/widgets/entregas_tarjetas.dart';
@@ -41,16 +42,35 @@ class EntregasScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
           child: Row(
             children: [
-              const Text(
-                'Mis entregas',
-                style: TextStyle(
-                  fontFamily: 'Playfair Display',
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'Mis entregas',
+                      style: TextStyle(
+                        fontFamily: 'Playfair Display',
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    // El rol, en texto: no depende solo del color (#397).
+                    Text(
+                      nombreDeRol('repartidor')!,
+                      key: const ValueKey('rol-encabezado'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.3,
+                        color: AppColors.pierVerde,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 12),
               InicialesAvatar(
                 iniciales: inicialesDe(
                   user?['nombre']?.toString() ?? '',

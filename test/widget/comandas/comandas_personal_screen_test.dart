@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pier_reposteria/ui/comandas/widgets/agenda_comandas_screen.dart';
 import 'package:pier_reposteria/ui/comandas/widgets/detalle_comanda_screen.dart';
+import 'package:pier_reposteria/ui/core/ui/franja_rol.dart';
 
 import '../../fakes/comandas_json.dart';
 import '../../fakes/fake_api_client.dart';
@@ -40,6 +41,32 @@ Future<void> _detalleEmpleado(WidgetTester tester, FakeApiClient api) =>
     );
 
 void main() {
+  group('El rol se ve en el encabezado (#397)', () {
+    for (final (rol, nombre) in [
+      ('empleado', 'Empleado'),
+      ('gerencia', 'Gerencia'),
+      ('direccion_general', 'Dirección general'),
+    ]) {
+      testWidgets('$rol: «$nombre» bajo la barra', (tester) async {
+        await montarComandas(
+          tester,
+          FakeApiClient()
+            ..responder('/comandas?vista=proximas', agendaJson([])),
+          pantalla: const AgendaComandasScreen(),
+          rol: rol,
+        );
+
+        expect(
+          find.descendant(
+            of: find.byType(FranjaRol),
+            matching: find.text(nombre),
+          ),
+          findsOneWidget,
+        );
+      });
+    }
+  });
+
   group('Agenda para quien cobra', () {
     testWidgets('sin pendientes de área, con total y saldo en la tarjeta', (
       tester,

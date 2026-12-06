@@ -27,7 +27,9 @@ import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/notification_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/themes/colores_rol.dart';
 import 'package:pier_reposteria/ui/core/ui/foco.dart';
+import 'package:pier_reposteria/ui/core/ui/franja_rol.dart';
 import 'package:pier_reposteria/ui/home/widgets/home_encabezado.dart';
 import 'package:pier_reposteria/ui/notifications/widgets/notifications_screen.dart';
 import 'package:pier_reposteria/ui/pedidos_personal/widgets/pedidos_del_dia_screen.dart';
@@ -157,6 +159,8 @@ class _AgendaComandasScreenState extends State<AgendaComandasScreen>
     // Gerencia y dirección también supervisan al equipo (#139).
     final auth = context.read<AuthProvider>();
     final supervisa = auth.isGerencia || auth.isDireccion;
+    // El rol, bajo la barra: no depende solo del color (#397).
+    final rol = nombreDeRol(auth.rol);
     return Scaffold(
       backgroundColor: AppColors.pierArena,
       // Producción (hornos y decoración) solo confirma: no captura.
@@ -172,7 +176,10 @@ class _AgendaComandasScreenState extends State<AgendaComandasScreen>
       appBar: AppBar(
         backgroundColor: AppColors.pierVerdeRelleno,
         foregroundColor: Colors.white,
-        title: Text(area == null ? 'Comandas' : 'Comandas · ${area.etiqueta}'),
+        title: const Text('Comandas'),
+        bottom: rol == null
+            ? null
+            : FranjaRol(nombre: rol, escala: MediaQuery.textScalerOf(context)),
         actions: [
           if (area == null) ...[
             IconButton(
