@@ -275,10 +275,6 @@ void main() {
         'regresar de la atención a clientes',
         find.byTooltip('Atención a clientes'),
       ),
-      (
-        'regresar de la actividad del equipo',
-        find.byTooltip('Actividad del equipo'),
-      ),
       ('cerrar el menú', find.byTooltip('Más opciones')),
     ]) {
       testWidgets('$accion no le devuelve el foco al buscador', (
@@ -290,5 +286,25 @@ void main() {
         await tester.abrirYCerrarSinTeclado(boton);
       }, tags: 'regresion');
     }
+
+    // «Actividad del equipo» se abre desde el menú ⋮ (#397).
+    testWidgets('regresar de la actividad del equipo no le devuelve el foco '
+        'al buscador', (tester) async {
+      await _montar(tester, _backend(), rol: 'gerencia');
+      await tester.enfocarSinTeclado(find.byType(TextField));
+      final agenda = ModalRoute.of(tester.element(find.byType(TextField)))!;
+
+      await tester.tap(find.byTooltip('Más opciones'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Actividad del equipo'));
+      await tester.pumpAndSettle();
+      expect(agenda.isCurrent, isFalse, reason: 'se abrió la actividad');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(agenda.isCurrent, isTrue);
+      expect(tester.algunCampoConFoco, isFalse);
+      expect(tester.testTextInput.isVisible, isFalse);
+    }, tags: 'regresion');
   });
 }

@@ -39,7 +39,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// Espera tras la última tecla antes de buscar (como la web).
 const _esperaBusqueda = Duration(milliseconds: 400);
 
-enum _Opcion { sitioWeb, cerrarSesion }
+enum _Opcion { actividad, sitioWeb, cerrarSesion }
 
 class AgendaComandasScreen extends StatefulWidget {
   /// [viewModel] solo se pasa en pruebas; en la app la pantalla crea el suyo
@@ -192,12 +192,6 @@ class _AgendaComandasScreenState extends State<AgendaComandasScreen>
               icon: const Icon(LucideIcons.messagesSquare),
               onPressed: () => unawaited(_abrirAtencion()),
             ),
-            if (supervisa)
-              IconButton(
-                tooltip: 'Actividad del equipo',
-                icon: const Icon(LucideIcons.activity),
-                onPressed: () => unawaited(_abrirActividad()),
-              ),
           ],
           Tooltip(
             message: 'Notificaciones',
@@ -220,15 +214,23 @@ class _AgendaComandasScreenState extends State<AgendaComandasScreen>
             // recupera el foco (#280).
             onOpened: soltarFoco,
             onSelected: (o) => unawaited(switch (o) {
+              _Opcion.actividad => _abrirActividad(),
               _Opcion.sitioWeb => _abrirSitio(),
               _Opcion.cerrarSesion => salirDeComandas(context),
             }),
-            itemBuilder: (_) => const [
-              PopupMenuItem(
+            itemBuilder: (_) => [
+              // En el menú y no en la barra: con su botón, el título de
+              // gerencia y dirección se cortaba a 360 dp (#397).
+              if (supervisa)
+                const PopupMenuItem(
+                  value: _Opcion.actividad,
+                  child: Text('Actividad del equipo'),
+                ),
+              const PopupMenuItem(
                 value: _Opcion.sitioWeb,
                 child: Text('Abrir panel web'),
               ),
-              PopupMenuItem(
+              const PopupMenuItem(
                 value: _Opcion.cerrarSesion,
                 child: Text('Cerrar sesión'),
               ),
