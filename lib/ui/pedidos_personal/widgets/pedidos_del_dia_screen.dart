@@ -293,6 +293,14 @@ class _TarjetaPedido extends StatelessWidget {
             Text('y ${p.productos.length - 3} más',
                 style: const TextStyle(
                     fontSize: 12, color: AppColors.textSecondary)),
+          // Aparte de los productos que se ven: la bebida sin elegir
+          // puede estar entre los ocultos (#395).
+          if (p.bebidasSinElegir)
+            Text('Bebidas sin elegir: pregunta al cliente',
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.pierDoradoOscuro)),
           if (p.esDomicilio && p.direccion != null)
             Text(p.direccion!,
                 style: const TextStyle(

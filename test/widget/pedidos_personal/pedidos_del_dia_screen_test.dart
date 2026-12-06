@@ -198,4 +198,47 @@ void main() {
       expect(find.text('PIER-1'), findsOneWidget);
     });
   });
+
+  group('PedidosDelDiaScreen: bebidas frías o calientes (#395)', () {
+    // Escenario: el personal ve «pregunta al cliente»
+    //   Dado que un pedido de hoy trae cuatro productos y el cuarto es una
+    //   bebida que llegó sin elegir fría o caliente
+    //   Cuando el personal abre «Pedidos del día»
+    //   Entonces la tarjeta avisa «Bebidas sin elegir: pregunta al cliente»
+    //   aunque solo muestre los tres primeros productos
+    testWidgets('avisa la bebida sin elegir aunque no se vea en la tarjeta',
+        (tester) async {
+      // Dado que un pedido de hoy trae cuatro productos...
+      final api = _backend()
+        ..responder(pedidosAbiertos, {
+          'success': true,
+          'pedidos': [
+            {
+              ...pedidoJson(id: 70),
+              'items': [
+                {'nombre': 'Pastel de chocolate', 'cantidad': 1, 'tamano': 'grande'},
+                {'nombre': 'Pay de limón', 'cantidad': 1, 'tamano': 'chico'},
+                {'nombre': 'Moka', 'cantidad': 1, 'tamano': 'chico', 'temperatura': 'fria'},
+                {'nombre': 'Matcha', 'cantidad': 1, 'tamano': 'chico', 'temperatura': 'sin_elegir'},
+              ],
+            },
+          ],
+        });
+
+      // Cuando el personal abre «Pedidos del día»
+      await _pantalla(tester, api);
+
+      // Entonces la tarjeta avisa aunque solo muestre tres productos
+      expect(find.text('1 × Moka (chico) · Fría'), findsOneWidget);
+      expect(find.text('y 1 más'), findsOneWidget);
+      expect(find.text('Bebidas sin elegir: pregunta al cliente'), findsOneWidget);
+    });
+
+    testWidgets('si todas las bebidas se eligieron no hay aviso',
+        (tester) async {
+      await _pantalla(tester, _backend());
+
+      expect(find.text('Bebidas sin elegir: pregunta al cliente'), findsNothing);
+    });
+  });
 }
