@@ -19,6 +19,16 @@ class AppTheme {
       error: AppColors.error,
     );
 
+    // La etiqueta de los botones, con su propio alto de línea: la de Poppins
+    // mide 1.5 veces la letra (la de Roboto, 1.17) y cortaba por abajo el
+    // texto de los botones de alto fijo (#398).
+    const etiquetaBoton = TextStyle(
+      fontFamily: AppTextStyles.sans,
+      fontSize: 15,
+      fontWeight: FontWeight.bold,
+      height: 1.2,
+    );
+
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
@@ -68,7 +78,10 @@ class AppTheme {
         backgroundColor: AppColors.pierVerde.withValues(alpha: 0.08),
         selectedColor: AppColors.pierVerde,
         side: BorderSide.none,
+        // Con su familia: el chip usa este estilo en lugar del suyo y no
+        // hereda la del tema (#398).
         labelStyle: TextStyle(
+          fontFamily: AppTextStyles.sans,
           fontSize: 12,
           fontWeight: FontWeight.w600,
           color: AppColors.pierVerde,
@@ -123,11 +136,7 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.pierVerdeRelleno,
           foregroundColor: Colors.white,
-          textStyle: const TextStyle(
-            fontFamily: AppTextStyles.sans,
-            fontSize: 15,
-            fontWeight: FontWeight.bold,
-          ),
+          textStyle: etiquetaBoton,
           padding: const EdgeInsets.symmetric(
             horizontal: AppDimensions.space32,
             vertical: AppDimensions.space16,
@@ -151,11 +160,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.pierVerde,
           side: BorderSide(color: AppColors.pierVerde),
-          textStyle: const TextStyle(
-            fontFamily: AppTextStyles.sans,
-            fontSize: 15,
-            fontWeight: FontWeight.bold,
-          ),
+          textStyle: etiquetaBoton,
           padding: const EdgeInsets.symmetric(
             horizontal: AppDimensions.space32,
             vertical: AppDimensions.space16,
