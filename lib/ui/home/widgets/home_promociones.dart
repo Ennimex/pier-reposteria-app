@@ -472,8 +472,10 @@ class HomeOfertasTemporada extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // El verde rellena la insignia «Temporada», con texto blanco: el de
+    // relleno da 4.5:1 también con Primavera y Verano (#397).
     final accentColors = [
-      AppColors.pierVerde, AppColors.pierDorado,
+      AppColors.pierVerdeRelleno, AppColors.pierDorado,
       AppColors.estadoCancelado, AppColors.pierDoradoOscuro,
     ];
 

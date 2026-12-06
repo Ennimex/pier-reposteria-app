@@ -86,7 +86,9 @@ class SeccionRecorrido extends StatelessWidget {
           EntradaAlVer(
             child: _Etapa(
               etapa: etapas[i],
-              color: i.isEven ? AppColors.pierVerde : AppColors.pierDorado,
+              // Rellena la píldora del año, con texto blanco (#397).
+              color:
+                  i.isEven ? AppColors.pierVerdeRelleno : AppColors.pierDorado,
               ultima: i == etapas.length - 1,
             ),
           ),

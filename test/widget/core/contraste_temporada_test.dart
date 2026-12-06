@@ -5,14 +5,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
+import 'package:pier_reposteria/domain/models/info_nosotros.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
+import 'package:pier_reposteria/domain/models/promociones_inicio.dart';
 import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/themes/app_theme.dart';
 import 'package:pier_reposteria/ui/core/themes/tema_catalogo.dart';
+import 'package:pier_reposteria/ui/home/widgets/home_promociones.dart';
 import 'package:pier_reposteria/ui/products/widgets/producto_catalogo_card.dart';
 import 'package:pier_reposteria/ui/products/widgets/products_screen.dart';
+import 'package:pier_reposteria/ui/public/widgets/about_us_partes.dart';
 import 'package:provider/provider.dart';
 
 import '../../fakes/fake_api_client.dart';
@@ -20,6 +24,36 @@ import '../../helpers/pump_app.dart';
 
 final PaletaPier _primavera = temaPorId('primavera')!.colores;
 final PaletaPier _navidad = temaPorId('navidad')!.colores;
+
+/// El texto blanco [texto] (las insignias del Inicio repiten la palabra en
+/// otro color).
+Finder _blanco(String texto) => find.byWidgetPredicate(
+    (w) => w is Text && w.data == texto && w.style?.color == Colors.white);
+
+/// Monta lo que arma [hijo] con Primavera, como la elige Dirección en el
+/// panel, y devuelve el relleno del Container más cercano a [texto].
+Future<Color?> _rellenoBajo(
+    WidgetTester tester, Finder texto, Widget Function() hijo) async {
+  final api = FakeApiClient()
+    ..responder(ApiConstants.configuracionSeccion('personalizacion'), {
+      'success': true,
+      'config': {'modo_auto': false, 'tema_activo': 'primavera'},
+    });
+  await tester.pumpApp(
+    Builder(
+      builder: (context) {
+        // Como las pantallas: se repinta cuando cambia la paleta.
+        context.watch<TemaProvider>();
+        return Scaffold(body: SingleChildScrollView(child: hijo()));
+      },
+    ),
+    api: api,
+  );
+  await tester.pump(const Duration(seconds: 1));
+  final caja = tester.widget<Container>(
+      find.ancestor(of: texto, matching: find.byType(Container)).first);
+  return (caja.decoration! as BoxDecoration).color;
+}
 
 Color? _fondo(ButtonStyle? estilo) => estilo?.backgroundColor?.resolve({});
 
@@ -132,5 +166,46 @@ void main() {
       matching: find.byType(AnimatedContainer),
     ));
     expect((boton.decoration! as BoxDecoration).color, _primavera.verdeOscuro);
+  });
+
+  // El verde les llega por una variable o un parámetro, no escrito en el
+  // relleno, y el barrido no los vio.
+  group('rellenos verdes con texto blanco, con Primavera', () {
+    testWidgets('la insignia «Temporada» de las ofertas del Inicio',
+        (tester) async {
+      final relleno = await _rellenoBajo(
+        tester,
+        _blanco('Temporada'),
+        () => HomeOfertasTemporada(
+          promociones: PromocionesInicio.fromLista([
+            {
+              'tipo': 'temporada',
+              'producto_id': 1,
+              'producto_nombre': 'Rosca',
+              'precio_chico': 300,
+              'descuento_porcentaje': 10,
+              'nombre_temporada': 'Temporada de rosca',
+            },
+          ]),
+        ),
+      );
+
+      expect(relleno, _primavera.verdeOscuro);
+    });
+
+    testWidgets('el año de «Nuestro Recorrido»', (tester) async {
+      // Como en la pantalla, las etapas llegan de la configuración.
+      final etapas = [
+        for (final anio in ['2015'])
+          EtapaRecorrido(anio: anio, titulo: 'El primer horno'),
+      ];
+      final relleno = await _rellenoBajo(
+        tester,
+        _blanco('2015'),
+        () => SeccionRecorrido(etapas: etapas),
+      );
+
+      expect(relleno, _primavera.verdeOscuro);
+    });
   });
 }
