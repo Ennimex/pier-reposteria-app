@@ -75,7 +75,7 @@ class _NovedadesScreenState extends State<NovedadesScreen> {
     final avisos = ScaffoldMessenger.of(context);
     final error = await context
         .read<CartProvider>()
-        .addItem(producto, 1, 'chico', precio);
+        .addItem(producto);
     avisos.showSnackBar(SnackBar(
       content: Text(error ?? 'Se agregó al carrito'),
       backgroundColor: error == null ? AppColors.pierVerde : AppColors.error,

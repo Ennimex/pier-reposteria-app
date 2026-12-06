@@ -205,7 +205,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
       context,
       context
           .read<CartProvider>()
-          .addItem(_producto, cantidad, tamano, _vm.precioBase),
+          .addItem(_producto, quantity: cantidad, tamano: tamano),
       imagenUrl: _producto.imagenUrl,
       origen: _botonAnadir,
     );

@@ -61,7 +61,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // Vuelve a agregar los productos de un pedido al carrito y lleva al carrito.
   Future<void> _reordenar(String pedidoId) async {
     final cart = context.read<CartProvider>();
-    final resultado = await _vm.reordenar(pedidoId, agregar: cart.addItem);
+    final resultado = await _vm.reordenar(
+      pedidoId,
+      agregar: (producto, cantidad, tamano, _) =>
+          cart.addItem(producto, quantity: cantidad, tamano: tamano),
+    );
     if (!mounted) return;
 
     switch (resultado) {
