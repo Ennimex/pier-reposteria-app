@@ -292,24 +292,29 @@ class EntregaCard extends StatelessWidget {
               ),
             ),
             const Divider(height: 28),
+            // La hora en su renglón, como en «Disponibles»: junto al pago y
+            // el total no cabía con la letra del sistema grande y se partía.
+            // Sin «…»: si no cabe, la hora pasa entera al segundo renglón
+            // (#398).
+            IconoTexto(
+              icono: LucideIcons.clock,
+              texto: sinCortes(formatHorarioEntrega(entrega.horarioEntrega)),
+              tamanoIcono: 18,
+              separacion: 6,
+            ),
+            const SizedBox(height: 10),
             Row(
               children: [
-                Expanded(
-                  // Sin «…»: si no cabe, la hora pasa entera al segundo
-                  // renglón (#397).
-                  child: IconoTexto(
-                    icono: LucideIcons.clock,
-                    texto: sinCortes(formatHorarioEntrega(entrega.horarioEntrega)),
-                    tamanoIcono: 18,
-                    separacion: 6,
-                  ),
-                ),
-                const SizedBox(width: 8),
                 if (entrega.metodoPago != null) ...[
                   _MetodoPago(efectivo: entrega.esEfectivo),
                   const SizedBox(width: 10),
                 ],
-                MontoVerde(entrega.total),
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: MontoVerde(entrega.total),
+                  ),
+                ),
               ],
             ),
           ],
