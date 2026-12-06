@@ -36,8 +36,17 @@ class AppTheme {
       fontFamily: AppTextStyles.sans,
     );
 
+    final textTheme = AppTextStyles.textTheme(base.textTheme);
+
     return base.copyWith(
-      textTheme: AppTextStyles.textTheme(base.textTheme),
+      textTheme: textTheme,
+
+      // Los avisos, con texto blanco como el de los demás rellenos de color:
+      // el de Material 3 (onInverseSurface, casi blanco) se quedaba en 4.05:1
+      // sobre el rosa de decoración (#397).
+      snackBarTheme: SnackBarThemeData(
+        contentTextStyle: textTheme.bodyMedium?.copyWith(color: Colors.white),
+      ),
 
       // Transición de rutas: slide desde la derecha con parallax (estilo
       // Cupertino) para TODOS los Navigator.push, en 400 ms; en iOS además

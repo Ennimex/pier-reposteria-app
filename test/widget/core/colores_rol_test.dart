@@ -3,17 +3,21 @@
 // temporada; el cliente sigue con la temporada. Todo color de rol que lleva
 // texto blanco da 4.5:1 o más.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
 import 'package:pier_reposteria/domain/models/comanda.dart';
 import 'package:pier_reposteria/domain/models/entrega_model.dart';
 import 'package:pier_reposteria/ui/atencion/widgets/atencion_partes.dart';
+import 'package:pier_reposteria/ui/comandas/widgets/agenda_comandas_partes.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/themes/app_theme.dart';
 import 'package:pier_reposteria/ui/core/themes/colores_rol.dart';
 import 'package:pier_reposteria/ui/core/themes/contraste.dart';
 import 'package:pier_reposteria/ui/core/themes/tema_catalogo.dart';
+import 'package:pier_reposteria/ui/core/themes/text_styles.dart';
 import 'package:pier_reposteria/ui/repartidor/widgets/repartidor_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -151,6 +155,34 @@ void main() {
       expect(contraste(paletaRepartidor.doradoOscuro, Colors.white),
           closeTo(5.02, 0.01));
       expect(paletaRepartidor.dorado, const Color(0xFFD97706));
+    });
+
+    testWidgets('decoración: el texto de los avisos va en blanco (4.60:1) y '
+        'en Poppins', (tester) async {
+      AppColors.aplicarPaleta(paletaDecoracion);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => avisoComandas(context, 'Comanda enterada',
+                  color: AppColors.pierVerdeRelleno),
+              child: const Text('Avisar'),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('Avisar'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      final estilo = tester
+          .renderObject<RenderParagraph>(find.text('Comanda enterada'))
+          .text
+          .style!;
+      expect(contraste(estilo.color!, paletaDecoracion.verdeRelleno),
+          greaterThanOrEqualTo(contrasteMinimoTexto));
+      expect(estilo.fontFamily, AppTextStyles.sans);
     });
 
     test('hornos y decoración: #C2410C y #DB2777 con texto blanco', () {
