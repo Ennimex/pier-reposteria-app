@@ -80,7 +80,24 @@ Map<String, Object?> _campos(Product p) => {
       'disponible': p.disponible,
       'rating': p.rating,
       'totalResenas': p.totalResenas,
+      'opcionTemperatura': p.opcionTemperatura,
+      'precioFrioChico': p.precioFrioChico,
+      'precioFrioGrande': p.precioFrioGrande,
     };
+
+/// Una bebida fría o caliente (#395) con sus precios fríos.
+Product _bebida() => Product(
+      id: '61',
+      nombre: 'Moka',
+      descripcion: '',
+      precio: 60,
+      precioGrande: 75,
+      categoria: 'Cafetería',
+      imagenUrl: '',
+      opcionTemperatura: true,
+      precioFrioChico: 65,
+      precioFrioGrande: 80,
+    );
 
 /// Un producto cuyo toJson falla, como si no se pudiera convertir.
 class _ProductoQueFalla extends Product {
@@ -127,7 +144,7 @@ void main() {
 
   group('Product.toJson', () {
     test('toJson y fromJson dan el mismo producto', () {
-      for (final original in [_completo(), _agotado(), _minimo()]) {
+      for (final original in [_completo(), _agotado(), _minimo(), _bebida()]) {
         // Pasa por el texto JSON, como cuando se guarda en el teléfono.
         final texto = jsonEncode(original.toJson());
         final leido =
