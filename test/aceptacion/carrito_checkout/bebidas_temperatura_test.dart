@@ -5,6 +5,7 @@
 // devuelve el renglón con la temperatura que se mandó.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
 import 'package:pier_reposteria/data/repositories/demanda_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/favoritos_repository_remote.dart';
@@ -12,9 +13,15 @@ import 'package:pier_reposteria/data/repositories/productos_repository_remote.da
 import 'package:pier_reposteria/data/repositories/resenas_repository_remote.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/domain/models/temperatura.dart';
+import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
 import 'package:pier_reposteria/ui/core/ui/hoja_temperatura.dart';
+import 'package:pier_reposteria/ui/favorites/view_model/favorites_view_model.dart';
+import 'package:pier_reposteria/ui/favorites/widgets/favorites_screen.dart';
 import 'package:pier_reposteria/ui/products/view_model/product_detail_view_model.dart';
 import 'package:pier_reposteria/ui/products/widgets/product_detail_screen.dart';
+import 'package:pier_reposteria/ui/products/widgets/producto_catalogo_card.dart';
+import 'package:pier_reposteria/ui/products/widgets/products_screen.dart';
+import 'package:provider/provider.dart';
 
 import '../../fakes/fake_api_client.dart';
 import '../../helpers/pump_app.dart';
@@ -155,7 +162,345 @@ Future<void> _anadir(WidgetTester tester) async {
   await tester.tap(find.text('Añadir'));
 }
 
+/// Lo que responde el servidor si la bebida pide la temperatura.
+Map<String, dynamic> _pideElegirla() => {
+      'success': false,
+      'codigo': 'ELIGE_TEMPERATURA',
+      'message': _pide,
+      'temperaturas': [
+        {'temperatura': 'caliente', 'precio': 60},
+        {'temperatura': 'fria', 'precio': 60},
+      ],
+    };
+
+/// /carrito como el servidor real para el Moka: sin temperatura la pide; con
+/// ella acepta, y GET devuelve los renglones aceptados.
+RespuestaDinamica _carritoQuePide() {
+  var aceptados = 0;
+  return (LlamadaApi llamada) {
+    if (llamada.metodo == 'POST-Auth') {
+      if (llamada.body?['temperatura'] == null) return _pideElegirla();
+      aceptados++;
+      return {'success': true};
+    }
+    return {
+      'success': true,
+      'carrito': {
+        'items': [
+          if (aceptados > 0)
+            {
+              'producto_id': 61,
+              'carrito_item_id': 301,
+              'nombre': 'Moka',
+              'precio_unitario': '60.00',
+              'cantidad': aceptados,
+              'tamano': 'chico',
+              'temperatura': 'fria',
+              'opcion_temperatura': true,
+            },
+        ],
+      },
+    };
+  };
+}
+
+/// El catálogo con el Moka y la sesión de Ana; [carrito] responde /carrito.
+Future<FakeApiClient> _abrirCatalogo(
+  WidgetTester tester,
+  RespuestaDinamica carrito,
+) async {
+  tester.view.physicalSize = const Size(1080, 4000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final api = FakeApiClient(respuestas: {
+    ApiConstants.productos: {
+      'success': true,
+      'productos': [
+        {
+          'id': 61,
+          'nombre': 'Moka',
+          'descripcion': 'Café con chocolate',
+          'precio_chico': 60,
+          'categoria': 'Cafetería',
+          'imagen_url': '',
+          'activo': true,
+          'opcion_temperatura': true,
+        },
+      ],
+    },
+    ApiConstants.promocionesActivas: {
+      'success': true,
+      'promociones': <Map<String, dynamic>>[],
+    },
+    ApiConstants.categorias: {
+      'success': true,
+      'categorias': <Map<String, dynamic>>[],
+    },
+    ApiConstants.filtros: {
+      'success': true,
+      'filtros': {
+        'sabores': ['Todos'],
+        'tamanos': ['Chico'],
+        'tipos': <String>[],
+      },
+    },
+    ApiConstants.login: {
+      'success': true,
+      'token': 'jwt',
+      'user': {'id': 1, 'email': 'ana@pier.mx', 'rol': 'cliente'},
+    },
+    ApiConstants.favoritosIds: {'success': true, 'ids': <int>[]},
+    ApiConstants.carrito: carrito,
+  });
+  await tester.pumpApp(const ProductsScreen(), api: api);
+  await tester.iniciarSesion(find.byType(ProductsScreen));
+  await tester.pumpAndSettle();
+  return api;
+}
+
+/// Los cuerpos de los POST /carrito, en orden.
+List<Map<String, dynamic>?> _posts(FakeApiClient api) => [
+      for (final l in api.llamadas)
+        if (l.endpoint == ApiConstants.carrito && l.metodo == 'POST-Auth') l.body,
+    ];
+
+int _renglones(WidgetTester tester, Type pantalla) =>
+    tester.element(find.byType(pantalla)).read<CartProvider>().itemCount;
+
+void _escenariosDesdeTarjetas() {
+  group('#395 Bebidas frías o calientes desde las tarjetas', () {
+    // Escenario: agregar desde una tarjeta abre la hoja
+    //   Dado que en el catálogo hay una bebida que se sirve fría o caliente
+    //   Cuando toco su «+» y en la hoja elijo «Fría»
+    //   Entonces se agrega fría
+    testWidgets('Escenario: agregar desde una tarjeta abre la hoja',
+        (tester) async {
+      // Dado que en el catálogo hay una bebida que se sirve fría o caliente
+      final api = await _abrirCatalogo(tester, _carritoQuePide());
+
+      // Cuando toco su «+» y en la hoja elijo «Fría»
+      await tester.tap(find.byIcon(LucideIcons.plus));
+      await tester.pumpAndSettle();
+      expect(find.byType(HojaTemperatura), findsOneWidget);
+      await tester.tap(find.descendant(
+          of: find.byType(HojaTemperatura), matching: find.text('Fría')));
+      await tester.pumpAndSettle();
+
+      // Entonces se agrega fría
+      expect([for (final p in _posts(api)) p?['temperatura']], [null, 'fria']);
+      expect(_renglones(tester, ProductsScreen), 1);
+    });
+
+    // Escenario: cerrar la hoja no agrega nada
+    //   Dado que toqué el «+» de una bebida y salió la hoja
+    //   Cuando la cierro sin elegir
+    //   Entonces el carrito queda igual y no sale ningún error
+    testWidgets('Escenario: cerrar la hoja no agrega nada', (tester) async {
+      // Dado que toqué el «+» de una bebida y salió la hoja
+      final api = await _abrirCatalogo(tester, _carritoQuePide());
+      await tester.tap(find.byIcon(LucideIcons.plus));
+      await tester.pumpAndSettle();
+
+      // Cuando la cierro sin elegir
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+
+      // Entonces el carrito queda igual y no sale ningún error
+      expect(_posts(api), hasLength(1));
+      expect(_renglones(tester, ProductsScreen), 0);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    // Escenario: una bebida agotada no abre la hoja
+    //   Dado que la bebida ya se agotó (la API revisa la existencia antes
+    //   que la temperatura)
+    //   Cuando toco su «+»
+    //   Entonces sale «"Moka" está agotado» y no aparece la hoja
+    testWidgets('Escenario: una bebida agotada no abre la hoja',
+        (tester) async {
+      // Dado que la bebida ya se agotó
+      await _abrirCatalogo(
+          tester,
+          (LlamadaApi l) => l.metodo == 'POST-Auth'
+              ? {'success': false, 'message': '"Moka" está agotado'}
+              : {'success': true, 'carrito': {'items': <Object>[]}});
+
+      // Cuando toco su «+»
+      await tester.tap(find.byIcon(LucideIcons.plus));
+      await tester.pumpAndSettle();
+
+      // Entonces sale «"Moka" está agotado» y no aparece la hoja
+      expect(find.text('"Moka" está agotado'), findsOneWidget);
+      expect(find.byType(HojaTemperatura), findsNothing);
+    });
+
+    // Escenario: si el segundo alta vuelve a pedirla, la hoja no reaparece
+    //   Dado que elegí «Fría» en la hoja
+    //   Cuando el servidor vuelve a pedir la temperatura
+    //   Entonces sale su mensaje y no se abre otra hoja
+    testWidgets('Escenario: si el segundo alta vuelve a pedirla, la hoja no '
+        'reaparece', (tester) async {
+      final api = await _abrirCatalogo(
+          tester,
+          (LlamadaApi l) => l.metodo == 'POST-Auth'
+              ? _pideElegirla()
+              : {'success': true, 'carrito': {'items': <Object>[]}});
+      await tester.tap(find.byIcon(LucideIcons.plus));
+      await tester.pumpAndSettle();
+
+      // Dado que elegí «Fría» en la hoja / Cuando el servidor vuelve a pedirla
+      await tester.tap(find.descendant(
+          of: find.byType(HojaTemperatura), matching: find.text('Fría')));
+      await tester.pumpAndSettle();
+
+      // Entonces sale su mensaje y no se abre otra hoja
+      expect(find.text(_pide), findsOneWidget);
+      expect(find.byType(HojaTemperatura), findsNothing);
+      expect(_posts(api), hasLength(2));
+    });
+
+    // Escenario: mientras el servidor no confirma, nada cambia
+    //   Dado que la conexión va lenta
+    //   Cuando toco el «+» dos veces seguidas
+    //   Entonces el «+» muestra que está cargando, el carrito no cambia
+    //   hasta la respuesta y solo hay un alta
+    testWidgets('Escenario: mientras el servidor no confirma, nada cambia',
+        (tester) async {
+      var aceptados = 0;
+      final api = await _abrirCatalogo(tester, (LlamadaApi l) {
+        if (l.metodo == 'POST-Auth') {
+          aceptados++;
+          return {'success': true};
+        }
+        return {
+          'success': true,
+          'carrito': {
+            'items': [
+              if (aceptados > 0)
+                {
+                  'producto_id': 61,
+                  'carrito_item_id': 301,
+                  'nombre': 'Moka',
+                  'precio_unitario': '60.00',
+                  'cantidad': aceptados,
+                  'tamano': 'chico',
+                  'temperatura': 'caliente',
+                  'opcion_temperatura': true,
+                },
+            ],
+          },
+        };
+      });
+      // Dado que la conexión va lenta
+      api.demorar(ApiConstants.carrito, const Duration(seconds: 2));
+
+      // Cuando toco el «+» dos veces seguidas
+      await tester.tap(find.byIcon(LucideIcons.plus));
+      await tester.pump(const Duration(milliseconds: 300));
+      // El segundo toque cae en el mismo «+», que ya muestra la carga.
+      await tester.tap(
+          find.descendant(
+              of: find.byType(ProductoCatalogoCard),
+              matching: find.byType(CircularProgressIndicator)),
+          warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Entonces el «+» muestra que está cargando, el carrito no cambia...
+      expect(
+          find.descendant(
+              of: find.byType(ProductoCatalogoCard),
+              matching: find.byType(CircularProgressIndicator)),
+          findsOneWidget);
+      expect(_renglones(tester, ProductsScreen), 0);
+
+      // ...hasta la respuesta, y solo hay un alta
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(_posts(api), hasLength(1));
+      expect(_renglones(tester, ProductsScreen), 1);
+    });
+
+    // Escenario: si tarda más de 8 s aparece el aviso
+    //   Dado que la conexión va muy lenta
+    //   Cuando toco el «+»
+    //   Entonces a los 8 s dice que seguimos agregando el producto
+    testWidgets('Escenario: si tarda más de 8 s aparece el aviso',
+        (tester) async {
+      final api = await _abrirCatalogo(
+          tester,
+          (LlamadaApi l) => l.metodo == 'POST-Auth'
+              ? {'success': true}
+              : {'success': true, 'carrito': {'items': <Object>[]}});
+      // Dado que la conexión va muy lenta
+      api.demorar(ApiConstants.carrito, const Duration(seconds: 10));
+
+      // Cuando toco el «+»
+      await tester.tap(find.byIcon(LucideIcons.plus));
+      await tester.pump(const Duration(seconds: 9));
+
+      // Entonces a los 8 s dice que seguimos agregando el producto
+      expect(
+          find.text('La conexión está lenta: seguimos agregando «Moka» al '
+              'carrito.'),
+          findsOneWidget);
+      await tester.pump(const Duration(seconds: 12));
+      await tester.pumpAndSettle();
+    });
+
+    // Escenario: desde Favoritos también pregunta
+    //   Dado que tengo una bebida en Favoritos
+    //   Cuando toco su «+» y en la hoja elijo «Fría»
+    //   Entonces se agrega fría
+    testWidgets('Escenario: desde Favoritos también pregunta', (tester) async {
+      tester.view
+        ..physicalSize = const Size(1440, 3040)
+        ..devicePixelRatio = 3.5;
+      addTearDown(tester.view.reset);
+      // Dado que tengo una bebida en Favoritos
+      final api = FakeApiClient(respuestas: {
+        ApiConstants.favoritos: {
+          'success': true,
+          'favoritos': [
+            {'id': 61, 'nombre': 'Moka', 'categoria': 'Cafetería'},
+          ],
+        },
+        ApiConstants.login: {
+          'success': true,
+          'token': 'jwt',
+          'user': {'id': 1, 'email': 'ana@pier.mx', 'rol': 'cliente'},
+        },
+        ApiConstants.carrito: _carritoQuePide(),
+      });
+      await tester.pumpApp(
+        FavoritesScreen(
+          viewModel: FavoritesViewModel(
+            favoritosRepo: FavoritosRepositoryRemote(api: api),
+            productosRepo: ProductosRepositoryRemote(api: api),
+            registrarInteres: (_) {},
+          ),
+        ),
+        api: api,
+      );
+      await tester.pumpAndSettle();
+      await tester.iniciarSesion(find.byType(FavoritesScreen));
+
+      // Cuando toco su «+» y en la hoja elijo «Fría»
+      await tester.tap(find.byIcon(LucideIcons.plus));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(
+          of: find.byType(HojaTemperatura), matching: find.text('Fría')));
+      await tester.pumpAndSettle();
+
+      // Entonces se agrega fría
+      expect([for (final p in _posts(api)) p?['temperatura']], [null, 'fria']);
+      expect(find.text('Moka agregado al carrito'), findsOneWidget);
+    });
+  });
+}
+
 void main() {
+  _escenariosDesdeTarjetas();
+
   group('#395 Bebidas frías o calientes', () {
     // Escenario: elegir en el detalle
     //   Dado que veo una bebida que se sirve fría o caliente

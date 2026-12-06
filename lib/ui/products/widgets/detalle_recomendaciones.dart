@@ -11,6 +11,7 @@ import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
 import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/ui/cargando_alta.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/core/ui/tarjeta_producto_angosta.dart';
 import 'package:pier_reposteria/ui/products/widgets/detalle_badges.dart';
@@ -181,6 +182,8 @@ class _BotonAgregarRelacionado extends StatelessWidget {
   Widget build(BuildContext context) {
     final enCarrito =
         context.select<CartProvider, bool>((c) => c.isInCart(productoId));
+    final agregando =
+        context.select<CartProvider, bool>((c) => c.agregando(productoId));
     // El rebote va siempre en el mismo lugar del árbol (en reposo, escala
     // 1): cuando llega con el primer alta, el botón no se vuelve a montar y
     // su cambio + → palomita se alcanza a ver.
@@ -201,11 +204,17 @@ class _BotonAgregarRelacionado extends StatelessWidget {
             child: CambioAnimado(
               tipo: TipoCambio.escalar,
               alineacion: Alignment.center,
-              child: Icon(
-                enCarrito ? LucideIcons.check : LucideIcons.plus,
-                key: ValueKey<bool>(enCarrito),
-                color: Colors.white, size: 18,
-              ),
+              // Mientras va el alta, muestra que está cargando (#395).
+              child: agregando
+                  ? const KeyedSubtree(
+                      key: ValueKey<String>('cargando'),
+                      child: CargandoAlta(tamano: 14),
+                    )
+                  : Icon(
+                      enCarrito ? LucideIcons.check : LucideIcons.plus,
+                      key: ValueKey<bool>(enCarrito),
+                      color: Colors.white, size: 18,
+                    ),
             ),
           ),
         ),

@@ -10,8 +10,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
+import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/ui/hoja_temperatura.dart';
 import 'package:pier_reposteria/ui/feed/view_model/feed_view_model.dart';
 import 'package:pier_reposteria/ui/feed/widgets/feed_sliver.dart';
 import 'package:pier_reposteria/utils/logger.dart';
@@ -73,9 +75,17 @@ class _NovedadesScreenState extends State<NovedadesScreen> {
   /// Agrega desde una promoción o sugerencia y lo avisa.
   Future<void> _agregarAlCarrito(Product producto, double precio) async {
     final avisos = ScaffoldMessenger.of(context);
-    final error = await context
-        .read<CartProvider>()
-        .addItem(producto);
+    final cart = context.read<CartProvider>();
+    final promociones = context.read<ProductProvider>();
+    if (cart.agregando(producto.id)) return;
+    // Una bebida fría o caliente abre «¿Caliente o fría?» (#395).
+    final error = await agregarConTemperatura(
+      context,
+      nombre: producto.nombre,
+      conPromocion: (p) => promociones.precioConDescuento(producto.id, p),
+      agregar: (t) => cart.addItem(producto, temperatura: t),
+    );
+    if (altaSilenciosa(error)) return;
     avisos.showSnackBar(SnackBar(
       content: Text(error ?? 'Se agregó al carrito'),
       backgroundColor: error == null ? AppColors.pierVerde : AppColors.error,

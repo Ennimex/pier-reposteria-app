@@ -22,8 +22,10 @@ import 'package:pier_reposteria/ui/core/state/navigation_provider.dart';
 import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/ui/cargando_alta.dart';
 import 'package:pier_reposteria/ui/core/ui/foco.dart';
 import 'package:pier_reposteria/ui/core/ui/foto_producto.dart';
+import 'package:pier_reposteria/ui/core/ui/hoja_temperatura.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/core/ui/skeletons.dart';
 import 'package:pier_reposteria/ui/favorites/view_model/favorites_view_model.dart';
@@ -125,9 +127,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   /// Lo que hace el «+» de una tarjeta. [botonContext] es el del botón
   /// tocado: de ahí sale la miniatura que vuela al carrito si el backend
-  /// acepta el alta. Devuelve true si se pidió el alta (el botón lo celebra
-  /// al toque); el aviso de «agregado» espera a que el backend la acepte.
-  bool _addToCart(Product p, BuildContext botonContext) {
+  /// acepta el alta. Devuelve true cuando el servidor confirmó el alta:
+  /// solo entonces el botón lo celebra (#395).
+  Future<bool> _addToCart(Product p, BuildContext botonContext) async {
     // Agotado: el botón es "Avísame" (registra interés)
     if (p.agotado) {
       _avisarme(p);
@@ -141,26 +143,33 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           .ignore();
       return false;
     }
-    unawaited(_confirmarAlta(p, botonContext));
-    return true;
+    return _confirmarAlta(p, botonContext);
   }
 
   /// Espera al backend: si acepta el alta, la miniatura vuela al carrito y
   /// se avisa «agregado»; si la rechaza, se muestra el motivo y no vuela
   /// nada. Mientras responde, la insignia del carrito espera a la miniatura
   /// en lugar de rebotar.
-  Future<void> _confirmarAlta(Product p, BuildContext botonContext) async {
+  Future<bool> _confirmarAlta(Product p, BuildContext botonContext) async {
     final cart = Provider.of<CartProvider>(context, listen: false);
+    final promociones = context.read<ProductProvider>();
+    if (cart.agregando(p.id)) return false;
     final error = await VueloAlCarrito.lanzarAlConfirmar(
       botonContext,
-      cart.addItem(p),
+      // Una bebida fría o caliente abre «¿Caliente o fría?» (#395).
+      agregarConTemperatura(
+        context,
+        nombre: p.nombre,
+        conPromocion: (precio) => promociones.precioConDescuento(p.id, precio),
+        agregar: (t) => cart.addItem(p, temperatura: t),
+      ),
       imagenUrl: p.imagenUrl,
     );
-    if (!mounted) return;
+    if (!mounted || altaSilenciosa(error)) return false;
     if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(error), backgroundColor: AppColors.error));
-      return;
+      return false;
     }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -172,6 +181,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         duration: const Duration(seconds: 2),
       ));
+    return true;
   }
 
   @override
@@ -871,8 +881,8 @@ class _BotonAgregar extends StatefulWidget {
   final Product producto;
 
   /// Recibe el contexto de este botón (de ahí sale la miniatura que vuela
-  /// al carrito) y devuelve true si el producto se agregó.
-  final bool Function(BuildContext botonContext) onTap;
+  /// al carrito) y termina en true cuando el servidor confirmó el alta.
+  final Future<bool> Function(BuildContext botonContext) onTap;
 
   @override
   State<_BotonAgregar> createState() => _BotonAgregarState();
@@ -910,12 +920,15 @@ class _BotonAgregarState extends State<_BotonAgregar>
     super.dispose();
   }
 
-  void _alTocar() {
-    final agrego = widget.onTap(context);
-    if (!mounted || AppMovimiento.reducido(context)) return;
+  Future<void> _alTocar() async {
+    // Mientras va el alta de este producto, no acepta otro toque (#395).
+    if (context.read<CartProvider>().agregando(widget.producto.id)) return;
     final agotado = widget.producto.agotado;
-    // Sin sesión (se abrió el inicio de sesión) no hay nada que celebrar.
-    if (!agrego && !agotado) return;
+    final pedido = widget.onTap(context);
+    // «Avísame» se mece al toque; el «+» celebra cuando el servidor
+    // confirma (sin sesión o si lo rechaza, no hay nada que celebrar).
+    if (!agotado && !await pedido) return;
+    if (!mounted || AppMovimiento.reducido(context)) return;
     _control
       ..duration = agotado ? AppMovimiento.relleno : AppMovimiento.vuelo
       ..forward(from: 0).ignore();
@@ -927,7 +940,7 @@ class _BotonAgregarState extends State<_BotonAgregar>
     return PresionEscala(
       escala: AppMovimiento.escalaPresionChica,
       child: GestureDetector(
-        onTap: _alTocar,
+        onTap: () => unawaited(_alTocar()),
         child: ScaleTransition(
           scale: agotado ? kAlwaysCompleteAnimation : _control.drive(_pulso),
           child: Container(
@@ -944,7 +957,10 @@ class _BotonAgregarState extends State<_BotonAgregar>
                     child: const Icon(LucideIcons.bellRing,
                         color: Colors.white, size: 22),
                   )
-                : AnimatedBuilder(
+                : context.select<CartProvider, bool>(
+                        (c) => c.agregando(widget.producto.id))
+                    ? const Center(child: CargandoAlta())
+                    : AnimatedBuilder(
                     animation: _control,
                     builder: (context, _) {
                       final palomita = _control.isAnimating;

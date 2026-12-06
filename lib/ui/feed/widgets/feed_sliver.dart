@@ -13,6 +13,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/domain/models/publicacion.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/ui/cargando_alta.dart';
 import 'package:pier_reposteria/ui/core/ui/foto_producto.dart';
 import 'package:pier_reposteria/ui/core/ui/pie_de_lista.dart';
 import 'package:pier_reposteria/ui/feed/view_model/feed_view_model.dart';
@@ -462,7 +463,10 @@ class _BotonAgregarState extends State<BotonAgregar> {
         minimumSize: const Size(0, 36),
         padding: EdgeInsets.zero,
       ),
-      child: const Text('Agregar'),
+      // Mientras va el alta, muestra que está cargando (#395).
+      child: _agregando
+          ? const CargandoAlta(tamano: 16)
+          : const Text('Agregar'),
     ),
   );
 }
