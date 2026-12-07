@@ -6,6 +6,7 @@
 // importar mayúsculas ni acentos; lo que no se reconoce lleva el genérico.
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:pier_reposteria/domain/models/consulta_catalogo.dart';
 
 /// El de las categorías que no se reconocen.
 const IconData iconoGenericoDeCategoria = LucideIcons.chefHat;
@@ -15,7 +16,6 @@ const IconData iconoGenericoDeCategoria = LucideIcons.chefHat;
 /// Galletas y panadería, Cafetería y Productos de temporada) y las de
 /// respaldo de la app.
 const List<(String, IconData)> _porPalabra = [
-  ('todos', LucideIcons.layoutGrid),
   ('reposter', LucideIcons.cake),
   ('pastel', LucideIcons.cake),
   ('porcion', LucideIcons.cakeSlice),
@@ -32,8 +32,10 @@ const List<(String, IconData)> _porPalabra = [
 
 /// El ícono de la categoría [nombre]: el de su primera palabra que se
 /// reconozca («Galletas y panadería» lleva el de galletas) o, si ninguna, el
-/// genérico.
+/// genérico. «Todos» es el chip del catálogo que quita el filtro: lleva el
+/// suyo solo cuando es el nombre completo («Todos Santos» no lo es).
 IconData iconoDeCategoria(String nombre) {
+  if (nombre == ConsultaCatalogo.todas) return LucideIcons.layoutGrid;
   for (final palabra in _palabras(nombre)) {
     for (final (inicio, icono) in _porPalabra) {
       if (palabra.startsWith(inicio)) return icono;

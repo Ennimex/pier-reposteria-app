@@ -51,6 +51,18 @@ void main() {
       expect(iconoDeCategoria('Panes'), LucideIcons.croissant);
     });
 
+    test('«Todos» es solo el chip del catálogo, no una palabra del nombre', () {
+      expect(iconoDeCategoria(ProductsViewModel.todas), LucideIcons.layoutGrid);
+      for (final nombre in [
+        'Todos Santos',
+        'Especial de Todos Santos',
+        'Para todos',
+      ]) {
+        expect(iconoDeCategoria(nombre), iconoGenericoDeCategoria,
+            reason: '«$nombre»');
+      }
+    });
+
     test('las que no reconoce llevan el genérico', () {
       for (final nombre in ['Promociones', 'Especiales', 'Otros', '']) {
         expect(iconoDeCategoria(nombre), iconoGenericoDeCategoria,
