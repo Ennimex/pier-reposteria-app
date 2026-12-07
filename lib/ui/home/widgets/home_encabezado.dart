@@ -1,9 +1,9 @@
 // lib/ui/home/widgets/home_encabezado.dart
 //
 // Parte de arriba del inicio: saludo con campana de notificaciones, banner
-// del pedido activo, buscador (lleva al catálogo) y chips de categoría. Bajo
-// el saludo va una frase que cambia según la hora, la fecha y la temporada
-// (lib/config/frases_inicio.dart).
+// del pedido activo, buscador (lleva al catálogo) y la fila de categorías,
+// que se recorre de lado. Bajo el saludo va una frase que cambia según la
+// hora, la fecha y la temporada (lib/config/frases_inicio.dart).
 //
 // Movimiento: el saludo cambia rodando al entrar o salir de la sesión; la
 // campana se mece cuando llegan avisos y su insignia aparece creciendo; el
@@ -565,70 +565,147 @@ class HomeBuscador extends StatelessWidget {
   }
 }
 
-/// Hasta 5 categorías; tocar una abre el catálogo ya filtrado.
+/// Hasta 5 categorías; tocar una abre el catálogo ya filtrado. La fila se
+/// recorre de lado: en un teléfono no caben los nombres que manda el
+/// servidor («Porciones individuales», «Productos de temporada»), menos con
+/// la letra grande.
 class HomeCategorias extends StatelessWidget {
   const HomeCategorias({required this.nombres, super.key});
 
   final List<String> nombres;
 
+  /// Margen a los lados de la fila y espacio entre categorías.
+  static const double _orilla = 16;
+  static const double _separacion = 12;
+
+  /// Lo menos que mide una categoría con la letra al 100 %: lo que pide un
+  /// nombre largo en dos renglones. Crece con la letra.
+  static const double _anchoMinimo = 76;
+
+  /// Ancho de cada una de [cuantas] categorías en una fila de [disponible].
+  /// Si todas caben con [minimo], se reparten el ancho. Si no, caben las que
+  /// alcancen enteras y la siguiente se asoma a la mitad en la orilla, para
+  /// que se note que la fila sigue.
+  static double _anchoDeCategoria({
+    required double disponible,
+    required double minimo,
+    required int cuantas,
+  }) {
+    if (cuantas == 0 || !disponible.isFinite) return minimo;
+    final repartido =
+        (disponible - 2 * _orilla - (cuantas - 1) * _separacion) / cuantas;
+    if (repartido >= minimo) return repartido;
+    for (var enteras = cuantas - 1; enteras >= 1; enteras--) {
+      final ancho =
+          (disponible - _orilla - enteras * _separacion) / (enteras + 0.5);
+      if (ancho >= minimo) return ancho;
+    }
+    return minimo;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final categorias = nombres.take(5).toList();
+    // Cuánto crece la letra de los nombres (10 pt). Con la escala no lineal
+    // de Android 14 la letra chica crece más que la grande: se mide con la
+    // de los nombres.
+    final crece = MediaQuery.textScalerOf(context).scale(10) / 10;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+      padding: const EdgeInsets.only(top: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Categorías',
-              style: TextStyle(
-                  fontFamily: 'Playfair Display',
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary)),
-          const SizedBox(height: 14),
-          // Cuando llegan las del backend reemplazan a las de respaldo con
-          // un fundido, sin que los círculos brinquen a su nuevo lugar.
-          CambioAnimado(
-            duracion: AppMovimiento.media,
-            child: Row(
-              key: ValueKey(nombres.take(5).join('|')),
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: nombres.take(5).map((nombre) {
-                return PresionEscala(
-                  escala: AppMovimiento.escalaPresionChica,
-                  child: GestureDetector(
-                    // Abre el catálogo YA filtrado por la categoría tocada
-                    onTap: () => context
-                        .read<NavigationProvider>()
-                        .goCatalogo(categoria: nombre),
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 56, height: 56,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            boxShadow: [BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.07),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4))],
-                          ),
-                          child: Icon(_iconoDeCategoria(nombre),
-                              color: AppColors.pierVerde, size: 26),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(nombre,
-                            style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary)),
-                      ],
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: _orilla),
+            child: Text('Categorías',
+                style: TextStyle(
+                    fontFamily: 'Playfair Display',
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary)),
           ),
+          const SizedBox(height: 14),
+          LayoutBuilder(builder: (context, limites) {
+            final ancho = _anchoDeCategoria(
+              disponible: limites.maxWidth,
+              minimo: _anchoMinimo * crece,
+              cuantas: categorias.length,
+            );
+            // Cuando llegan las del backend reemplazan a las de respaldo con
+            // un fundido, sin que los círculos brinquen a su nuevo lugar.
+            return CambioAnimado(
+              duracion: AppMovimiento.media,
+              child: SingleChildScrollView(
+                key: ValueKey(categorias.join('|')),
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: _orilla),
+                // Sin recortar la sombra de los círculos por arriba.
+                clipBehavior: Clip.none,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (i, nombre) in categorias.indexed) ...[
+                      if (i > 0) const SizedBox(width: _separacion),
+                      _Categoria(nombre: nombre, ancho: ancho),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }),
         ],
+      ),
+    );
+  }
+}
+
+/// Una categoría de la fila: el círculo con su ícono y el nombre abajo, en
+/// dos renglones si hace falta.
+class _Categoria extends StatelessWidget {
+  const _Categoria({required this.nombre, required this.ancho});
+
+  final String nombre;
+  final double ancho;
+
+  @override
+  Widget build(BuildContext context) {
+    return PresionEscala(
+      escala: AppMovimiento.escalaPresionChica,
+      child: GestureDetector(
+        // Se toca en todo su ancho, no solo en el círculo y las letras.
+        behavior: HitTestBehavior.opaque,
+        // Abre el catálogo YA filtrado por la categoría tocada
+        onTap: () =>
+            context.read<NavigationProvider>().goCatalogo(categoria: nombre),
+        child: SizedBox(
+          width: ancho,
+          child: Column(
+            children: [
+              Container(
+                width: 56, height: 56,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.07),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4))],
+                ),
+                child: Icon(_iconoDeCategoria(nombre),
+                    color: AppColors.pierVerde, size: 26),
+              ),
+              const SizedBox(height: 6),
+              Text(nombre,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textSecondary)),
+            ],
+          ),
+        ),
       ),
     );
   }
