@@ -3,8 +3,10 @@
 // servidor, a 360 dp (los teléfonos más angostos) y a 411 dp (el Samsung de
 // pruebas), con la letra al 100 % y al 200 %: no se desborda, cada nombre se
 // lee completo, la de la orilla se asoma (así se nota que la fila sigue) y,
-// recorriéndola de lado, la última queda entera en la pantalla y abre el
-// catálogo con su categoría. Cada una lleva el ícono de su nombre.
+// arrastrándola con el dedo, la última queda entera en la pantalla y abre el
+// catálogo con su categoría. Cuando llegan las del servidor en lugar de las
+// de respaldo, la fila no cambia de alto y nada brinca. Cada una lleva el
+// ícono de su nombre.
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +15,7 @@ import 'package:pier_reposteria/config/dependencies.dart';
 import 'package:pier_reposteria/ui/core/state/navigation_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_theme.dart';
 import 'package:pier_reposteria/ui/core/ui/icono_categoria.dart';
+import 'package:pier_reposteria/ui/home/view_model/home_view_model.dart';
 import 'package:pier_reposteria/ui/home/widgets/home_encabezado.dart';
 import 'package:provider/provider.dart';
 
@@ -28,6 +31,9 @@ const List<String> _delServidor = [
   'Productos de temporada',
 ];
 
+/// Lo que sigue debajo de la fila en la pantalla.
+const Key _debajo = Key('debajo');
+
 /// La fila que se recorre de lado.
 final Finder _fila = find.descendant(
   of: find.byType(HomeCategorias),
@@ -41,9 +47,12 @@ Finder _categoria(String nombre) => find
     .ancestor(of: find.text(nombre), matching: find.byType(GestureDetector))
     .first;
 
-/// La fila dentro de una lista vertical, como en el Inicio; devuelve la
-/// navegación para ver a dónde lleva tocar una categoría.
-Future<NavigationProvider> _montar(
+/// La fila dentro de una lista vertical, como en el Inicio, con algo debajo.
+/// Devuelve la navegación, para ver a dónde lleva tocar una categoría, y los
+/// nombres: cambiarlos reconstruye la fila en su lugar, como cuando llegan
+/// las del servidor.
+Future<({NavigationProvider navegacion, ValueNotifier<List<String>> nombres})>
+    _montar(
   WidgetTester tester, {
   required double ancho,
   required double escala,
@@ -52,6 +61,8 @@ Future<NavigationProvider> _montar(
   tester.view.physicalSize = Size(ancho, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final lista = ValueNotifier<List<String>>(nombres);
+  addTearDown(lista.dispose);
   late NavigationProvider navegacion;
   await tester.pumpWidget(MultiProvider(
     providers: dependencias(FakeApiClient()),
@@ -65,13 +76,19 @@ Future<NavigationProvider> _montar(
       home: Scaffold(
         body: Builder(builder: (context) {
           navegacion = context.read<NavigationProvider>();
-          return ListView(children: [HomeCategorias(nombres: nombres)]);
+          return ValueListenableBuilder<List<String>>(
+            valueListenable: lista,
+            builder: (context, actuales, _) => ListView(children: [
+              HomeCategorias(nombres: actuales),
+              const SizedBox(key: _debajo, height: 10),
+            ]),
+          );
         }),
       ),
     ),
   ));
   await tester.pumpAndSettle();
-  return navegacion;
+  return (navegacion: navegacion, nombres: lista);
 }
 
 void main() {
@@ -83,12 +100,12 @@ void main() {
           'a ${ancho.round()} dp con la letra al ${(escala * 100).round()} %, '
           'la fila se recorre de lado hasta la última categoría',
           (tester) async {
-        final navegacion =
-            await _montar(tester, ancho: ancho, escala: escala);
+        final montada = await _montar(tester, ancho: ancho, escala: escala);
         expect(tester.takeException(), isNull, reason: 'la fila se desborda');
         expect(_fila, findsOneWidget, reason: 'la fila no se recorre de lado');
 
-        // Cada nombre se lee completo: sin «…» y sin cortarse por abajo.
+        // Cada nombre se lee completo: sin «…» y, si algún día el nombre
+        // tiene un alto fijo, sin cortarse por abajo.
         for (final nombre in _delServidor) {
           final p = tester.renderObject<RenderParagraph>(find.text(nombre));
           expect(p.didExceedMaxLines, isFalse,
@@ -105,10 +122,11 @@ void main() {
         expect(asomadas, hasLength(1),
             reason: 'ninguna categoría se asoma en la orilla');
 
-        // Recorriendo la fila, la última queda entera en la pantalla.
-        final ultima = find.text(_delServidor.last);
-        await tester.scrollUntilVisible(ultima, 100, scrollable: _fila);
+        // Arrastrando la fila con el dedo hasta el final, la última queda
+        // entera en la pantalla.
+        await tester.drag(_fila, const Offset(-2000, 0));
         await tester.pumpAndSettle();
+        final ultima = find.text(_delServidor.last);
         final caja = tester.getRect(_categoria(_delServidor.last));
         expect(caja.left, greaterThanOrEqualTo(0));
         expect(caja.right, lessThanOrEqualTo(ancho),
@@ -117,10 +135,37 @@ void main() {
         // Y al tocarla abre el catálogo con esa categoría.
         await tester.tap(ultima);
         await tester.pumpAndSettle();
-        expect(navegacion.selectedIndex, 1);
-        expect(navegacion.consumirCategoriaPendiente(), _delServidor.last);
+        expect(montada.navegacion.selectedIndex, 1);
+        expect(montada.navegacion.consumirCategoriaPendiente(),
+            _delServidor.last);
       });
     }
+  }
+
+  // Al abrir el Inicio se ven las de respaldo (nombres cortos, de un
+  // renglón) y luego llegan las del servidor (varias en dos renglones).
+  for (final escala in [1.0, 1.3, 2.0]) {
+    testWidgets(
+        'con la letra al ${(escala * 100).round()} %, la fila no cambia de alto '
+        'cuando llegan las del servidor', (tester) async {
+      final montada = await _montar(tester,
+          ancho: 360,
+          escala: escala,
+          nombres: HomeViewModel.categoriasDeRespaldo);
+      final circulo = tester.getRect(_categoria('Pasteles')).top;
+      final debajo = tester.getTopLeft(find.byKey(_debajo)).dy;
+
+      montada.nombres.value = _delServidor;
+      await tester.pump(); // Primer cuadro del fundido: están las dos filas.
+      expect(tester.getRect(_categoria('Pasteles')).top, circulo,
+          reason: 'la fila que sale baja');
+      expect(tester.getTopLeft(find.byKey(_debajo)).dy, debajo,
+          reason: 'lo de abajo brinca');
+
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byKey(_debajo)).dy, debajo,
+          reason: 'lo de abajo quedó en otro lugar');
+    });
   }
 
   testWidgets(

@@ -619,7 +619,9 @@ class HomeCategorias extends StatelessWidget {
               cuantas: categorias.length,
             );
             // Cuando llegan las del backend reemplazan a las de respaldo con
-            // un fundido, sin que los círculos brinquen a su nuevo lugar.
+            // un fundido, sin que los círculos brinquen a su nuevo lugar. Las
+            // dos filas miden lo mismo (cada nombre aparta dos renglones): la
+            // que sale no baja y lo de abajo no se mueve.
             return CambioAnimado(
               duracion: AppMovimiento.media,
               child: SingleChildScrollView(
@@ -647,12 +649,20 @@ class HomeCategorias extends StatelessWidget {
 }
 
 /// Una categoría de la fila: el círculo con su ícono y el nombre abajo, en
-/// dos renglones si hace falta.
+/// dos renglones si hace falta. Mide lo mismo con el nombre en uno o en dos
+/// renglones, para que la fila no cambie de alto al llegar las del servidor.
 class _Categoria extends StatelessWidget {
   const _Categoria({required this.nombre, required this.ancho});
 
   final String nombre;
   final double ancho;
+
+  /// El del nombre y el del renglón vacío que le aparta su lugar: tiene que
+  /// ser el mismo para que midan igual.
+  static const TextStyle _estiloNombre = TextStyle(
+      fontSize: 10,
+      fontWeight: FontWeight.w600,
+      color: AppColors.textSecondary);
 
   @override
   Widget build(BuildContext context) {
@@ -682,14 +692,23 @@ class _Categoria extends StatelessWidget {
                     color: AppColors.pierVerde, size: 26),
               ),
               const SizedBox(height: 6),
-              Text(nombre,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary)),
+              // El nombre aparta siempre dos renglones, aunque quepa en uno:
+              // un salto de línea con su mismo estilo mide eso con cualquier
+              // tamaño de letra. Así la fila mide lo mismo con las de
+              // respaldo (cortas) que con las del servidor. El salto no se
+              // ve y el lector de pantalla no lo lee. Va atado a maxLines: 2.
+              Stack(
+                alignment: AlignmentDirectional.topCenter,
+                children: [
+                  const ExcludeSemantics(
+                      child: Text('\n', style: _estiloNombre)),
+                  Text(nombre,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _estiloNombre),
+                ],
+              ),
             ],
           ),
         ),
