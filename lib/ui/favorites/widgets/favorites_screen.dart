@@ -832,9 +832,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget _filaDeCategorias(List<String> cats, Duration espera) {
     // El ancho sale de la pantalla y no de un LayoutBuilder: el estado vacío
     // mide su alto intrínseco (SliverFillRemaining) y LayoutBuilder no lo
-    // permite. El panel ocupa todo el ancho.
+    // permite. El panel ocupa todo el ancho que deja el SafeArea de la
+    // pantalla; este context está arriba de él, así que aquí se restan sus
+    // márgenes de los lados (acostado, la barra de 3 botones o la cámara).
     final ancho = anchoDeCategoria(
-      disponible: MediaQuery.sizeOf(context).width,
+      disponible: MediaQuery.sizeOf(context).width -
+          MediaQuery.paddingOf(context).horizontal,
       minimo: anchoMinimoDeCategoria(MediaQuery.textScalerOf(context),
           alCien: 84, tamanoNombre: 11),
       cuantas: cats.length,

@@ -53,16 +53,21 @@ Finder _categoria(String nombre) => find
 
 /// Abre Favoritos sin favoritos desde otra pantalla (al tocar una categoría
 /// se cierra) y devuelve la navegación. Las categorías tardan [demora] en
-/// llegar; mientras, se ven las de respaldo.
+/// llegar; mientras, se ven las de respaldo. [margen] es lo que el sistema
+/// ocupa a la derecha (acostado, la barra de 3 botones).
 Future<NavigationProvider> _abrir(
   WidgetTester tester, {
   required double ancho,
   required double escala,
+  double alto = 800,
+  double margen = 0,
   List<String> categorias = _delServidor,
   Duration? demora,
 }) async {
-  tester.view.physicalSize = Size(ancho, 800);
+  tester.view.physicalSize = Size(ancho, alto);
   tester.view.devicePixelRatio = 1;
+  tester.view.padding = FakeViewPadding(right: margen);
+  tester.view.viewPadding = FakeViewPadding(right: margen);
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({});
   final api = FakeApiClient(respuestas: {
@@ -195,12 +200,22 @@ void main() {
     testWidgets(
         'con la letra al ${(escala * 100).round()} %, nada brinca cuando '
         'llegan las categorías del servidor', (tester) async {
+      // «Cafetería» está en las de respaldo y en las del servidor.
+      final fila = find
+          .ancestor(
+            of: find.text('Cafetería'),
+            matching: find.byWidgetPredicate((widget) =>
+                widget is Scrollable &&
+                axisDirectionToAxis(widget.axisDirection) == Axis.horizontal),
+          )
+          .first;
       await _abrir(tester,
           ancho: 360, escala: escala, demora: const Duration(seconds: 2));
       // Todavía las de respaldo.
       expect(find.text('Pasteles'), findsOneWidget);
       final titulo = tester.getTopLeft(find.text('Sin favoritos aún')).dy;
       final panel = tester.getTopLeft(find.text('Explora por categoría')).dy;
+      final alto = tester.getSize(fila).height;
 
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
@@ -209,6 +224,40 @@ void main() {
           reason: 'lo de arriba brinca');
       expect(tester.getTopLeft(find.text('Explora por categoría')).dy, panel,
           reason: 'el panel cambia de alto');
+      // Con la letra grande no cabe todo y lo de arriba no se mueve aunque
+      // la fila crezca: se compara la fila misma.
+      expect(tester.getSize(fila).height, alto,
+          reason: 'la fila cambia de alto');
     });
   }
+
+  // Acostado y en Android 15 o más (de orilla a orilla), la barra de 3
+  // botones deja un margen a un lado y el SafeArea se lo quita al panel.
+  testWidgets(
+      'acostado y con un margen a un lado, la de la orilla se asoma a la '
+      'mitad de la fila', (tester) async {
+    await _abrir(tester, ancho: 740, alto: 360, escala: 2, margen: 48);
+    await tester.ensureVisible(_fila);
+    await tester.pumpAndSettle();
+    final orilla = tester.getRect(_fila).right;
+    expect(orilla, 740 - 48);
+    final asomada = _visibles
+        .map((nombre) => tester.getRect(_categoria(nombre)))
+        .where((caja) => caja.left < orilla && caja.right > orilla);
+    expect(asomada, hasLength(1),
+        reason: 'ninguna categoría se asoma en la orilla');
+    expect(orilla - asomada.single.left,
+        closeTo(asomada.single.width / 2, 0.5),
+        reason: 'la de la orilla no se asoma a la mitad');
+  });
+
+  testWidgets(
+      'acostado y con un margen a un lado, si caben todas la fila no se '
+      'recorre', (tester) async {
+    await _abrir(tester, ancho: 915, alto: 412, escala: 1, margen: 48);
+    await tester.ensureVisible(_fila);
+    await tester.pumpAndSettle();
+    expect(tester.state<ScrollableState>(_fila).position.maxScrollExtent,
+        closeTo(0, 0.01));
+  });
 }
