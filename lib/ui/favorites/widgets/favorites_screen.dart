@@ -23,6 +23,7 @@ import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/cargando_alta.dart';
+import 'package:pier_reposteria/ui/core/ui/fila_de_categorias.dart';
 import 'package:pier_reposteria/ui/core/ui/foco.dart';
 import 'package:pier_reposteria/ui/core/ui/foto_producto.dart';
 import 'package:pier_reposteria/ui/core/ui/hoja_temperatura.dart';
@@ -779,7 +780,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           desplazamiento: const Offset(0, AppMovimiento.distanciaLarga),
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+            // Sin margen a los lados: la fila de categorías llega a las
+            // orillas de la pantalla. Abajo quedan 28 contando el espacio
+            // que la fila deja para la entrada de sus categorías.
+            padding: const EdgeInsets.only(
+                top: 20, bottom: 28 - AppMovimiento.distanciaCorta),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius:
@@ -794,56 +799,95 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Explora por categoría',
-                    style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary)),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    for (final (i, nombre) in cats.indexed)
-                      // Uno tras otro, cuando el panel ya está llegando.
-                      EntradaSuave(
-                        orden: 6,
-                        retraso: espera + AppMovimiento.paso * (i + 1),
-                        escalaInicial: 0.85,
-                        desplazamiento:
-                            const Offset(0, AppMovimiento.distanciaCorta),
-                        child: PresionEscala(
-                          escala: AppMovimiento.escalaPresionChica,
-                          child: GestureDetector(
-                            onTap: _irAlMenu,
-                            child: Column(children: [
-                              Container(
-                                width: 62, height: 62,
-                                decoration: BoxDecoration(
-                                  color: AppColors.pierArena,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                      color: Colors.grey.withValues(alpha: 0.2)),
-                                ),
-                                child: Icon(iconoDeCategoria(nombre),
-                                    color: AppColors.pierVerde, size: 26),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(nombre,
-                                  style: TextStyle(
-                                      fontSize: 11,
-                                      color: Colors.grey[700],
-                                      fontWeight: FontWeight.w500)),
-                            ]),
-                          ),
-                        ),
-                      ),
-                  ],
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: _orillaCategorias),
+                  child: Text('Explora por categoría',
+                      style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary)),
                 ),
+                const SizedBox(height: 16),
+                _filaDeCategorias(cats, espera),
               ],
             ),
           ),
         ),
       ],
+    );
+  }
+
+  /// Margen a los lados de «Explora por categoría» y espacio entre
+  /// categorías.
+  static const double _orillaCategorias = 20;
+  static const double _separacionCategorias = 12;
+
+  static final TextStyle _estiloCategoria = TextStyle(
+      fontSize: 11, color: Colors.grey[700], fontWeight: FontWeight.w500);
+
+  /// Las categorías sugeridas, una tras otra cuando el panel ya está
+  /// llegando. La fila se recorre de lado, como la del Inicio: en un
+  /// teléfono no caben los nombres que manda el servidor, menos con la letra
+  /// grande.
+  Widget _filaDeCategorias(List<String> cats, Duration espera) {
+    // El ancho sale de la pantalla y no de un LayoutBuilder: el estado vacío
+    // mide su alto intrínseco (SliverFillRemaining) y LayoutBuilder no lo
+    // permite. El panel ocupa todo el ancho.
+    final ancho = anchoDeCategoria(
+      disponible: MediaQuery.sizeOf(context).width,
+      minimo: anchoMinimoDeCategoria(MediaQuery.textScalerOf(context),
+          alCien: 84, tamanoNombre: 11),
+      cuantas: cats.length,
+      orilla: _orillaCategorias,
+      separacion: _separacionCategorias,
+    );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      // Abajo, lo que cada categoría sube al entrar: así no se recorta
+      // mientras llega.
+      padding: const EdgeInsets.fromLTRB(_orillaCategorias, 0,
+          _orillaCategorias, AppMovimiento.distanciaCorta),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (i, nombre) in cats.indexed) ...[
+            if (i > 0) const SizedBox(width: _separacionCategorias),
+            EntradaSuave(
+              orden: 6,
+              retraso: espera + AppMovimiento.paso * (i + 1),
+              escalaInicial: 0.85,
+              desplazamiento: const Offset(0, AppMovimiento.distanciaCorta),
+              child: PresionEscala(
+                escala: AppMovimiento.escalaPresionChica,
+                child: GestureDetector(
+                  // Se toca en todo su ancho, no solo en el círculo y las
+                  // letras.
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _irAlMenu,
+                  child: SizedBox(
+                    width: ancho,
+                    child: Column(children: [
+                      Container(
+                        width: 62, height: 62,
+                        decoration: BoxDecoration(
+                          color: AppColors.pierArena,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                              color: Colors.grey.withValues(alpha: 0.2)),
+                        ),
+                        child: Icon(iconoDeCategoria(nombre),
+                            color: AppColors.pierVerde, size: 26),
+                      ),
+                      const SizedBox(height: 6),
+                      NombreDeCategoria(nombre, estilo: _estiloCategoria),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

@@ -8,16 +8,16 @@
 import 'package:flutter/widgets.dart';
 
 /// Ancho de cada una de [cuantas] categorías en una fila de [disponible],
-/// con [orilla] a cada lado y [separacion] entre ellas. Si todas caben con
-/// [minimo], se reparten el ancho. Si no, caben las que alcancen enteras y
-/// la siguiente se asoma a la mitad en la orilla, para que se note que la
-/// fila sigue.
+/// con [orilla] a cada lado y [separacion] entre ellas (las mismas que usa
+/// la fila). Si todas caben con [minimo], se reparten el ancho. Si no, caben
+/// las que alcancen enteras y la siguiente se asoma a la mitad en la orilla,
+/// para que se note que la fila sigue.
 double anchoDeCategoria({
   required double disponible,
   required double minimo,
   required int cuantas,
-  double orilla = 16,
-  double separacion = 12,
+  required double orilla,
+  required double separacion,
 }) {
   if (cuantas == 0 || !disponible.isFinite) return minimo;
   final repartido =

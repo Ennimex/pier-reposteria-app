@@ -15,19 +15,27 @@ double _visible(double disponible, double ancho, int indice,
   return (disponible - inicio).clamp(0, ancho);
 }
 
+/// Con la orilla y la separación de la fila del Inicio (16 y 12).
+double _delInicio(double disponible, double minimo, int cuantas) =>
+    anchoDeCategoria(
+      disponible: disponible,
+      minimo: minimo,
+      cuantas: cuantas,
+      orilla: 16,
+      separacion: 12,
+    );
+
 void main() {
   group('anchoDeCategoria', () {
     test('si caben todas, se reparten el ancho entre las orillas', () {
-      final ancho =
-          anchoDeCategoria(disponible: 411, minimo: 76, cuantas: 2);
+      final ancho = _delInicio(411, 76, 2);
       expect(ancho, 183.5);
       expect(16 + 2 * ancho + 12 + 16, 411);
     });
 
     test('si no caben, la de la orilla se asoma a la mitad', () {
       // 5 categorías a 360 dp: 3 enteras y la cuarta a la mitad.
-      final ancho =
-          anchoDeCategoria(disponible: 360, minimo: 76, cuantas: 5);
+      final ancho = _delInicio(360, 76, 5);
       expect(ancho, closeTo(88, 1e-9));
       expect(_visible(360, ancho, 2), ancho);
       expect(_visible(360, ancho, 3), closeTo(ancho / 2, 1e-9));
@@ -37,9 +45,7 @@ void main() {
     test('nunca mide menos que el mínimo', () {
       for (final disponible in [320.0, 360.0, 411.0, 600.0]) {
         for (final minimo in [76.0, 98.8, 152.0]) {
-          expect(
-              anchoDeCategoria(
-                  disponible: disponible, minimo: minimo, cuantas: 5),
+          expect(_delInicio(disponible, minimo, 5),
               greaterThanOrEqualTo(minimo),
               reason: '$disponible dp, mínimo $minimo');
         }
@@ -47,18 +53,19 @@ void main() {
     });
 
     test('respeta la orilla y la separación que se le pasan', () {
+      // La de Favoritos: 4 categorías con 20 a cada lado.
       final ancho = anchoDeCategoria(
-          disponible: 360, minimo: 84, cuantas: 4, orilla: 20);
+          disponible: 360, minimo: 84, cuantas: 4, orilla: 20, separacion: 12);
       expect(_visible(360, ancho, 3, orilla: 20), closeTo(ancho / 2, 1e-9));
+      final juntas = anchoDeCategoria(
+          disponible: 360, minimo: 60, cuantas: 4, orilla: 20, separacion: 4);
+      expect(20 + 4 * juntas + 3 * 4 + 20, closeTo(360, 1e-9));
     });
 
     test('sin categorías, sin ancho o sin espacio ni para una, el mínimo', () {
-      expect(anchoDeCategoria(disponible: 360, minimo: 76, cuantas: 0), 76);
-      expect(
-          anchoDeCategoria(
-              disponible: double.infinity, minimo: 76, cuantas: 5),
-          76);
-      expect(anchoDeCategoria(disponible: 100, minimo: 152, cuantas: 5), 152);
+      expect(_delInicio(360, 76, 0), 76);
+      expect(_delInicio(double.infinity, 76, 5), 76);
+      expect(_delInicio(100, 152, 5), 152);
     });
   });
 
