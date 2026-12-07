@@ -60,6 +60,11 @@ void main() {
       final juntas = anchoDeCategoria(
           disponible: 360, minimo: 60, cuantas: 4, orilla: 20, separacion: 4);
       expect(20 + 4 * juntas + 3 * 4 + 20, closeTo(360, 1e-9));
+      // Con otra separación, la de la orilla también se asoma a la mitad.
+      final otra = anchoDeCategoria(
+          disponible: 360, minimo: 84, cuantas: 4, orilla: 20, separacion: 8);
+      expect(_visible(360, otra, 3, orilla: 20, separacion: 8),
+          closeTo(otra / 2, 1e-9));
     });
 
     test('sin categorías, sin ancho o sin espacio ni para una, el mínimo', () {
@@ -82,20 +87,26 @@ void main() {
     });
 
     test('con la escala no lineal se mide con el tamaño de los nombres', () {
-      // Letra chica ×2 y letra grande ×1.5, como Android 14.
+      // Cada tamaño crece distinto y ninguno como el factor nominal: solo da
+      // estos valores si mide con el tamaño que se le pasa.
       const letra = _NoLineal();
       expect(
           anchoMinimoDeCategoria(letra, alCien: 84, tamanoNombre: 11), 168);
+      expect(anchoMinimoDeCategoria(letra, alCien: 76, tamanoNombre: 10),
+          closeTo(159.6, 1e-9));
     });
   });
 }
 
+/// Escala no lineal de prueba: 10 pt crece ×2.1, 11 pt ×2 y 14 pt ×1.79, y
+/// el factor nominal es 1.5. La de Android 14 no sirve aquí: hasta 12 pt
+/// crece igual que el factor nominal.
 class _NoLineal extends TextScaler {
   const _NoLineal();
 
   @override
-  double scale(double fontSize) => fontSize * (fontSize <= 14 ? 2 : 1.5);
+  double scale(double fontSize) => fontSize + 11;
 
   @override
-  double get textScaleFactor => 2;
+  double get textScaleFactor => 1.5;
 }
