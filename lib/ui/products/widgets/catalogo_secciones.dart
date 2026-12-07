@@ -8,26 +8,12 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/ui/core/state/navigation_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/ui/icono_categoria.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/products/view_model/products_view_model.dart';
 import 'package:pier_reposteria/ui/products/widgets/catalogo_sheets.dart';
 import 'package:pier_reposteria/ui/products/widgets/movimiento_catalogo.dart';
 import 'package:provider/provider.dart';
-
-IconData _iconoDeCategoria(String nombre) {
-  switch (nombre.toLowerCase()) {
-    case 'todos': return LucideIcons.layoutGrid;
-    case 'pasteles': return LucideIcons.cake;
-    case 'roscas': return LucideIcons.donut;
-    case 'pays': return LucideIcons.chartPie;
-    case 'postres': return LucideIcons.cookie;
-    case 'cafetería':
-    case 'cafeteria': return LucideIcons.coffee;
-    case 'bebidas': return LucideIcons.cupSoda;
-    case 'panes': return LucideIcons.croissant;
-    default: return LucideIcons.sandwich;
-  }
-}
 
 /// Encabezado verde: nombre de la tienda, carrito con contador y buscador
 /// (con ordenar y filtrar mientras no haya texto).
@@ -277,7 +263,7 @@ class _CatalogoCategoriasState extends State<CatalogoCategorias> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconoColorAnimado(_iconoDeCategoria(nombre), tamano: 13,
+                        IconoColorAnimado(iconoDeCategoria(nombre), tamano: 13,
                             color: sel ? Colors.white : AppColors.textSecondary),
                         const SizedBox(width: 6),
                         TextoEstiloAnimado(nombre,

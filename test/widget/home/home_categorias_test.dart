@@ -4,13 +4,15 @@
 // pruebas), con la letra al 100 % y al 200 %: no se desborda, cada nombre se
 // lee completo, la de la orilla se asoma (así se nota que la fila sigue) y,
 // recorriéndola de lado, la última queda entera en la pantalla y abre el
-// catálogo con su categoría.
+// catálogo con su categoría. Cada una lleva el ícono de su nombre.
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/config/dependencies.dart';
 import 'package:pier_reposteria/ui/core/state/navigation_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_theme.dart';
+import 'package:pier_reposteria/ui/core/ui/icono_categoria.dart';
 import 'package:pier_reposteria/ui/home/widgets/home_encabezado.dart';
 import 'package:provider/provider.dart';
 
@@ -120,6 +122,22 @@ void main() {
       });
     }
   }
+
+  testWidgets(
+      'cada categoría lleva el ícono de su nombre y la que no se reconoce, '
+      'el genérico', (tester) async {
+    await _montar(tester, ancho: 411, escala: 1, nombres: const [
+      'Repostería',
+      'Productos de temporada',
+      'Promociones',
+    ]);
+    Finder icono(String nombre, IconData icono) => find.descendant(
+        of: _categoria(nombre), matching: find.byIcon(icono));
+    expect(icono('Repostería', LucideIcons.cake), findsOneWidget);
+    expect(icono('Productos de temporada', LucideIcons.calendarHeart),
+        findsOneWidget);
+    expect(icono('Promociones', iconoGenericoDeCategoria), findsOneWidget);
+  });
 
   testWidgets('si caben todas, se reparten el ancho y la fila no se mueve',
       (tester) async {

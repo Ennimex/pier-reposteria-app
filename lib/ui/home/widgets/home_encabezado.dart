@@ -20,25 +20,12 @@ import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/navigation_provider.dart';
 import 'package:pier_reposteria/ui/core/state/notification_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/ui/icono_categoria.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/notifications/widgets/notifications_screen.dart';
 import 'package:pier_reposteria/ui/orders/widgets/order_detail_screen.dart';
 import 'package:pier_reposteria/utils/logger.dart';
 import 'package:provider/provider.dart';
-
-IconData _iconoDeCategoria(String nombre) {
-  switch (nombre.toLowerCase()) {
-    case 'pasteles':  return LucideIcons.cake;
-    case 'roscas':    return LucideIcons.donut;
-    case 'pays':      return LucideIcons.chartPie;
-    case 'postres':   return LucideIcons.cookie;
-    case 'cafetería':
-    case 'cafeteria': return LucideIcons.coffee;
-    case 'bebidas':   return LucideIcons.cupSoda;
-    case 'panes':     return LucideIcons.croissant;
-    default:          return LucideIcons.sandwich;
-  }
-}
 
 /// "Hola, Ana" (o "Bienvenido") con su frase debajo y, con sesión, la
 /// campana con no leídas.
@@ -691,7 +678,7 @@ class _Categoria extends StatelessWidget {
                       blurRadius: 10,
                       offset: const Offset(0, 4))],
                 ),
-                child: Icon(_iconoDeCategoria(nombre),
+                child: Icon(iconoDeCategoria(nombre),
                     color: AppColors.pierVerde, size: 26),
               ),
               const SizedBox(height: 6),

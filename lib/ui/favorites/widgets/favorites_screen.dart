@@ -26,35 +26,13 @@ import 'package:pier_reposteria/ui/core/ui/cargando_alta.dart';
 import 'package:pier_reposteria/ui/core/ui/foco.dart';
 import 'package:pier_reposteria/ui/core/ui/foto_producto.dart';
 import 'package:pier_reposteria/ui/core/ui/hoja_temperatura.dart';
+import 'package:pier_reposteria/ui/core/ui/icono_categoria.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/core/ui/skeletons.dart';
 import 'package:pier_reposteria/ui/favorites/view_model/favorites_view_model.dart';
 import 'package:pier_reposteria/ui/orders/widgets/movimiento_pedidos.dart';
 import 'package:pier_reposteria/ui/products/widgets/product_detail_screen.dart';
 import 'package:provider/provider.dart';
-
-// Icono de fallback según nombre de categoría
-IconData _iconForCategoria(String nombre) {
-  switch (nombre.toLowerCase()) {
-    case 'pasteles':
-      return LucideIcons.cake;
-    case 'roscas':
-      return LucideIcons.donut;
-    case 'pays':
-      return LucideIcons.chartPie;
-    case 'postres':
-      return LucideIcons.cookie;
-    case 'cafetería':
-    case 'cafeteria':
-      return LucideIcons.coffee;
-    case 'bebidas':
-      return LucideIcons.cupSoda;
-    case 'panes':
-      return LucideIcons.croissant;
-    default:
-      return LucideIcons.sandwich;
-  }
-}
 
 class FavoritesScreen extends StatefulWidget {
   /// [viewModel] solo se pasa en pruebas; en la app la pantalla crea el suyo.
@@ -846,7 +824,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                                   border: Border.all(
                                       color: Colors.grey.withValues(alpha: 0.2)),
                                 ),
-                                child: Icon(_iconForCategoria(nombre),
+                                child: Icon(iconoDeCategoria(nombre),
                                     color: AppColors.pierVerde, size: 26),
                               ),
                               const SizedBox(height: 6),
