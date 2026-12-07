@@ -20,6 +20,7 @@ import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/navigation_provider.dart';
 import 'package:pier_reposteria/ui/core/state/notification_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/ui/fila_de_categorias.dart';
 import 'package:pier_reposteria/ui/core/ui/icono_categoria.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/notifications/widgets/notifications_screen.dart';
@@ -565,38 +566,13 @@ class HomeCategorias extends StatelessWidget {
   static const double _orilla = 16;
   static const double _separacion = 12;
 
-  /// Lo menos que mide una categoría con la letra al 100 %: lo que pide un
-  /// nombre largo en dos renglones. Crece con la letra.
-  static const double _anchoMinimo = 76;
-
-  /// Ancho de cada una de [cuantas] categorías en una fila de [disponible].
-  /// Si todas caben con [minimo], se reparten el ancho. Si no, caben las que
-  /// alcancen enteras y la siguiente se asoma a la mitad en la orilla, para
-  /// que se note que la fila sigue.
-  static double _anchoDeCategoria({
-    required double disponible,
-    required double minimo,
-    required int cuantas,
-  }) {
-    if (cuantas == 0 || !disponible.isFinite) return minimo;
-    final repartido =
-        (disponible - 2 * _orilla - (cuantas - 1) * _separacion) / cuantas;
-    if (repartido >= minimo) return repartido;
-    for (var enteras = cuantas - 1; enteras >= 1; enteras--) {
-      final ancho =
-          (disponible - _orilla - enteras * _separacion) / (enteras + 0.5);
-      if (ancho >= minimo) return ancho;
-    }
-    return minimo;
-  }
-
   @override
   Widget build(BuildContext context) {
     final categorias = nombres.take(5).toList();
-    // Cuánto crece la letra de los nombres (10 pt). Con la escala no lineal
-    // de Android 14 la letra chica crece más que la grande: se mide con la
-    // de los nombres.
-    final crece = MediaQuery.textScalerOf(context).scale(10) / 10;
+    // Lo que pide un nombre largo en dos renglones con la letra de los
+    // nombres (10 pt); crece con ella.
+    final minimo = anchoMinimoDeCategoria(MediaQuery.textScalerOf(context),
+        alCien: 76, tamanoNombre: 10);
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: Column(
@@ -613,10 +589,12 @@ class HomeCategorias extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           LayoutBuilder(builder: (context, limites) {
-            final ancho = _anchoDeCategoria(
+            final ancho = anchoDeCategoria(
               disponible: limites.maxWidth,
-              minimo: _anchoMinimo * crece,
+              minimo: minimo,
               cuantas: categorias.length,
+              orilla: _orilla,
+              separacion: _separacion,
             );
             // Cuando llegan las del backend reemplazan a las de respaldo con
             // un fundido, sin que los círculos brinquen a su nuevo lugar. Las
@@ -657,8 +635,6 @@ class _Categoria extends StatelessWidget {
   final String nombre;
   final double ancho;
 
-  /// El del nombre y el del renglón vacío que le aparta su lugar: tiene que
-  /// ser el mismo para que midan igual.
   static const TextStyle _estiloNombre = TextStyle(
       fontSize: 10,
       fontWeight: FontWeight.w600,
@@ -692,23 +668,7 @@ class _Categoria extends StatelessWidget {
                     color: AppColors.pierVerde, size: 26),
               ),
               const SizedBox(height: 6),
-              // El nombre aparta siempre dos renglones, aunque quepa en uno:
-              // un salto de línea con su mismo estilo mide eso con cualquier
-              // tamaño de letra. Así la fila mide lo mismo con las de
-              // respaldo (cortas) que con las del servidor. El salto no se
-              // ve y el lector de pantalla no lo lee. Va atado a maxLines: 2.
-              Stack(
-                alignment: AlignmentDirectional.topCenter,
-                children: [
-                  const ExcludeSemantics(
-                      child: Text('\n', style: _estiloNombre)),
-                  Text(nombre,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: _estiloNombre),
-                ],
-              ),
+              NombreDeCategoria(nombre, estilo: _estiloNombre),
             ],
           ),
         ),
