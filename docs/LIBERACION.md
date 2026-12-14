@@ -66,6 +66,18 @@ los símbolos del candidato, para comprobar el token y la subida, y deja el APK
 ofuscado 7 días en Artifacts (`candidato-ofuscado`). Desde la terminal:
 `gh workflow run release.yml --ref main -f ensayo=true`.
 
+## Compras bloqueadas en producción (desde la 2.6.2)
+
+Mientras el backend siga con las llaves de prueba de Stripe, la app
+publicada bloquea todo lo que agrega al carrito o paga (`ComprasProvider`,
+ver [NOTAS_VERSION.md](NOTAS_VERSION.md), 2.6.2). La decisión la toma la
+app en cada arranque y al volver a primer plano con `GET /pagos/config`:
+`pk_live_` abre, cualquier otra cosa bloquea. No hace falta publicar otra
+versión para abrir las compras: basta con que Pedro ponga la llave real.
+El candidato de liberación y Pier DEV/STAGING no se bloquean (no son el
+sabor `prod` o apuntan al entorno aislado con su propia llave de prueba:
+el smoke no compra).
+
 ## Versiones que no pasaron por el flujo
 
 - **2.6.0 (11), 6 de diciembre de 2026.** Se compiló en la laptop desde

@@ -7,9 +7,9 @@
 class AppVersion {
   AppVersion._();
 
-  static const String name = '2.6.1';
-  static const int build = 12;
+  static const String name = '2.6.2';
+  static const int build = 13;
 
-  /// `2.6.1+12`, igual que en pubspec.yaml.
+  /// `2.6.2+13`, igual que en pubspec.yaml.
   static const String full = '$name+$build';
 }

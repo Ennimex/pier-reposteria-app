@@ -6,6 +6,48 @@ caracteres). Las notas de la Release de GitHub salen aparte, de los commits
 desde el tag anterior (`tool/resumen/release.dart`; ver
 [LIBERACION.md](LIBERACION.md)).
 
+## 2.6.2 (13)
+
+La primera versión para **producción** en Google Play (acceso otorgado el 14
+de diciembre de 2026). Sale con las **compras bloqueadas**: el backend sigue
+con las llaves de prueba de Stripe y la app publicada no debe cobrar. Trae
+todo lo de la 2.6.1 y, además:
+
+- **Bloqueo de compras en producción** (`ComprasProvider`,
+  `lib/ui/core/state/compras_provider.dart`): solo en el sabor `prod`, al
+  abrir la app y cada vez que regresa a primer plano, pide `GET /pagos/config`
+  (público). Si la llave pública empieza con `pk_live_`, las compras se
+  abren; si empieza con `pk_test_`, viene vacía o el servidor no responde,
+  quedan bloqueadas. En dev y staging no se bloquea nada y las pruebas con la
+  tarjeta 4242 siguen igual. Cuando Pedro ponga las llaves reales, las compras
+  se abren solas, sin publicar otra versión.
+- **Qué queda bloqueado** (visible, deshabilitado y con «Próximamente», que
+  TalkBack lee así): el «+» del catálogo (cuadrícula y lista), «Añadir» del
+  detalle y el «+» de sus recomendados, el «+» de Favoritos, «Agregar» de
+  Novedades, «Reordenar» del perfil, «Proceder al Pago», el checkout y su
+  ruta, y la hoja «¿Caliente o fría?» (que ya no se abre). «Avísame» de los
+  productos agotados sigue funcionando.
+- **Nota con WhatsApp** en el detalle de producto, en el carrito y en el
+  checkout: «Pronto podrás pedir y pagar desde la app. Mientras tanto, haz tu
+  pedido en sucursal o escríbenos por WhatsApp», con el botón que abre
+  WhatsApp (el mismo enlace que usa Contacto). Lo que ya está en el carrito se
+  conserva; solo no se puede pagar.
+- La ficha de Play Store para esta etapa (sin pedidos ni pagos) está en
+  [PLAY_STORE.md](PLAY_STORE.md).
+
+### Play Console, «Novedades de esta versión» (es-419, 422 caracteres)
+
+```
+<es-419>
+Pier Repostería llega a Google Play.
+• Explora el menú: pasteles, postres y bebidas de cafetería con sus precios, tamaños y promociones.
+• Guarda tus favoritos y compártelos con su enlace.
+• Entérate de las novedades de Pier: fotos, videos y promociones.
+• Consulta sucursales, horarios y contacto.
+Pronto podrás pedir y pagar desde la app. Mientras tanto, haz tu pedido en sucursal o escríbenos por WhatsApp desde la app.
+</es-419>
+```
+
 ## 2.6.1 (12)
 
 Primera versión que pasa por «Publicar versión» desde la v2.5.0. La 2.6.0 (11)
