@@ -423,7 +423,9 @@ Flujo de liberación:
    emulador) y, si pasa y se aprueba en el Environment `produccion`, publica el
    APK firmado en GitHub Releases y revisa que producción responda. Los
    secretos que necesita, el Environment y la estrategia canary están en
-   [docs/LIBERACION.md](docs/LIBERACION.md) (#22, #203). El mismo tag dispara
+   [docs/LIBERACION.md](docs/LIBERACION.md) (#22, #203); las notas escritas a
+   mano de cada versión, con el texto de «Novedades» para Play Console, en
+   [docs/NOTAS_VERSION.md](docs/NOTAS_VERSION.md). El mismo tag dispara
    **iOS y TestFlight** (`ios.yml`): compila la app para iPhone en una Mac de
    GitHub y, con la misma aprobación, la sube a TestFlight
    ([docs/APP_STORE.md](docs/APP_STORE.md)).

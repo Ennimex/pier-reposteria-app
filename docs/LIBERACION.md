@@ -8,7 +8,9 @@ clientes (#22). Las métricas que deciden cada paso están en #24.
 1. Pull Request `build: subir versión a X.Y.Z+N` hacia `develop` y después
    `develop` → `main` (estrategia de ramas del README), con la versión
    nueva en `pubspec.yaml` y en `lib/config/app_version.dart` (ver
-   [Versionado](../README.md#versionado-semver)).
+   [Versionado](../README.md#versionado-semver)). Las notas escritas a
+   mano de cada versión, con el texto de «Novedades» para Play Console,
+   van en [NOTAS_VERSION.md](NOTAS_VERSION.md).
 2. Con el PR mezclado, crear el tag sobre `main`:
 
    ```bash
@@ -63,6 +65,16 @@ liberación completas y no publica nada, sin crear tags. Además sube a Sentry
 los símbolos del candidato, para comprobar el token y la subida, y deja el APK
 ofuscado 7 días en Artifacts (`candidato-ofuscado`). Desde la terminal:
 `gh workflow run release.yml --ref main -f ensayo=true`.
+
+## Versiones que no pasaron por el flujo
+
+- **2.6.0 (11), 6 de diciembre de 2026.** Se compiló en la laptop desde
+  `91f6d7f` (`build: subir versión a 2.6.0+11`) con la llave del equipo, sin
+  Sentry, y se subió a mano a la prueba cerrada (Alpha) de Play Console, sin
+  pasar por «Publicar versión»: no tiene tag ni Release en GitHub, y sus
+  fallos no llegan a Sentry. El AAB y los símbolos quedaron fuera del
+  repositorio. La siguiente versión por el flujo es la 2.6.1 (12); sus notas
+  incluyen lo de la 2.6.0 ([NOTAS_VERSION.md](NOTAS_VERSION.md)).
 
 ## Environment `produccion`
 

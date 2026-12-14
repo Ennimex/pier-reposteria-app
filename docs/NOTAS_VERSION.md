@@ -1,0 +1,68 @@
+# Notas de versión
+
+Lo que cambia para la gente en cada versión, escrito a mano, y el texto que se
+pega en «Novedades de esta versión» de Play Console (es-419, máximo 500
+caracteres). Las notas de la Release de GitHub salen aparte, de los commits
+desde el tag anterior (`tool/resumen/release.dart`; ver
+[LIBERACION.md](LIBERACION.md)).
+
+## 2.6.1 (12)
+
+Primera versión que pasa por «Publicar versión» desde la v2.5.0. La 2.6.0 (11)
+no tuvo tag ni Release: se compiló en la laptop el 6 de diciembre de 2026 desde
+`91f6d7f` con la llave del equipo, sin Sentry, y se subió a mano a la prueba
+cerrada (Alpha) de Play Console, sin pasar por «Publicar versión». Por eso la
+2.6.1 trae todo lo de la 2.6.0 y, además, lo de diciembre.
+
+### Lo que traía la 2.6.0 (desde la v2.5.0)
+
+- Bebidas calientes o frías: el detalle, el catálogo, los favoritos y las
+  novedades preguntan la temperatura; va en el carrito, el resumen y el pedido,
+  y «volver a pedir» la repite (#395).
+- Cambiar la foto de perfil desde «Editar perfil» (#393); las fotos funcionan
+  en Android 16 (#390).
+- Al recoger en sucursal, elegir la sucursal y una hora dentro de su horario
+  (#320).
+- Letra Poppins como la web y «Licencias de software» en «Acerca de Pier»
+  (#398).
+- El personal y el repartidor con el color fijo de su rol, las urgencias de las
+  comandas con los colores de la web y todo el texto con contraste de 4.5:1
+  (#397, #400).
+- Inicio: la frase bajo el saludo cambia con la hora, la fecha y la temporada;
+  la fila de categorías lleva íconos y se recorre hasta la última.
+- Inicio más rápido: el arranque espera 1 s en vez de 1.8 s, las secciones de
+  abajo se arman cuando el scroll las acerca y el carrusel no corre en segundo
+  plano (#341, #352, #353).
+- Repartidor: si no pudo avisar la llegada ofrece reintentar y el panel vuelve
+  a traer los datos al regresar a la app.
+- Letra grande: las tarjetas del catálogo, el botón de compra y «Ver más» caben
+  en pantallas angostas (#362, #364, #369); «Ver mi reseña» se anuncia como
+  botón en los lectores de pantalla (#351).
+
+### Nuevo en la 2.6.1
+
+- Ubicación aproximada: si el teléfono comparte solo la ubicación aproximada
+  (Android 12 o más), «Usar mi ubicación» avisa, no guarda el punto y ofrece
+  abrir Ajustes; la dirección se puede escribir a mano (#227 y la política de
+  ubicación precisa de Play del 27 de enero de 2027, ver
+  [PERMISOS.md](PERMISOS.md)).
+- Preparación para iPhone: íconos, pantalla de inicio, permisos en español,
+  solo iPhone con iOS 13 o más, flujo «iOS y TestFlight» en GitHub con capturas
+  del simulador y `.ipa` sin firmar ([APP_STORE.md](APP_STORE.md)). En Android
+  no cambia nada. «Continuar con Google» en iPhone avisa mientras no exista el
+  cliente de Google de iOS.
+
+### Play Console, «Novedades de esta versión» (es-419, 466 caracteres)
+
+```
+<es-419>
+Novedades:
+• Bebidas calientes o frías: elige la temperatura al pedir.
+• Cambia tu foto desde Editar perfil.
+• Al recoger, elige la sucursal y una hora de su horario.
+• Letra nueva, colores más legibles y mejor con letra grande.
+• El Inicio abre más rápido.
+• Si tu teléfono comparte solo la ubicación aproximada, la app te avisa para que escribas la dirección.
+Los pagos siguen en modo de prueba: tarjeta 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC.
+</es-419>
+```
