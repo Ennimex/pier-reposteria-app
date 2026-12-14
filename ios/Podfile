@@ -1,0 +1,60 @@
+# Podfile de la app para iOS: el estándar de Flutter (flutter_tools/templates/
+# cocoapods/Podfile-ios) con dos cambios:
+#   · platform :ios, '13.0': lo que piden los plugins (image_picker_ios,
+#     stripe_ios, url_launcher_ios, video_player_avfoundation,
+#     shared_preferences_foundation y flutter_secure_storage_darwin exigen
+#     13.0); Runner.xcodeproj lleva el mismo IPHONEOS_DEPLOYMENT_TARGET.
+#   · geolocator_apple con BYPASS_PERMISSION_LOCATION_ALWAYS=1: la app pide la
+#     ubicación solo mientras se usa (docs/PERMISOS.md); sin esta macro el
+#     plugin exigiría también el texto de «siempre» en Info.plist y Apple lo
+#     preguntaría en la revisión.
+# Se instala solo en la computadora de GitHub (.github/workflows/ios.yml): no
+# hay Mac en el equipo, así que no se guarda Podfile.lock.
+platform :ios, '13.0'
+
+# CocoaPods analytics sends network stats synchronously affecting flutter build latency.
+ENV['COCOAPODS_DISABLE_STATS'] = 'true'
+
+project 'Runner', {
+  'Debug' => :debug,
+  'Profile' => :release,
+  'Release' => :release,
+}
+
+def flutter_root
+  generated_xcode_build_settings_path = File.expand_path(File.join('..', 'Flutter', 'Generated.xcconfig'), __FILE__)
+  unless File.exist?(generated_xcode_build_settings_path)
+    raise "#{generated_xcode_build_settings_path} must exist. If you're running pod install manually, make sure flutter pub get is executed first"
+  end
+
+  File.foreach(generated_xcode_build_settings_path) do |line|
+    matches = line.match(/FLUTTER_ROOT\=(.*)/)
+    return matches[1].strip if matches
+  end
+  raise "FLUTTER_ROOT not found in #{generated_xcode_build_settings_path}. Try deleting Generated.xcconfig, then run flutter pub get"
+end
+
+require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
+
+flutter_ios_podfile_setup
+
+target 'Runner' do
+  use_frameworks!
+
+  flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+  target 'RunnerTests' do
+    inherit! :search_paths
+  end
+end
+
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    flutter_additional_ios_build_settings(target)
+    if target.name == 'geolocator_apple'
+      target.build_configurations.each do |config|
+        config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['$(inherited)']
+        config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] << 'BYPASS_PERMISSION_LOCATION_ALWAYS=1'
+      end
+    end
+  end
+end

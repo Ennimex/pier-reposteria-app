@@ -1,5 +1,7 @@
-# Launch Screen Assets
+# Imagen de la pantalla de inicio
 
-You can customize the launch screen with your own desired assets by replacing the image files in this directory.
-
-You can also do it by opening your Flutter project's Xcode project with `open ios/Runner.xcworkspace`, selecting `Runner/Assets.xcassets` in the Project Navigator and dropping in the desired images.
+El pastel con «PIER» en dorado, recortado del ícono de la app (el mismo
+diseño de la ficha de Play) sobre el verde olivo de la marca, a 150 pt de
+ancho (1x, 2x y 3x). El fondo del storyboard (`Base.lproj/LaunchScreen.storyboard`)
+es ese mismo verde, así que el recorte no se nota. Se regeneran junto con
+los íconos de `AppIcon.appiconset` a partir del ícono de 512 px.

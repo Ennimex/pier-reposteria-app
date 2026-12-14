@@ -28,16 +28,11 @@
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
+	<!-- Solo iPhone (TARGETED_DEVICE_FAMILY = 1 en Runner.xcodeproj): no hay
+	     orientaciones de iPad. -->
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
-	</array>
-	<key>UISupportedInterfaceOrientations~ipad</key>
-	<array>
-		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
@@ -45,5 +40,72 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+
+	<!-- Permisos (docs/PERMISOS.md, sección iOS). iOS muestra estos textos en
+	     su diálogo, que aparece solo cuando la app usa cada cosa; sin el
+	     texto, App Store Connect rechaza la subida. -->
+	<key>NSCameraUsageDescription</key>
+	<string>Pier Repostería usa la cámara para tomar la foto de tu perfil, la de una comanda o la evidencia de un reembolso o de una entrega. Solo mientras usas la app.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Pier Repostería abre tu galería para elegir la foto de tu perfil, la de una comanda o la evidencia de un reembolso o de una entrega. No cambia ni borra tus fotos.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Pier Repostería no graba audio. El selector de fotos del sistema pide este texto por si se grabara un video; la app no lo hace.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Pier Repostería usa tu ubicación solo cuando tocas «Usar mi ubicación» al guardar una dirección de entrega, para que el repartidor llegue sin perderse. Nunca en segundo plano.</string>
+
+	<!-- La app solo usa HTTPS, que Apple exime de la declaración de cifrado
+	     de exportación: con false, App Store Connect no lo pregunta en cada
+	     subida. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+
+	<!-- ══════════════ Inicio con Google en iPhone (docs/APP_STORE.md) ══════
+	     Este bloque es el ÚNICO lugar donde va el cliente OAuth de iOS de
+	     Google Cloud cuando exista: su ID en GIDClientID y su esquema
+	     invertido en CFBundleURLSchemes (los dos marcados PEGAR); al pegarlos
+	     se quitan las marcas de comentario que los envuelven.
+	     · GIDServerClientID es el cliente web, el mismo de Android
+	       (default_web_client_id): el backend verifica el idToken contra él.
+	     · Mientras GIDClientID no esté, «Continuar con Google» avisa en vez de
+	       abrir Google (lib/data/services/configuracion_ios.dart): el SDK de
+	       Google cierra la app si falta. -->
+	<key>GIDServerClientID</key>
+	<string>672239033567-rhc49j6uusgdqt7o962kikn17ona3aig.apps.googleusercontent.com</string>
+	<!-- PEGAR 1 de 2: el ID del cliente de iOS.
+	<key>GIDClientID</key>
+	<string>000000000000-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com</string>
+	-->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<!-- PEGAR 2 de 2: el esquema invertido del cliente de iOS, que Google
+		     Cloud muestra como «esquema de URL de iOS»: com.googleusercontent.apps.
+		     seguido de la parte del ID anterior a .apps.googleusercontent.com.
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>mx.com.pierreposteria.google</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.000000000000-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</string>
+			</array>
+		</dict>
+		-->
+		<!-- Stripe: si el banco autentica un pago fuera de la app (3D Secure
+		     en Safari o en la app del banco), iOS regresa a Pier por
+		     pierreposteria://safepay. El esquema lo fija
+		     lib/data/services/pasarela_stripe.dart (Stripe.urlScheme) y el
+		     plugin stripe_ios recibe la URL. -->
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>mx.com.pierreposteria.stripe</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>pierreposteria</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>
