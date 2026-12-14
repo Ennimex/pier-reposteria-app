@@ -19,6 +19,7 @@ import 'package:pier_reposteria/ui/checkout/widgets/order_success_screen.dart';
 // Personal y producción: comandas
 import 'package:pier_reposteria/ui/comandas/widgets/agenda_comandas_screen.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
+import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/rutas.dart';
 import 'package:pier_reposteria/ui/favorites/widgets/favorites_screen.dart';
 // Shell cliente (BottomNavBar)
@@ -102,10 +103,14 @@ class AppRoutes {
     String initialLocation = splash,
   }) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    // Compras bloqueadas (2.6.2): el checkout tampoco se abre por ruta.
+    final compras = context.read<ComprasProvider?>();
 
     return GoRouter(
       initialLocation: initialLocation,
-      refreshListenable: authProvider,
+      refreshListenable: compras == null
+          ? authProvider
+          : Listenable.merge([authProvider, compras]),
       observers: [Monitoreo.observadorDeNavegacion()],
       redirect: (context, state) {
         final isAuth = authProvider.isAuthenticated;
@@ -127,6 +132,9 @@ class AppRoutes {
             loc == comandas;
 
         if (isProtected && !isAuth) return login;
+        // Compras bloqueadas (2.6.2): con sesión, el checkout tampoco se
+        // abre por ruta.
+        if (loc == checkout && (compras?.bloqueadas ?? false)) return main;
 
         // El repartidor tiene su propio shell: si cae en el shell de cliente
         // (p. ej. desde el splash), lo mandamos a su panel de entregas.

@@ -18,9 +18,11 @@ import 'package:pier_reposteria/domain/models/temperatura.dart';
 import 'package:pier_reposteria/ui/auth/widgets/login_screen.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
+import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
 import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/ui/aviso_compras.dart';
 import 'package:pier_reposteria/ui/core/ui/hoja_temperatura.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/products/view_model/product_detail_view_model.dart';
@@ -187,6 +189,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
   /// Solo confirma y cierra si el backend aceptó el alta; si la rechaza
   /// (p. ej. stock) muestra el motivo y deja el detalle abierto.
   Future<void> _addToCart() async {
+    // Compras bloqueadas (2.6.2): el botón ya no hace nada.
+    if (context.read<ComprasProvider?>()?.bloqueadas ?? false) return;
     if (!_autenticado) {
       _irALogin();
       return;
@@ -259,6 +263,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
   /// [boton] es el botón tocado en la tarjeta del recomendado: de ahí sale
   /// la miniatura que vuela al carrito si el backend acepta.
   Future<void> _addRelatedToCart(Product p, BuildContext boton) async {
+    if (context.read<ComprasProvider?>()?.bloqueadas ?? false) return;
     if (!_autenticado) {
       _irALogin();
       return;
@@ -348,6 +353,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     context.watch<TemaProvider>();
     // Reacciona a cambios de promociones y productos
     final promociones = context.watch<ProductProvider>();
+    // Compras bloqueadas (2.6.2): nota arriba de la barra y «Añadir»
+    // deshabilitado con «Próximamente».
+    final bloqueadas =
+        context.watch<ComprasProvider?>()?.bloqueadas ?? false;
 
     return ListenableBuilder(
       listenable: _vm,
@@ -453,6 +462,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                           ),
                         ),
                       const SizedBox(height: 24),
+                      if (bloqueadas && !_producto.agotado)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 12),
+                          child: AvisoComprasProximamente(),
+                        ),
                       _entrada(
                         5,
                         'compra',
@@ -466,6 +480,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                           agregando: context
                               .watch<CartProvider>()
                               .agregando(_producto.id),
+                          bloqueado: bloqueadas,
                         ),
                         // La barra de compra llega con un pequeño pop.
                         escalaInicial: 0.96,

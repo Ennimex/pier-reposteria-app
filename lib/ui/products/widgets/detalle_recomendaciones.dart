@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
+import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
 import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/cargando_alta.dart';
@@ -184,19 +185,25 @@ class _BotonAgregarRelacionado extends StatelessWidget {
         context.select<CartProvider, bool>((c) => c.isInCart(productoId));
     final agregando =
         context.select<CartProvider, bool>((c) => c.agregando(productoId));
+    // Compras bloqueadas (2.6.2): se ve, no hace nada y TalkBack lo lee
+    // como «Próximamente».
+    final bloqueado =
+        context.watch<ComprasProvider?>()?.bloqueadas ?? false;
     // El rebote va siempre en el mismo lugar del árbol (en reposo, escala
     // 1): cuando llega con el primer alta, el botón no se vuelve a montar y
     // su cambio + → palomita se alcanza a ver.
-    return ScaleTransition(
+    final boton = ScaleTransition(
       scale: animacion ?? kAlwaysCompleteAnimation,
       child: PresionEscala(
         escala: AppMovimiento.escalaPresionChica,
         child: GestureDetector(
-          onTap: () => onTap(context),
+          onTap: bloqueado ? null : () => onTap(context),
           child: Container(
             width: 30, height: 30,
             decoration: BoxDecoration(
-              color: AppColors.pierVerdeRelleno,
+              color: bloqueado
+                  ? AppColors.textSecondary.withValues(alpha: 0.45)
+                  : AppColors.pierVerdeRelleno,
               borderRadius: BorderRadius.circular(9),
               boxShadow: [BoxShadow(
                   color: Colors.black.withValues(alpha: 0.15), blurRadius: 6)],
@@ -211,14 +218,28 @@ class _BotonAgregarRelacionado extends StatelessWidget {
                       child: CargandoAlta(tamano: 14),
                     )
                   : Icon(
-                      enCarrito ? LucideIcons.check : LucideIcons.plus,
-                      key: ValueKey<bool>(enCarrito),
+                      bloqueado
+                          ? LucideIcons.clock
+                          : enCarrito ? LucideIcons.check : LucideIcons.plus,
+                      key: ValueKey<String>(
+                          bloqueado ? 'proximamente' : '$enCarrito'),
                       color: Colors.white, size: 18,
                     ),
             ),
           ),
         ),
       ),
+    );
+    if (!bloqueado) return boton;
+    // Nodo propio: la tarjeta de alrededor también es tocable y, si no,
+    // TalkBack fundiría «Próximamente» con el nombre del producto.
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: false,
+      label: ComprasProvider.proximamente,
+      excludeSemantics: true,
+      child: boton,
     );
   }
 }

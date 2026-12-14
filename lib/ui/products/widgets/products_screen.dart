@@ -22,6 +22,7 @@ import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/ui/auth/widgets/login_screen.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
+import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
 import 'package:pier_reposteria/ui/core/state/navigation_provider.dart';
 import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
@@ -290,6 +291,8 @@ class _ProductsScreenState extends State<ProductsScreen>
           icono: LucideIcons.bellRing, color: AppColors.pierDoradoOscuro, segundos: 3);
       return;
     }
+    // Compras bloqueadas (2.6.2): el botón ya no hace nada.
+    if (context.read<ComprasProvider?>()?.bloqueadas ?? false) return;
     if (!_autenticado) {
       _irALogin();
       return;

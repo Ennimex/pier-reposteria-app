@@ -13,12 +13,19 @@ import 'package:pier_reposteria/data/repositories/carrito_repository.dart';
 import 'package:pier_reposteria/domain/models/cart_item_model.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/domain/models/temperatura.dart';
+import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
 import 'package:pier_reposteria/utils/logger.dart';
 
 class CartProvider with ChangeNotifier {
-  CartProvider({required CarritoRepository repo}) : _repo = repo;
+  CartProvider({required CarritoRepository repo, ComprasProvider? compras})
+      : _repo = repo,
+        _compras = compras;
 
   final CarritoRepository _repo;
+
+  /// Si las compras están bloqueadas (2.6.2), [addItem] no manda nada al
+  /// servidor y devuelve el aviso.
+  final ComprasProvider? _compras;
   Map<String, CartItem> _items = {};
 
   /// Productos con un alta en camino al servidor (#395).
@@ -80,6 +87,7 @@ class CartProvider with ChangeNotifier {
     String tamano = 'chico',
     Temperatura? temperatura,
   }) async {
+    if (_compras?.bloqueadas ?? false) return ComprasProvider.avisoCorto;
     if (!_agregando.add(product.id)) return altaEnCurso;
     PierLog.info('Agregando al carrito: ${product.nombre} '
         '($tamano${temperatura == null ? '' : ', ${temperatura.name}'} x$quantity)');

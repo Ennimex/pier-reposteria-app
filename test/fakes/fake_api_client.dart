@@ -13,6 +13,7 @@
 //   expect(api.llamo('/resenas/mis-resenas', metodo: 'GET-Auth'), true);
 import 'dart:async';
 
+import 'package:pier_reposteria/config/api_constants.dart';
 import 'package:pier_reposteria/data/services/api_client.dart';
 
 /// Una llamada registrada por el falso.
@@ -49,8 +50,18 @@ class FakeApiClient implements ApiClient {
   /// ApiService.
   void expirarSesion() => _sesionExpirada.add(null);
 
+  /// Lo que la app pide al montarse y casi ninguna prueba configura: la
+  /// llave pública de Stripe (ComprasProvider, 2.6.2) viene real, así las
+  /// compras quedan abiertas salvo que la prueba responda otra cosa.
+  static const Map<String, dynamic> porOmision = {
+    ApiConstants.stripeConfig: {
+      'success': true,
+      'publishableKey': 'pk_live_prueba',
+    },
+  };
+
   FakeApiClient({Map<String, dynamic>? respuestas})
-      : _respuestas = {...?respuestas};
+      : _respuestas = {...porOmision, ...?respuestas};
 
   /// Configura una respuesta fija para un endpoint.
   void responder(String endpoint, Map<String, dynamic> respuesta) =>

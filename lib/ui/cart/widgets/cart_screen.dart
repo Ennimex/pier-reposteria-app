@@ -23,6 +23,7 @@ import 'package:pier_reposteria/ui/cart/widgets/cart_resumen.dart';
 import 'package:pier_reposteria/ui/checkout/widgets/checkout_screen.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
+import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
 import 'package:pier_reposteria/ui/core/state/navigation_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
@@ -285,10 +286,18 @@ class _CartScreenState extends State<CartScreen> {
           desplazamiento: const Offset(0, AppMovimiento.distanciaLarga),
           child: CartResumen(
             viewModel: _vm,
-            onPagar: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const CheckoutScreen()),
-            ),
+            // Compras bloqueadas (2.6.2): sin pago, con la nota.
+            bloqueado:
+                context.watch<ComprasProvider?>()?.bloqueadas ?? false,
+            onPagar: () {
+              if (context.read<ComprasProvider?>()?.bloqueadas ?? false) {
+                return;
+              }
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const CheckoutScreen()),
+              );
+            },
           ),
         ),
       ],

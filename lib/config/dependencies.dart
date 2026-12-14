@@ -52,6 +52,7 @@ import 'package:pier_reposteria/data/services/catalogo_guardado_service.dart';
 import 'package:pier_reposteria/data/services/pasarela_pago.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
+import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
 import 'package:pier_reposteria/ui/core/state/navigation_provider.dart';
 import 'package:pier_reposteria/ui/core/state/notification_provider.dart';
 import 'package:pier_reposteria/ui/core/state/product_provider.dart';
@@ -136,8 +137,16 @@ List<SingleChildWidget> dependencias(ApiClient api) => [
       ChangeNotifierProvider(
         create: (context) => AuthProvider(auth: context.read()),
       ),
+      // Compras bloqueadas en producción mientras Stripe siga con llaves de
+      // prueba (2.6.2): nace al montar, revisa al abrir y al volver.
+      ChangeNotifierProvider<ComprasProvider>(
+        lazy: false,
+        create: (context) =>
+            ComprasProvider(pagos: context.read())..iniciar(),
+      ),
       ChangeNotifierProvider(
-        create: (context) => CartProvider(repo: context.read()),
+        create: (context) =>
+            CartProvider(repo: context.read(), compras: context.read()),
       ),
       ChangeNotifierProvider(
         create: (context) => ProductProvider(repo: context.read()),

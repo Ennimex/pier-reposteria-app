@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/domain/models/temperatura.dart';
+import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
 import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
@@ -200,6 +201,7 @@ class DetalleBarraCompra extends StatelessWidget {
     required this.onAvisarme,
     this.claveBoton,
     this.agregando = false,
+    this.bloqueado = false,
     super.key,
   });
 
@@ -218,6 +220,10 @@ class DetalleBarraCompra extends StatelessWidget {
   /// El alta va en camino (#395): el botón muestra que está cargando y no
   /// acepta otro toque.
   final bool agregando;
+
+  /// Compras bloqueadas (2.6.2): el botón se ve, pero deshabilitado y con
+  /// «Próximamente»; «Avísame» sigue.
+  final bool bloqueado;
 
   /// Ancho de la barra (sin sus márgenes) desde el que el botón cabe con su
   /// texto junto al total y la cantidad, con la letra normal. La barra mide
@@ -256,6 +262,8 @@ class DetalleBarraCompra extends StatelessWidget {
       ],
     );
     final selector = _SelectorCantidad(viewModel: vm);
+    final cerrado = bloqueado && !agotado;
+    final colorTexto = cerrado ? AppColors.textSecondary : Colors.white;
     final boton = ScaleTransition(
       scale: animacion,
       child: SizedBox(
@@ -263,12 +271,13 @@ class DetalleBarraCompra extends StatelessWidget {
         height: 52,
         child: ElevatedButton(
           // Agotado → "Avísame" (registra interés)
-          onPressed: agotado ? onAvisarme : (agregando ? null : onAgregar),
+          onPressed:
+              agotado ? onAvisarme : (agregando || cerrado ? null : onAgregar),
           style: ElevatedButton.styleFrom(
             backgroundColor:
                 agotado ? AppColors.pierDorado : AppColors.pierVerdeRelleno,
             disabledBackgroundColor:
-                AppColors.textSecondary.withValues(alpha: 0.35),
+                AppColors.textSecondary.withValues(alpha: cerrado ? 0.2 : 0.35),
             padding: EdgeInsets.zero,
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16)),
@@ -293,16 +302,23 @@ class DetalleBarraCompra extends StatelessWidget {
                     Icon(
                         agotado
                             ? LucideIcons.bellRing
-                            : LucideIcons.shoppingCart,
-                        color: Colors.white,
+                            : cerrado
+                                ? LucideIcons.clock
+                                : LucideIcons.shoppingCart,
+                        color: colorTexto,
                         size: 18),
                   if (ancho) ...[
                     const SizedBox(width: 6),
-                    Text(agotado ? 'Avísame' : 'Añadir',
-                        style: const TextStyle(
+                    Text(
+                        agotado
+                            ? 'Avísame'
+                            : cerrado
+                                ? ComprasProvider.proximamente
+                                : 'Añadir',
+                        style: TextStyle(
                             fontSize: _letraDelBoton,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white)),
+                            color: colorTexto)),
                   ],
                 ],
               );

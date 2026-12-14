@@ -43,10 +43,10 @@ void main() {
 
     expect(find.byType(SplashScreen), findsOneWidget);
     expect(find.text('Pier Repostería'), findsOneWidget);
-    expect(
-      rutasPedidas.where((ruta) => ruta.endsWith(ApiConstants.stripeConfig)),
-      isEmpty,
-    );
+    // Desde la 2.6.2 la llave sí se pide al abrir (ComprasProvider decide si
+    // las compras van bloqueadas), pero la primera pantalla no la espera: el
+    // splash ya se dibujó sin respuesta. (Con el certificado fijado, la
+    // petición no pasa por este cliente falso, así que no se cuenta aquí.)
     expect(tester.takeException(), isNull);
 
     // Deja que el splash termine y desmonta, para no dejar timers vivos.

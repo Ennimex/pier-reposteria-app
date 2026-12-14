@@ -26,8 +26,10 @@ import 'package:pier_reposteria/ui/checkout/widgets/order_success_screen.dart';
 import 'package:pier_reposteria/ui/checkout/widgets/tamano_animado.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
+import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/ui/aviso_compras.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:provider/provider.dart';
 
@@ -291,6 +293,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     context
       ..watch<TemaProvider>()
       ..select<CartProvider, double>((c) => c.totalAmount);
+    // Compras bloqueadas (2.6.2): si se llegó aquí (p. ej. con un renglón
+    // que agregó Alexa), solo la nota; no hay pago.
+    if (context.watch<ComprasProvider?>()?.bloqueadas ?? false) {
+      return _bloqueado();
+    }
 
     return Scaffold(
       backgroundColor: AppColors.pierArena,
@@ -449,6 +456,48 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ),
     );
   }
+
+  /// La pantalla con las compras bloqueadas: la nota con WhatsApp y el
+  /// botón de pagar deshabilitado con «Próximamente».
+  Widget _bloqueado() => Scaffold(
+        backgroundColor: AppColors.pierArena,
+        appBar: AppBar(
+          title: const Text('Finalizar Pedido',
+              style: TextStyle(color: AppColors.textPrimary)),
+          backgroundColor: Colors.white,
+          foregroundColor: AppColors.textPrimary,
+          iconTheme: const IconThemeData(color: AppColors.textPrimary),
+          elevation: 0,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const AvisoComprasProximamente(),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: null,
+                icon: const Icon(LucideIcons.clock,
+                    color: AppColors.textSecondary, size: 20),
+                label: const Text(ComprasProvider.proximamente,
+                    style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textSecondary)),
+                style: ElevatedButton.styleFrom(
+                  disabledBackgroundColor:
+                      AppColors.textSecondary.withValues(alpha: 0.2),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                  elevation: 0,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
 
   Widget _botonPagar() {
     final corriendo = _vm.pagar.corriendo;

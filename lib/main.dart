@@ -15,9 +15,11 @@ Future<void> main() => Monitoreo.arrancar(_arrancarApp);
 // muestra la ventana hasta el primer cuadro de Flutter: si el arranque espera
 // una respuesta (con Render dormido tarda más de 10 s) y el cliente toca la
 // pantalla, Android la marca como congelada a los 5 s. La llave pública de
-// Stripe no se precarga: el checkout la recibe en cada intento de pago
+// Stripe no se precarga para el pago: el checkout la recibe en cada intento
 // (POST /pagos/crear-intent) y PasarelaStripe la aplica antes de abrir la
-// hoja de pago.
+// hoja. ComprasProvider sí la pide al abrir (para saber si las compras van
+// bloqueadas, 2.6.2), pero sin esperarla: la primera pantalla no depende
+// de esa respuesta.
 Future<void> _arrancarApp() async {
   WidgetsFlutterBinding.ensureInitialized();
   registrarLicenciasDeFuentes();

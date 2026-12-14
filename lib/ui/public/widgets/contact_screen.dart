@@ -14,10 +14,10 @@ import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
+import 'package:pier_reposteria/ui/core/ui/whatsapp.dart';
 import 'package:pier_reposteria/ui/public/view_model/contact_view_model.dart';
 import 'package:pier_reposteria/ui/public/widgets/movimiento_contenido.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class ContactScreen extends StatefulWidget {
   /// [viewModel] solo se pasa en pruebas; en la app la pantalla crea el suyo.
@@ -66,19 +66,8 @@ class _ContactScreenState extends State<ContactScreen> {
     });
   }
 
-  Future<void> _abrirWhatsApp() async {
-    final numero = _vm.numeroWhatsApp;
-    final uri = Uri.parse(
-        'https://wa.me/$numero?text=${Uri.encodeComponent('Hola, tengo una pregunta')}');
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
-        mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('No se pudo abrir WhatsApp'),
-        backgroundColor: AppColors.error,
-        behavior: SnackBarBehavior.floating,
-      ));
-    }
-  }
+  Future<void> _abrirWhatsApp() =>
+      abrirWhatsApp(context, numero: _vm.numeroWhatsApp);
 
   @override
   void dispose() {

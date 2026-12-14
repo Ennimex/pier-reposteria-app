@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
+import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
 import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
@@ -78,6 +79,8 @@ class _NovedadesScreenState extends State<NovedadesScreen> {
     final cart = context.read<CartProvider>();
     final promociones = context.read<ProductProvider>();
     if (cart.agregando(producto.id)) return;
+    // Compras bloqueadas (2.6.2): el botón ya no hace nada.
+    if (context.read<ComprasProvider?>()?.bloqueadas ?? false) return;
     // Una bebida fría o caliente abre «¿Caliente o fría?» (#395).
     final error = await agregarConTemperatura(
       context,
