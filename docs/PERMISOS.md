@@ -58,9 +58,10 @@ Google Play actualiza su política de permisos de ubicación el **27 de enero
 de 2027**: las apps con `ACCESS_FINE_LOCATION` tienen que presentar en Play
 Console una **declaración de ubicación precisa** que diga qué función la
 usa y por qué no bastan la ubicación aproximada ni el *botón de ubicación*
-del sistema (una lectura precisa de una sola vez, sin permiso, para apps
-que apuntan a Android 17, API 37). Las apps que no cumplan pueden ver
-rechazadas sus actualizaciones.
+del sistema (una lectura precisa por toque, sin el diálogo de permiso;
+Google lo exige para los usos de una sola vez en las apps que apuntan a
+Android 17, API 37). Las apps que no cumplan pueden ver rechazadas sus
+actualizaciones.
 
 - **Lo que declara Pier:** la única función es «Usar mi ubicación» al guardar
   una dirección de entrega (#227), como se describe arriba. La aproximada no
@@ -70,10 +71,14 @@ rechazadas sus actualizaciones.
   español y en inglés, está fuera del repositorio
   (`pendientes_issues/2026-12-14_declaracion_ubicacion_precisa_play.md`) y
   se captura en Play Console, no se envía desde aquí.
-- **Plan:** cuando la app apunte a Android 17, «Usar mi ubicación» pasa al
-  botón de ubicación del sistema (una lectura precisa por toque, sin
-  `ACCESS_FINE_LOCATION`) y el manifiesto deja de declarar el permiso; esa
-  es la vía que Google prefiere para usos de una sola vez como este.
+- **Plan:** cuando la app apunte a Android 17 (API 37), «Usar mi ubicación»
+  pasa al botón de ubicación del sistema (una lectura precisa por toque) y
+  `ACCESS_FINE_LOCATION` queda declarado solo para ese botón, con
+  `android:usesPermissionFlags="onlyForLocationButton"`; es la vía que
+  Google exige para usos de una sola vez como este (su ejemplo: autocompletar
+  una dirección de entrega). La app no necesita la ubicación de forma
+  continua: la lee una vez por toque y el cliente puede elegir «Solo esta
+  vez» en el diálogo del sistema.
 - **Si Play pide un video:** debe mostrar el formulario de dirección, el toque
   en «Usar mi ubicación», la explicación «Usar tu ubicación» con «Ahora no» y
   «Continuar», el diálogo de permiso de Android, la dirección guardada con
