@@ -20,6 +20,7 @@ import 'package:pier_reposteria/domain/models/consulta_catalogo.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../fakes/fake_api_client.dart';
+import '../../fakes/fake_configuracion_ios.dart';
 import '../../fakes/fake_google_sign_in.dart';
 
 const _ok = {'success': true};
@@ -624,6 +625,45 @@ void main() {
               .having((e) => e.message, 'message', 'Cuenta deshabilitada')),
         );
         expect(await repo.isAuthenticated(), isFalse);
+      });
+
+      // Sin GIDClientID en Info.plist el SDK de Google cierra la app en
+      // iOS (docs/APP_STORE.md): el repositorio avisa antes de llamarlo.
+      test('en un iPhone sin el cliente de Google avisa sin abrir el selector',
+          () async {
+        final api = FakeApiClient();
+        final google = FakeGoogleSignIn(idToken: 'id-token');
+        final ios = FakeConfiguracionIos(listo: false);
+        final repo = AuthRepositoryRemote(api: api, google: google, ios: ios);
+
+        await expectLater(
+          repo.iniciarSesionConGoogle(),
+          throwsA(isA<ApiException>().having((e) => e.message, 'message',
+              AuthRepositoryRemote.googleEnIphonePendiente)),
+        );
+        expect(ios.consultas, 1);
+        expect(google.salidas, 0, reason: 'no debe tocar el plugin');
+        expect(api.llamo(ApiConstants.googleMobile), isFalse);
+      });
+
+      test('con el cliente de Google listo sigue con el selector', () async {
+        final api = FakeApiClient(respuestas: {
+          ApiConstants.googleMobile: {
+            'success': true,
+            'token': 'jwt',
+            'user': usuario,
+          },
+        });
+        final ios = FakeConfiguracionIos();
+        final repo = AuthRepositoryRemote(
+          api: api,
+          google: FakeGoogleSignIn(idToken: 'id-token'),
+          ios: ios,
+        );
+
+        expect(await repo.iniciarSesionConGoogle(), isNotNull);
+        expect(ios.consultas, 1);
+        expect(api.llamo(ApiConstants.googleMobile), isTrue);
       });
     });
 

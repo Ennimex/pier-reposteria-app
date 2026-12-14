@@ -3,7 +3,8 @@
 // Implementación HTTP de AuthRepository. Recibe el ApiClient por constructor:
 // en la app, el ApiService único de lib/config/dependencies.dart; en
 // pruebas, FakeApiClient (test/fakes/). Conserva token y usuario en
-// StorageService y cierra la sesión de Google.
+// StorageService y cierra la sesión de Google. En un iPhone sin el cliente
+// OAuth de Google (docs/APP_STORE.md) no abre el selector: avisa.
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -13,21 +14,34 @@ import 'package:pier_reposteria/config/app_version.dart';
 import 'package:pier_reposteria/data/api_exception.dart';
 import 'package:pier_reposteria/data/repositories/auth_repository.dart';
 import 'package:pier_reposteria/data/services/api_client.dart';
+import 'package:pier_reposteria/data/services/configuracion_ios.dart';
 import 'package:pier_reposteria/data/services/preferencias_service.dart';
 import 'package:pier_reposteria/data/services/storage_service.dart';
 import 'package:pier_reposteria/utils/logger.dart';
 
 /// Implementación de [AuthRepository] contra el backend vía [ApiClient].
 class AuthRepositoryRemote implements AuthRepository {
-  /// [google] solo se pasa en pruebas (un doble del selector de cuentas).
-  AuthRepositoryRemote({required ApiClient api, GoogleSignIn? google})
-      : _api = api,
-        _googleSignIn = google ?? GoogleSignIn();
+  /// [google] e [ios] solo se pasan en pruebas (dobles del selector de
+  /// cuentas y del Info.plist de iOS).
+  AuthRepositoryRemote({
+    required ApiClient api,
+    GoogleSignIn? google,
+    ConfiguracionIos? ios,
+  })  : _api = api,
+        _googleSignIn = google ?? GoogleSignIn(),
+        _ios = ios ?? const ConfiguracionIosNativa();
+
+  /// Aviso de «Continuar con Google» en un iPhone que todavía no tiene el
+  /// cliente OAuth de Google en su Info.plist (docs/APP_STORE.md).
+  static const googleEnIphonePendiente =
+      'El inicio con Google en iPhone todavía no está disponible. '
+      'Entra con tu correo y contraseña.';
 
   final ApiClient _api;
   final StorageService _storage = StorageService();
   final PreferenciasService _preferencias = PreferenciasService();
   final GoogleSignIn _googleSignIn;
+  final ConfiguracionIos _ios;
 
   @override
   Future<void> registrar({
@@ -92,6 +106,11 @@ class AuthRepositoryRemote implements AuthRepository {
     // Google Sign-In solo disponible en mobile
     if (kIsWeb) {
       throw const ApiException('Google Sign-In no disponible en web');
+    }
+    // Sin GIDClientID en Info.plist, el SDK de Google cierra la app en
+    // iOS: se avisa antes de llamarlo.
+    if (!await _ios.googleListo()) {
+      throw const ApiException(googleEnIphonePendiente);
     }
 
     final Map<String, dynamic> result;
