@@ -1,0 +1,326 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# PIPELINE: iOS Y TESTFLIGHT
+#
+# Qué hace, en dos trabajos:
+#   1. Compilar para iOS: en una Mac de GitHub (macos-26, con Xcode 26, el que
+#      Apple exige para subir apps desde el 28 de abril de 2026) instala la
+#      misma versión de Flutter que los demás flujos, los pods (ios/Podfile) y
+#      compila la app en modo release sin firmarla. Sirve para comprobar que
+#      todo compila (plugins, Podfile, Info.plist, íconos, AppDelegate) sin
+#      cuenta de Apple; revisa el paquete (solo iPhone, iOS 13.0, textos de
+#      permiso, cifrado exento, manifiesto de privacidad) y deja dicho si ya
+#      están los secretos de App Store Connect. No produce nada instalable.
+#   2. Firmar y subir a TestFlight: solo con un tag vX.Y.Z, solo si compiló
+#      y solo si existen los secretos de App Store Connect; además espera la
+#      aprobación del Environment «produccion», el mismo de release.yml. Con
+#      la llave de API de App Store Connect (sin Apple ID ni contraseñas) pide
+#      o crea el certificado de distribución y el perfil de aprovisionamiento
+#      (codemagic-cli-tools, que firma sin Mac propia), le pone al build un
+#      número mayor que el último que haya en TestFlight o en la App Store,
+#      arma el .ipa firmado y ofuscado (como el APK de release.yml) y lo sube.
+#      Los probadores internos lo reciben cuando Apple termina de
+#      procesarlo; los externos, al asignarles el build en App Store Connect
+#      (docs/APP_STORE.md).
+# Para qué sirve: sacar la app en iPhone sin Mac, con la misma puerta de
+#   aprobación que el APK, y saber desde antes de tener la cuenta de Apple
+#   que la app compila para iOS.
+# Cuándo corre: el trabajo 1 a mano (Actions → iOS y TestFlight → Run
+#   workflow) y con cada tag v*; el trabajo 2 solo con el tag.
+# Secretos (Settings → Secrets and variables → Actions; cómo obtenerlos, en
+#   docs/APP_STORE.md, paso 4):
+#   APP_STORE_CONNECT_ISSUER_ID       Issuer ID de la llave de API
+#   APP_STORE_CONNECT_KEY_IDENTIFIER  Key ID de la llave de API
+#   APP_STORE_CONNECT_PRIVATE_KEY     el contenido del archivo .p8 de la llave
+#   CERTIFICATE_PRIVATE_KEY           llave RSA privada (PEM) con la que se
+#                                     crea el certificado de distribución y se
+#                                     vuelve a usar en cada subida
+#   SENTRY_DSN y SENTRY_AUTH_TOKEN    los de release.yml (Sentry en el build y
+#                                     símbolos de Dart); sin ellos avisa y sigue
+#   Sin los cuatro primeros, el trabajo 2 no corre (sale «skipped»). Nunca
+#   pide contraseñas de Apple ni códigos de verificación.
+# Si falla: el trabajo 1 señala qué no compila o qué le falta al paquete; el
+#   trabajo 2, si la app no existe en App Store Connect, si la llave no tiene
+#   permiso para los certificados, si la firma falló o si Apple rechazó la
+#   subida (el mensaje de altool está en el log). No se sube nada a medias.
+# Dónde ver el resultado: el Summary de cada trabajo; el .ipa y los símbolos
+#   quedan 90 días en Artifacts; el build, en App Store Connect → TestFlight.
+# ─────────────────────────────────────────────────────────────────────────────
+name: iOS y TestFlight
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.44.4'
+  BUNDLE_ID: mx.com.pierreposteria
+  # Apple exige Xcode 26 para subir a App Store Connect desde el 28 de abril
+  # de 2026; macos-26 lo trae por omisión.
+  XCODE_MINIMO: 26
+  # A dónde suben los símbolos (tool/subir_simbolos.sh), igual que release.yml.
+  SENTRY_ORG: pier-reposteria
+  SENTRY_PROJECT: '4512111263219792'
+
+jobs:
+  compilar:
+    name: Compilar para iOS (sin firmar)
+    runs-on: macos-26
+    timeout-minutes: 45
+    outputs:
+      hay_secretos: ${{ steps.secretos.outputs.hay }}
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Comprobar Xcode
+        run: |
+          xcodebuild -version
+          version=$(xcodebuild -version | head -1 | awk '{print $2}')
+          mayor=${version%%.*}
+          if [ "$mayor" -lt "$XCODE_MINIMO" ]; then
+            echo "::error::Xcode $version: Apple exige Xcode $XCODE_MINIMO o más para subir a App Store Connect."
+            exit 1
+          fi
+          echo "### Xcode $version en macos-26, CocoaPods $(pod --version)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Instalar dependencias
+        run: flutter pub get
+
+      # El Podfile.lock no está en el repositorio (no hay Mac para generarlo):
+      # se instala lo que resuelva CocoaPods y el lock queda en Artifacts
+      # para revisarlo.
+      - name: Compilar en release sin firmar
+        run: |
+          flutter build ios --release --no-codesign
+          app=build/ios/iphoneos/Runner.app
+          echo "### Runner.app compilado en release ($(du -sh "$app" | cut -f1)), sin firma" >> "$GITHUB_STEP_SUMMARY"
+
+      # Lo que Apple revisa al subir y que aquí se puede comprobar sin cuenta:
+      # solo iPhone, iOS 13.0, los textos de permiso, el cifrado exento y el
+      # manifiesto de privacidad, leídos del paquete ya compilado.
+      - name: Comprobar el paquete
+        run: |
+          app=build/ios/iphoneos/Runner.app
+          plist="$app/Info.plist"
+          leer() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist" 2>/dev/null || true; }
+          errores=""
+          familias=$(leer UIDeviceFamily | tr -d '\n ')
+          case "$familias" in *2*) errores="$errores iPad";; esac
+          minimo=$(leer MinimumOSVersion)
+          [ "$minimo" = "13.0" ] || errores="$errores MinimumOSVersion=$minimo"
+          cifrado=$(leer ITSAppUsesNonExemptEncryption)
+          [ "$cifrado" = "false" ] || errores="$errores ITSAppUsesNonExemptEncryption=$cifrado"
+          for clave in NSCameraUsageDescription NSPhotoLibraryUsageDescription \
+            NSMicrophoneUsageDescription NSLocationWhenInUseUsageDescription GIDServerClientID; do
+            [ -n "$(leer "$clave")" ] || errores="$errores sin-$clave"
+          done
+          [ -f "$app/PrivacyInfo.xcprivacy" ] || errores="$errores sin-PrivacyInfo.xcprivacy"
+          if [ -n "$errores" ]; then
+            echo "::error::El paquete no cumple:$errores"
+            echo "### ❌ El paquete no cumple:$errores" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if [ -n "$(leer GIDClientID)" ]; then
+            google="con el cliente de Google de iOS"
+          else
+            google="sin el cliente de Google de iOS (el botón avisa; docs/APP_STORE.md, paso 3)"
+          fi
+          echo "### ✅ Paquete: solo iPhone, iOS $minimo o más, textos de permiso, cifrado exento, manifiesto de privacidad, $google" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar el Podfile.lock
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: podfile-lock
+          path: ios/Podfile.lock
+          if-no-files-found: warn
+          retention-days: 7
+
+      # Los secretos no se pueden consultar en el «if:» de un trabajo: este
+      # paso los revisa (sin imprimirlos) y «testflight» lee su salida.
+      - name: Revisar si están los secretos de App Store Connect
+        id: secretos
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          CERTIFICATE_PRIVATE_KEY: ${{ secrets.CERTIFICATE_PRIVATE_KEY }}
+        run: |
+          faltan=""
+          for secreto in APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_IDENTIFIER \
+            APP_STORE_CONNECT_PRIVATE_KEY CERTIFICATE_PRIVATE_KEY; do
+            if [ -z "${!secreto}" ]; then
+              faltan="$faltan $secreto"
+            fi
+          done
+          if [ -n "$faltan" ]; then
+            echo "hay=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Sin los secretos de App Store Connect ($faltan ) no se firma ni se sube a TestFlight (docs/APP_STORE.md, paso 4)."
+            echo "### TestFlight: faltan los secretos$faltan (docs/APP_STORE.md, paso 4)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "hay=true" >> "$GITHUB_OUTPUT"
+            echo "### Secretos de App Store Connect: listos" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  testflight:
+    name: Firmar y subir a TestFlight
+    needs: compilar
+    # Solo con un tag v* (como la Release) y solo si están los secretos; sin
+    # ellos sale «skipped», no en rojo.
+    if: ${{ github.ref_type == 'tag' && needs.compilar.outputs.hay_secretos == 'true' }}
+    # El Environment «produccion» detiene el trabajo hasta que alguien con
+    # permiso apruebe (Settings → Environments) y solo acepta tags v*.
+    environment:
+      name: produccion
+      url: https://appstoreconnect.apple.com/apps
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      # codemagic-cli-tools lee la llave de API y la del certificado de estas
+      # variables; GitHub las enmascara en el log.
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+      CERTIFICATE_PRIVATE_KEY: ${{ secrets.CERTIFICATE_PRIVATE_KEY }}
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Instalar dependencias
+        run: flutter pub get
+
+      # «Acerca de» muestra la versión del pubspec: si el tag dice otra cosa,
+      # TestFlight mentiría (la misma comprobación de release.yml).
+      - name: Comprobar que el tag sea la versión del pubspec
+        run: dart run tool/resumen_pruebas.dart version "$GITHUB_REF_NAME"
+
+      # Las herramientas de Codemagic (código abierto, en PyPI): hablan con la
+      # API de App Store Connect, crean el llavero y ajustan la firma del
+      # proyecto sin Xcode abierto.
+      - name: Instalar codemagic-cli-tools
+        run: |
+          python3 -m pip install --quiet --upgrade codemagic-cli-tools
+          echo "codemagic-cli-tools $(app-store-connect --version 2>&1 | tail -1)"
+
+      # Con la llave de API: baja el certificado de distribución y el perfil
+      # App Store del bundle (o los crea la primera vez, con
+      # CERTIFICATE_PRIVATE_KEY), los mete en un llavero temporal y deja el
+      # proyecto en firma manual con ese perfil ($HOME/export_options.plist).
+      - name: Preparar la firma con la llave de API
+        run: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --platform IOS --type IOS_APP_STORE --strict-match-identifier --create
+          keychain add-certificates
+          xcode-project use-profiles --project ios/Runner.xcodeproj --archive-method app-store
+          echo "### 🔏 Certificado y perfil App Store de $BUNDLE_ID listos" >> "$GITHUB_STEP_SUMMARY"
+
+      # Apple exige que cada subida lleve un número de compilación mayor que
+      # el anterior: se toma el más alto que haya en TestFlight o en la App
+      # Store y se le suma uno, sin bajar nunca del +BUILD del pubspec.
+      - name: Número de compilación
+        id: numero
+        run: |
+          app_id=$(app-store-connect apps list --bundle-id-identifier "$BUNDLE_ID" \
+            --strict-match-identifier --json \
+            | python3 -c 'import json, sys; apps = json.load(sys.stdin); print(apps[0]["id"] if apps else "")')
+          if [ -z "$app_id" ]; then
+            echo "::error::La app $BUNDLE_ID no existe en App Store Connect: créala primero (docs/APP_STORE.md, paso 2)."
+            echo "### ❌ La app $BUNDLE_ID no existe en App Store Connect" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          ultimo=0
+          for consulta in get-latest-testflight-build-number get-latest-app-store-build-number; do
+            visto=$(app-store-connect "$consulta" "$app_id" --all-versions 2>/dev/null | grep -E '^[0-9]+$' | tail -1 || true)
+            if [ -n "$visto" ] && [ "$visto" -gt "$ultimo" ]; then
+              ultimo=$visto
+            fi
+          done
+          del_pubspec=$(sed -n 's/^version: *[0-9.]*+\([0-9]*\).*/\1/p' pubspec.yaml)
+          numero=$(( ultimo + 1 ))
+          if [ -n "$del_pubspec" ] && [ "$del_pubspec" -gt "$numero" ]; then
+            numero=$del_pubspec
+          fi
+          echo "app_id=$app_id" >> "$GITHUB_OUTPUT"
+          echo "numero=$numero" >> "$GITHUB_OUTPUT"
+          echo "### 🔢 Número de compilación: $numero (el último en Apple era $ultimo; pubspec +$del_pubspec)" >> "$GITHUB_STEP_SUMMARY"
+
+      # Ofuscado como el APK (#224), con los símbolos y el mapa de nombres en
+      # build/simbolos/ipa, y con Sentry encendido si hay SENTRY_DSN. Produce
+      # build/ios/ipa/*.ipa firmado con el perfil App Store.
+      - name: Compilar el .ipa firmado
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          NUMERO: ${{ steps.numero.outputs.numero }}
+        run: |
+          if [ -z "$SENTRY_DSN" ]; then
+            echo "::warning::Sin SENTRY_DSN: este build no reportará errores a Sentry."
+          fi
+          simbolos="$PWD/build/simbolos/ipa"
+          mkdir -p "$simbolos"
+          flutter build ipa --release --build-number="$NUMERO" \
+            --export-options-plist="$HOME/export_options.plist" \
+            --dart-define=SENTRY_DSN="$SENTRY_DSN" \
+            --obfuscate --split-debug-info="$simbolos" \
+            --extra-gen-snapshot-options=--save-obfuscation-map="$simbolos/obfuscation.map.json"
+          ipa=$(ls build/ios/ipa/*.ipa | head -1)
+          cp "$ipa" "build/pier-reposteria-$GITHUB_REF_NAME.ipa"
+          echo "### 📦 .ipa firmado ($(du -h "$ipa" | cut -f1)), build $NUMERO" >> "$GITHUB_STEP_SUMMARY"
+
+      # Sin sus símbolos en Sentry, los errores de un build ofuscado llegan
+      # ilegibles; aquí Sentry es opcional (avisa y sigue), porque TestFlight
+      # es para probar.
+      - name: Subir los símbolos de Dart a Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
+            echo "::warning::Sin SENTRY_AUTH_TOKEN: los símbolos de este build no se subieron a Sentry (quedan en Artifacts)."
+            exit 0
+          fi
+          bash tool/subir_simbolos.sh build/simbolos/ipa
+
+      # altool valida y sube el .ipa con la llave de API. Apple tarda unos
+      # minutos en procesarlo; después aparece en App Store Connect →
+      # TestFlight y los probadores internos lo reciben solos.
+      - name: Subir a TestFlight
+        env:
+          NUMERO: ${{ steps.numero.outputs.numero }}
+          APP_ID: ${{ steps.numero.outputs.app_id }}
+        run: |
+          app-store-connect publish --path "build/pier-reposteria-$GITHUB_REF_NAME.ipa"
+          {
+            echo "### 🚀 Build $NUMERO de $GITHUB_REF_NAME subido a TestFlight"
+            echo "Procesándose en App Store Connect: https://appstoreconnect.apple.com/apps/$APP_ID/testflight/ios"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # El .ipa y los símbolos, 90 días en Artifacts, pase lo que pase: con
+      # ellos se vuelven a subir a Sentry o se lee un rastro a mano.
+      - name: Guardar el .ipa y los símbolos
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-${{ github.ref_name }}
+          path: |
+            build/pier-reposteria-*.ipa
+            build/simbolos/
+          if-no-files-found: warn
+          retention-days: 90

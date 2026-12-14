@@ -16,8 +16,12 @@ clientes (#22). Las métricas que deciden cada paso están en #24.
    git tag vX.Y.Z && git push origin vX.Y.Z
    ```
 
-3. El tag dispara **Publicar versión** (`.github/workflows/release.yml`), en
-   dos trabajos encadenados:
+3. El tag dispara **Publicar versión** (`.github/workflows/release.yml`) y,
+   aparte, **iOS y TestFlight** (`.github/workflows/ios.yml`: compila para
+   iPhone y, con la misma aprobación de `produccion` y los secretos de App
+   Store Connect, sube el build a TestFlight; ver
+   [APP_STORE.md](APP_STORE.md)). Publicar versión corre en dos trabajos
+   encadenados:
    1. **Pruebas en el entorno de liberación** (`pruebas-entorno-liberacion`):
       - levanta el entorno aislado de las pruebas con `tool/entorno_pruebas.sh`
         (la API del backend y su base en contenedores, con datos ficticios);
