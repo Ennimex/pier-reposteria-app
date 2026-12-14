@@ -54,6 +54,53 @@ del 26-nov.
 | Correo de contacto | Obligatorio | `pierreposteria@gmail.com` (`lib/config/business_info.dart`) | Usuario confirma |
 | Sitio web | Opcional | `https://pier-reposteria.vercel.app` | — |
 
+### Ficha mientras las compras están bloqueadas (desde la 2.6.2, 14-dic-2026)
+
+La 2.6.2 (13) sale a producción con las compras bloqueadas (ver
+[LIBERACION.md](LIBERACION.md) y `lib/data/services/compras_service.dart`): la
+ficha no debe prometer pedidos ni pagos en línea. Textos para pegar en Play
+Console (el usuario los cambia; nada se envía desde el repositorio). Cuando se
+desbloqueen las compras, se vuelve a los textos anteriores (están en el
+historial de Play Console).
+
+Descripción breve (78 de 80 caracteres):
+
+```
+Pasteles, postres y café de Pier: menú, promociones y novedades en tu celular.
+```
+
+Descripción completa (1125 de 4,000 caracteres):
+
+```
+Pier Repostería, ahora en tu celular.
+
+Explora el menú de Pier: pasteles, cheesecakes, pays, postres y bebidas de cafetería, con sus precios, tamaños y promociones vigentes, y entérate de lo nuevo antes de pasar por la sucursal.
+
+Lo que puedes hacer en la app:
+• Buscar en el catálogo, filtrarlo por categoría, sabor y tamaño, y ordenarlo por precio, popularidad o calificación.
+• Ver cada producto con sus fotos, ingredientes, tamaños y opiniones de otros clientes.
+• Ver la primera página del catálogo aunque te quedes sin internet.
+• Guardar tus productos favoritos y compartirlos con su enlace.
+• Ver las novedades de Pier: publicaciones con fotos y videos, promociones y sugerencias para ti, y dejar tus comentarios.
+• Consultar sucursales, horarios y contacto, y enviarnos quejas o sugerencias.
+• Iniciar sesión con tu correo o con tu cuenta de Google.
+• Poner tu foto de perfil, revisar y corregir tus datos, decidir si compartes diagnósticos y búsquedas, y eliminar tu cuenta.
+
+Pronto podrás pedir y pagar desde la app. Mientras tanto, haz tu pedido en sucursal.
+
+Pier Repostería · Huejutla de Reyes, Hidalgo, México.
+```
+
+Elementos gráficos:
+
+- **Capturas de teléfono:** se quitan la 1 («Finalizar Pedido») y la 2 («Mi
+  Carrito» con «Proceder al Pago»); quedan Inicio, dos detalles de producto,
+  catálogo y Nuestra Historia.
+- **Gráfico destacado:** el actual dice «Pide para recoger o a domicilio» y no
+  tiene archivo editable; se reemplaza por uno nuevo de 1024 × 500 (PNG de 24
+  bits, sin transparencia) con «Pasteles, postres y café en tu celular» y los
+  colores de la app (fuera del repositorio, en `play-console/`).
+
 ## Política y formularios
 
 | Elemento | Estado | Quién |
