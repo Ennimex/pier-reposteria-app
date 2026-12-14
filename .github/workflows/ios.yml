@@ -1,31 +1,36 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # PIPELINE: iOS Y TESTFLIGHT
 #
-# Qué hace, en dos trabajos:
-#   1. Compilar para iOS: en una Mac de GitHub (macos-26, con Xcode 26, el que
-#      Apple exige para subir apps desde el 28 de abril de 2026) instala la
-#      misma versión de Flutter que los demás flujos, los pods (ios/Podfile) y
-#      compila la app en modo release sin firmarla. Sirve para comprobar que
-#      todo compila (plugins, Podfile, Info.plist, íconos, AppDelegate) sin
-#      cuenta de Apple; revisa el paquete (solo iPhone, iOS 13.0, textos de
-#      permiso, cifrado exento, manifiesto de privacidad) y deja dicho si ya
-#      están los secretos de App Store Connect. No produce nada instalable.
-#   2. Firmar y subir a TestFlight: solo con un tag vX.Y.Z, solo si compiló
-#      y solo si existen los secretos de App Store Connect; además espera la
-#      aprobación del Environment «produccion», el mismo de release.yml. Con
-#      la llave de API de App Store Connect (sin Apple ID ni contraseñas) pide
-#      o crea el certificado de distribución y el perfil de aprovisionamiento
-#      (codemagic-cli-tools, que firma sin Mac propia), le pone al build un
-#      número mayor que el último que haya en TestFlight o en la App Store,
-#      arma el .ipa firmado y ofuscado (como el APK de release.yml) y lo sube.
-#      Los probadores internos lo reciben cuando Apple termina de
-#      procesarlo; los externos, al asignarles el build en App Store Connect
-#      (docs/APP_STORE.md).
+# Qué hace, en tres trabajos en una Mac de GitHub (macos-26, con Xcode 26, el
+# que Apple exige para subir apps desde el 28 de abril de 2026), con la misma
+# versión de Flutter que los demás flujos y CocoaPods (ios/Podfile):
+#   1. Simulador de iPhone: compila la app en modo debug, la instala y la abre
+#      en un simulador de iPhone de la imagen, y recorre el Inicio, el
+#      catálogo y el detalle de un producto sin iniciar sesión
+#      (integration_test/capturas_ios_test.dart, con el servidor real, solo
+#      lectura). Deja en Artifacts las tres capturas y un video del recorrido.
+#      Solo a mano: es para ver la app en iPhone sin tener uno.
+#   2. Dispositivo sin firmar: compila para iPhone en modo release sin firmar
+#      (comprueba que todo compila: plugins, Podfile, Info.plist, íconos,
+#      AppDelegate), revisa el paquete (solo iPhone, iOS 13.0, textos de
+#      permiso, cifrado exento, manifiesto de privacidad), guarda el .ipa sin
+#      firmar en Artifacts y dice si ya están los secretos de App Store
+#      Connect. A mano y con cada tag v*.
+#   3. Firmar y subir a TestFlight: escrito pero apagado hasta que existan
+#      los secretos. Solo con un tag vX.Y.Z, solo si el trabajo 2 pasó y solo
+#      si existen los secretos; además espera la aprobación del Environment
+#      «produccion», el mismo de release.yml. Con la llave de API de App Store
+#      Connect (sin Apple ID ni contraseñas) pide o crea el certificado de
+#      distribución y el perfil (codemagic-cli-tools, que firma sin Mac
+#      propia), le pone al build un número mayor que el último que haya en
+#      TestFlight o en la App Store, arma el .ipa firmado y ofuscado (como el
+#      APK de release.yml) y lo sube. Los probadores internos lo reciben
+#      cuando Apple termina de procesarlo (docs/APP_STORE.md).
 # Para qué sirve: sacar la app en iPhone sin Mac, con la misma puerta de
-#   aprobación que el APK, y saber desde antes de tener la cuenta de Apple
-#   que la app compila para iOS.
-# Cuándo corre: el trabajo 1 a mano (Actions → iOS y TestFlight → Run
-#   workflow) y con cada tag v*; el trabajo 2 solo con el tag.
+#   aprobación que el APK, y ver que compila y abre en iPhone desde antes de
+#   tener la cuenta de Apple.
+# Cuándo corre: a mano (Actions → iOS y TestFlight → Run workflow: trabajos 1
+#   y 2) y con cada tag v* (trabajos 2 y 3).
 # Secretos (Settings → Secrets and variables → Actions; cómo obtenerlos, en
 #   docs/APP_STORE.md, paso 4):
 #   APP_STORE_CONNECT_ISSUER_ID       Issuer ID de la llave de API
@@ -36,14 +41,16 @@
 #                                     vuelve a usar en cada subida
 #   SENTRY_DSN y SENTRY_AUTH_TOKEN    los de release.yml (Sentry en el build y
 #                                     símbolos de Dart); sin ellos avisa y sigue
-#   Sin los cuatro primeros, el trabajo 2 no corre (sale «skipped»). Nunca
+#   Sin los cuatro primeros, el trabajo 3 no corre (sale «skipped»). Nunca
 #   pide contraseñas de Apple ni códigos de verificación.
-# Si falla: el trabajo 1 señala qué no compila o qué le falta al paquete; el
-#   trabajo 2, si la app no existe en App Store Connect, si la llave no tiene
-#   permiso para los certificados, si la firma falló o si Apple rechazó la
-#   subida (el mensaje de altool está en el log). No se sube nada a medias.
-# Dónde ver el resultado: el Summary de cada trabajo; el .ipa y los símbolos
-#   quedan 90 días en Artifacts; el build, en App Store Connect → TestFlight.
+# Si falla: el trabajo 1 deja el video y el reporte de la prueba aunque falle;
+#   el 2 señala qué no compila o qué le falta al paquete; el 3, si la app no
+#   existe en App Store Connect, si la llave no tiene permiso para los
+#   certificados, si la firma falló o si Apple rechazó la subida (el mensaje
+#   de altool está en el log). No se sube nada a medias.
+# Dónde ver el resultado: el Summary de cada trabajo; las capturas y el video
+#   (30 días), el .ipa sin firmar (14 días) y el .ipa firmado con sus símbolos
+#   (90 días) en Artifacts; el build de TestFlight, en App Store Connect.
 # ─────────────────────────────────────────────────────────────────────────────
 name: iOS y TestFlight
 
@@ -66,8 +73,133 @@ env:
   SENTRY_PROJECT: '4512111263219792'
 
 jobs:
-  compilar:
-    name: Compilar para iOS (sin firmar)
+  simulador:
+    name: Simulador de iPhone (capturas y video)
+    # Solo a mano: con un tag no hace falta ver la app, y la Mac de GitHub
+    # cuesta diez veces más por minuto.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Comprobar Xcode
+        run: |
+          xcodebuild -version
+          version=$(xcodebuild -version | head -1 | awk '{print $2}')
+          mayor=${version%%.*}
+          if [ "$mayor" -lt "$XCODE_MINIMO" ]; then
+            echo "::error::Xcode $version: Apple exige Xcode $XCODE_MINIMO o más."
+            exit 1
+          fi
+          echo "### Xcode $version en macos-26, CocoaPods $(pod --version)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      # Flutter 3.44 enciende Swift Package Manager por omisión y, con un
+      # Podfile propio, mezcla las dos integraciones (la corrida 2 falló con
+      # «The sandbox is not in sync with the Podfile.lock»). El proyecto usa
+      # CocoaPods: ios/Podfile fija iOS 13.0 y la macro de geolocator.
+      - name: Usar CocoaPods, no Swift Package Manager
+        run: flutter config --no-enable-swift-package-manager
+
+      - name: Instalar dependencias
+        run: flutter pub get
+
+      # El iPhone con el iOS más nuevo que traiga la imagen. Se enciende antes
+      # de compilar para que flutter drive no espere.
+      - name: Elegir y encender el simulador
+        id: simulador
+        run: |
+          eleccion=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          datos = json.load(sys.stdin)["devices"]
+          candidatos = []
+          for runtime, dispositivos in datos.items():
+              if "iOS" not in runtime:
+                  continue
+              version = runtime.rsplit("iOS-", 1)[-1].replace("-", ".")
+              try:
+                  clave = tuple(int(parte) for parte in version.split("."))
+              except ValueError:
+                  clave = (0,)
+              for dispositivo in dispositivos:
+                  if dispositivo.get("isAvailable") and dispositivo["name"].startswith("iPhone"):
+                      candidatos.append((clave, dispositivo["name"], dispositivo["udid"], version))
+          candidatos.sort()
+          if candidatos:
+              _, nombre, udid, version = candidatos[-1]
+              print(f"{udid}\t{nombre}\t{version}")
+          ')
+          if [ -z "$eleccion" ]; then
+            echo "::error::La imagen no trae simuladores de iPhone."
+            exit 1
+          fi
+          udid=$(echo "$eleccion" | cut -f1)
+          nombre=$(echo "$eleccion" | cut -f2)
+          version=$(echo "$eleccion" | cut -f3)
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          echo "### 📱 Simulador: $nombre, iOS $version" >> "$GITHUB_STEP_SUMMARY"
+
+      # Graba el simulador mientras flutter drive compila la app en debug, la
+      # instala, la abre y recorre el Inicio, el catálogo y el detalle de un
+      # producto (integration_test/capturas_ios_test.dart); las capturas las
+      # guarda test_driver/capturas_driver.dart. El video termina con SIGINT.
+      # Pase o falle, el video y el reporte quedan en Artifacts.
+      - name: Compilar, instalar, abrir y recorrer la app
+        env:
+          UDID: ${{ steps.simulador.outputs.udid }}
+        run: |
+          mkdir -p build/resultados/capturas_ios
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force \
+            build/resultados/capturas_ios/recorrido.mp4 &
+          video=$!
+          codigo=0
+          flutter drive --driver=test_driver/capturas_driver.dart \
+            --target=integration_test/capturas_ios_test.dart -d "$UDID" \
+            || codigo=$?
+          kill -INT "$video" 2>/dev/null || true
+          wait "$video" 2>/dev/null || true
+          if [ "$codigo" -ne 0 ]; then
+            echo "::error::El recorrido en el simulador falló (código $codigo); ver el reporte y el video en Artifacts."
+            echo "### ❌ El recorrido en el simulador falló" >> "$GITHUB_STEP_SUMMARY"
+            exit "$codigo"
+          fi
+          {
+            echo "### ✅ Recorrido en el simulador: $(ls build/resultados/capturas_ios/*.png | wc -l | tr -d ' ') capturas y el video"
+            for captura in build/resultados/capturas_ios/*.png; do
+              echo "- $(basename "$captura")"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar las capturas y el video
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: capturas-simulador-iphone
+          path: build/resultados/capturas_ios/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Apagar el simulador
+        if: always()
+        env:
+          UDID: ${{ steps.simulador.outputs.udid }}
+        run: |
+          if [ -n "$UDID" ]; then
+            xcrun simctl shutdown "$UDID" || true
+          fi
+
+  dispositivo:
+    name: Dispositivo sin firmar (release)
     runs-on: macos-26
     timeout-minutes: 45
     outputs:
@@ -93,6 +225,9 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+
+      - name: Usar CocoaPods, no Swift Package Manager
+        run: flutter config --no-enable-swift-package-manager
 
       - name: Instalar dependencias
         run: flutter pub get
@@ -138,14 +273,26 @@ jobs:
           fi
           echo "### ✅ Paquete: solo iPhone, iOS $minimo o más, textos de permiso, cifrado exento, manifiesto de privacidad, $google" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Guardar el Podfile.lock
+      # Un .ipa es un zip con Payload/Runner.app. Sin firma no se instala en
+      # ningún iPhone: sirve para revisar el paquete y para medir su tamaño.
+      - name: Armar el .ipa sin firmar
+        run: |
+          rm -rf build/ios/sin-firma
+          mkdir -p build/ios/sin-firma/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ios/sin-firma/Payload/
+          (cd build/ios/sin-firma && zip -qr "pier-reposteria-sin-firma.ipa" Payload)
+          echo "### 📦 .ipa sin firmar: $(du -h build/ios/sin-firma/pier-reposteria-sin-firma.ipa | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar el .ipa sin firmar y el Podfile.lock
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: podfile-lock
-          path: ios/Podfile.lock
+          name: ipa-sin-firmar
+          path: |
+            build/ios/sin-firma/pier-reposteria-sin-firma.ipa
+            ios/Podfile.lock
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 14
 
       # Los secretos no se pueden consultar en el «if:» de un trabajo: este
       # paso los revisa (sin imprimirlos) y «testflight» lee su salida.
@@ -175,10 +322,10 @@ jobs:
 
   testflight:
     name: Firmar y subir a TestFlight
-    needs: compilar
+    needs: dispositivo
     # Solo con un tag v* (como la Release) y solo si están los secretos; sin
     # ellos sale «skipped», no en rojo.
-    if: ${{ github.ref_type == 'tag' && needs.compilar.outputs.hay_secretos == 'true' }}
+    if: ${{ github.ref_type == 'tag' && needs.dispositivo.outputs.hay_secretos == 'true' }}
     # El Environment «produccion» detiene el trabajo hasta que alguien con
     # permiso apruebe (Settings → Environments) y solo acepta tags v*.
     environment:
@@ -203,6 +350,9 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+
+      - name: Usar CocoaPods, no Swift Package Manager
+        run: flutter config --no-enable-swift-package-manager
 
       - name: Instalar dependencias
         run: flutter pub get

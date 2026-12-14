@@ -245,14 +245,36 @@ void main() {
 
   group('ios.yml', () {
     final flujo = _leer('.github/workflows/ios.yml');
+    final inicioDispositivo = flujo.indexOf('\n  dispositivo:');
     final inicioTestflight = flujo.indexOf('\n  testflight:');
-    final compilar = flujo.substring(flujo.indexOf('\n  compilar:'), inicioTestflight);
+    final simulador =
+        flujo.substring(flujo.indexOf('\n  simulador:'), inicioDispositivo);
+    final compilar = flujo.substring(inicioDispositivo, inicioTestflight);
     final testflight = flujo.substring(inicioTestflight);
 
     test('corre a mano y con los tags v*, en macos-26', () {
       expect(flujo, contains("tags: ['v*']"));
       expect(flujo, contains('workflow_dispatch:'));
-      expect('runs-on: macos-26'.allMatches(flujo), hasLength(2));
+      expect('runs-on: macos-26'.allMatches(flujo), hasLength(3));
+    });
+
+    test('simulador: solo a mano; instala, abre, recorre y graba', () {
+      expect(simulador, contains("if: github.event_name == 'workflow_dispatch'"));
+      expect(simulador, contains('xcrun simctl boot'));
+      expect(simulador, contains('recordVideo'));
+      expect(simulador, contains('--driver=test_driver/capturas_driver.dart'));
+      expect(simulador, contains('--target=integration_test/capturas_ios_test.dart'));
+      expect(simulador, contains('name: capturas-simulador-iphone'));
+      expect(simulador, contains('xcrun simctl shutdown'));
+      expect(File('test_driver/capturas_driver.dart').existsSync(), isTrue);
+      expect(File('integration_test/capturas_ios_test.dart').existsSync(), isTrue);
+    });
+
+    test('los tres trabajos usan CocoaPods, no Swift Package Manager', () {
+      expect(
+        'flutter config --no-enable-swift-package-manager'.allMatches(flujo),
+        hasLength(3),
+      );
     });
 
     test('usa la misma versión de Flutter que los demás flujos', () {
@@ -263,17 +285,21 @@ void main() {
       );
     });
 
-    test('compilar: release sin firmar, y dice si hay secretos', () {
+    test('dispositivo: release sin firmar, .ipa sin firma y si hay secretos',
+        () {
       expect(compilar, contains('flutter build ios --release --no-codesign'));
+      expect(compilar, contains('pier-reposteria-sin-firma.ipa'));
+      expect(compilar, contains('name: ipa-sin-firmar'));
       expect(compilar, contains('hay_secretos'));
       expect(RegExp('^    if:', multiLine: true).hasMatch(compilar), isFalse);
     });
 
     test('testflight: solo con tag, tras compilar, con aprobación y secretos',
         () {
-      expect(testflight, contains('needs: compilar'));
+      expect(testflight, contains('needs: dispositivo'));
       expect(testflight, contains("github.ref_type == 'tag'"));
-      expect(testflight, contains("needs.compilar.outputs.hay_secretos == 'true'"));
+      expect(testflight,
+          contains("needs.dispositivo.outputs.hay_secretos == 'true'"));
       expect(testflight, contains('name: produccion'));
       expect(testflight, contains('dart run tool/resumen_pruebas.dart version'));
     });

@@ -14,7 +14,11 @@
 #     producción. Sus ajustes de Pods salen de Pods-Runner.debug/.release
 #     (Flutter/Debug.xcconfig y Release.xcconfig), que son iguales.
 # Se instala solo en la computadora de GitHub (.github/workflows/ios.yml): no
-# hay Mac en el equipo, así que no se guarda Podfile.lock.
+# hay Mac en el equipo, así que no se guarda Podfile.lock. Flutter 3.44
+# enciende Swift Package Manager por omisión y, con este Podfile, mezclaba
+# las dos integraciones («The sandbox is not in sync with the
+# Podfile.lock»): el flujo corre antes
+# `flutter config --no-enable-swift-package-manager`.
 platform :ios, '13.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.

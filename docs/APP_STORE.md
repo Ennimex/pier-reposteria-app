@@ -27,11 +27,19 @@ Google Play está en [PLAY_STORE.md](PLAY_STORE.md).
   que recoge la app, sin rastreo. Los plugins traen el suyo.
 - **`ios.yml`**, en una Mac de GitHub (`macos-26`, Xcode 26, el que Apple exige
   desde el 28 de abril de 2026), con la misma versión de Flutter que los demás
-  flujos:
-  1. *Compilar para iOS (sin firmar)*: a mano y con cada tag `v*`. Comprueba
-     que todo compila y que el paquete cumple (solo iPhone, permisos, cifrado,
-     manifiesto), y dice si ya están los secretos de App Store Connect.
-  2. *Firmar y subir a TestFlight*: solo con un tag, solo si existen los
+  flujos y CocoaPods (sin Swift Package Manager, que Flutter 3.44 enciende por
+  omisión y chocaba con el Podfile):
+  1. *Simulador de iPhone (capturas y video)*: solo a mano. Compila la app
+     en debug, la instala y la abre en un simulador de iPhone, recorre el
+     Inicio, el catálogo y el detalle de un producto sin iniciar sesión
+     (`integration_test/capturas_ios_test.dart`, con el servidor real, solo
+     lectura) y deja las tres capturas y un video en Artifacts.
+  2. *Dispositivo sin firmar (release)*: a mano y con cada tag `v*`.
+     Comprueba que todo compila y que el paquete cumple (solo iPhone,
+     permisos, cifrado, manifiesto), guarda el `.ipa` sin firmar en
+     Artifacts y dice si ya están los secretos de App Store Connect.
+  3. *Firmar y subir a TestFlight*: escrito pero apagado hasta que existan
+     los secretos. Solo con un tag, solo si el 2 pasó, solo si existen los
      secretos y con la aprobación de `produccion`. Firma con la llave de API
      (sin contraseñas de Apple), pone un número de compilación mayor que el
      último de Apple y sube el `.ipa`.
@@ -42,6 +50,28 @@ Google Play está en [PLAY_STORE.md](PLAY_STORE.md).
   trae `default-flavor: prod` y Flutter lo aplica también en iOS, así que
   `flutter build ios` compila ese esquema (configuraciones `Debug-prod`,
   `Release-prod` y `Profile-prod`). No hay `dev` ni `staging` en iOS.
+
+## Compilar en GitHub sin cuenta de Apple
+
+1. Actions → **iOS y TestFlight** → *Run workflow* → rama `main` → *Run
+   workflow*. Corren *Simulador de iPhone* y *Dispositivo sin firmar* a la
+   vez; tardan de 15 a 25 minutos cada uno (la Mac de GitHub cuesta diez
+   veces más por minuto que Linux: no correrlo sin motivo). El trabajo de
+   TestFlight sale «skipped» porque no es un tag.
+2. En la página de la corrida, abajo, en **Artifacts**:
+   - `capturas-simulador-iphone`: `01_inicio.png`, `02_catalogo.png`,
+     `03_detalle.png`, `recorrido.mp4` (el video de todo el recorrido) y
+     `capturas_ios.json` (el reporte; si el recorrido falló, el detalle).
+     Duran 30 días.
+   - `ipa-sin-firmar`: `pier-reposteria-sin-firma.ipa` (no se instala en
+     ningún iPhone; sirve para revisar el paquete y su tamaño) y el
+     `Podfile.lock` que resolvió CocoaPods. Duran 14 días.
+3. El *Summary* de cada trabajo dice el simulador que se usó, qué cumple el
+   paquete y si ya están los secretos de App Store Connect.
+
+Las capturas del simulador no sirven para la ficha de la App Store (Apple
+pide las medidas de un iPhone de 6.9"), pero sí para ver la app en iPhone
+mientras no hay uno.
 
 ## Fechas
 
