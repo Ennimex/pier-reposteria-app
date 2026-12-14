@@ -9,7 +9,9 @@ class _AndroidFalso extends GeolocatorPlatform {
   bool servicioEncendido = true;
   LocationPermission permiso = LocationPermission.whileInUse;
   LocationPermission respuesta = LocationPermission.whileInUse;
+  LocationAccuracyStatus precision = LocationAccuracyStatus.precise;
   Exception? errorAlLeer;
+  int lecturas = 0;
   int solicitudes = 0;
   int ajustesAbiertos = 0;
 
@@ -26,9 +28,13 @@ class _AndroidFalso extends GeolocatorPlatform {
   }
 
   @override
+  Future<LocationAccuracyStatus> getLocationAccuracy() async => precision;
+
+  @override
   Future<Position> getCurrentPosition({
     LocationSettings? locationSettings,
   }) async {
+    lecturas++;
     final error = errorAlLeer;
     if (error != null) throw error;
     return Position(
@@ -96,6 +102,19 @@ void main() {
     expect(resultado.estado, EstadoUbicacion.sinPermisoParaSiempre);
     expect(android.solicitudes, 0);
     expect(android.ajustesAbiertos, 1);
+  });
+
+  // Android 12+: en el diálogo el cliente puede elegir «Aproximada»; el
+  // permiso queda concedido pero la posición trae kilómetros de error.
+  test('con solo la ubicación aproximada avisa y no lee la posición',
+      () async {
+    android.precision = LocationAccuracyStatus.reduced;
+
+    final resultado = await ubicador.ubicacionActual();
+
+    expect(resultado.estado, EstadoUbicacion.aproximada);
+    expect(resultado.lat, isNull);
+    expect(android.lecturas, 0);
   });
 
   test('con la ubicación del teléfono apagada no pide el permiso', () async {

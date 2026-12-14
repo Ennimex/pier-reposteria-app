@@ -4,7 +4,9 @@
 // repartidor llega a las coordenadas exactas. El permiso se pide en tiempo de
 // ejecución solo cuando el cliente toca «Usar mi ubicación», y la vista
 // explica antes para qué (docs/PERMISOS.md). Sin permiso la dirección se
-// guarda igual, escrita a mano.
+// guarda igual, escrita a mano. Si el teléfono comparte solo la ubicación
+// aproximada (Android 12+, iOS 14+: unos kilómetros de error) tampoco sirve
+// para llegar, así que no se guarda como si fuera exacta: se avisa.
 import 'package:geolocator/geolocator.dart';
 
 /// Cómo terminó el intento de leer la ubicación.
@@ -13,6 +15,9 @@ enum EstadoUbicacion {
   servicioApagado,
   sinPermiso,
   sinPermisoParaSiempre,
+
+  /// El cliente concedió solo la ubicación aproximada: no se guarda.
+  aproximada,
   fallo,
 }
 
@@ -54,6 +59,12 @@ class UbicadorDelTelefono implements Ubicador {
       if (permiso != LocationPermission.whileInUse &&
           permiso != LocationPermission.always) {
         return const ResultadoUbicacion(EstadoUbicacion.sinPermiso);
+      }
+      // Con «Aproximada» en el diálogo de Android 12+ el permiso también
+      // queda concedido, pero la posición trae kilómetros de error.
+      if (await Geolocator.getLocationAccuracy() ==
+          LocationAccuracyStatus.reduced) {
+        return const ResultadoUbicacion(EstadoUbicacion.aproximada);
       }
       final posicion = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(

@@ -92,6 +92,7 @@ void main() {
       EstadoUbicacion.servicioApagado: 'Activa la ubicación',
       EstadoUbicacion.sinPermiso: 'Sin permiso de ubicación',
       EstadoUbicacion.sinPermisoParaSiempre: 'Puedes darlo en Ajustes',
+      EstadoUbicacion.aproximada: 'solo la ubicación aproximada',
       EstadoUbicacion.fallo: 'No pudimos leer tu ubicación',
     };
     for (final MapEntry(key: estado, value: aviso) in avisos.entries) {
@@ -106,6 +107,12 @@ void main() {
       expect(form.estadoUbicacion, estado);
       expect(form.avisoUbicacion, contains(aviso), reason: '$estado');
       expect(cuerpo!.containsKey('lat'), isFalse, reason: '$estado');
+      expect(
+        form.ofreceAjustes,
+        estado == EstadoUbicacion.sinPermisoParaSiempre ||
+            estado == EstadoUbicacion.aproximada,
+        reason: '$estado',
+      );
     }
   });
 

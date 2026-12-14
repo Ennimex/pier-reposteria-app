@@ -13,7 +13,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:pier_reposteria/data/services/ubicacion_service.dart';
 import 'package:pier_reposteria/domain/models/direccion_model.dart';
 import 'package:pier_reposteria/ui/checkout/view_model/direccion_form_view_model.dart';
 import 'package:pier_reposteria/ui/checkout/widgets/tamano_animado.dart';
@@ -358,7 +357,8 @@ class _Campo extends StatelessWidget {
 }
 
 /// «Usar mi ubicación» y cómo terminó (#227). Si el permiso se negó para
-/// siempre, ofrece abrir los Ajustes de la app.
+/// siempre o el teléfono compartió solo la ubicación aproximada, ofrece
+/// abrir los Ajustes de la app.
 class _Ubicacion extends StatelessWidget {
   const _Ubicacion({required this.vm, required this.alUsar});
 
@@ -395,7 +395,7 @@ class _Ubicacion extends StatelessWidget {
                 style: const TextStyle(
                     fontSize: 12, color: AppColors.textSecondary)),
           ),
-        if (vm.estadoUbicacion == EstadoUbicacion.sinPermisoParaSiempre)
+        if (vm.ofreceAjustes)
           TextButton(
             onPressed: vm.abrirAjustes,
             child: const Text('Abrir Ajustes'),

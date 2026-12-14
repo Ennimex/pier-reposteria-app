@@ -102,4 +102,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(ubicador.ajustes, 1);
   });
+
+  testWidgets('con solo la ubicación aproximada avisa y ofrece los Ajustes',
+      (tester) async {
+    final ubicador =
+        _UbicadorFalso(const ResultadoUbicacion(EstadoUbicacion.aproximada));
+    await _montar(tester, ubicador);
+
+    await _tocarUsarUbicacion(tester);
+    await tester.tap(find.text('Continuar'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('solo la ubicación aproximada'),
+      findsOneWidget,
+    );
+    // Sigue sin coordenadas: el botón vuelve a ofrecer la ubicación.
+    expect(find.text('Usar mi ubicación'), findsOneWidget);
+    await tester.ensureVisible(find.text('Abrir Ajustes'));
+    await tester.tap(find.text('Abrir Ajustes'));
+    await tester.pumpAndSettle();
+    expect(ubicador.ajustes, 1);
+  });
 }

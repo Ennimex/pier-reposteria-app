@@ -59,6 +59,10 @@ class DireccionFormViewModel extends ChangeNotifier {
           'Sin permiso de ubicación: puedes guardar la dirección así.',
         EstadoUbicacion.sinPermisoParaSiempre =>
           'El permiso de ubicación está apagado. Puedes darlo en Ajustes.',
+        EstadoUbicacion.aproximada =>
+          'Tu teléfono compartió solo la ubicación aproximada y no sirve '
+          'para llegar. Escribe la dirección o da la ubicación precisa en '
+          'Ajustes.',
         EstadoUbicacion.fallo =>
           'No pudimos leer tu ubicación. Puedes guardar la dirección así.',
       };
@@ -80,7 +84,12 @@ class DireccionFormViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Abre los ajustes de la app para dar el permiso.
+  /// ¿El desenlace se arregla desde los Ajustes del teléfono?
+  bool get ofreceAjustes =>
+      _estadoUbicacion == EstadoUbicacion.sinPermisoParaSiempre ||
+      _estadoUbicacion == EstadoUbicacion.aproximada;
+
+  /// Abre los ajustes de la app para dar el permiso (o la precisión).
   Future<bool> abrirAjustes() => _ubicador.abrirAjustes();
 
   /// Tarifa de envío de la colonia elegida.
