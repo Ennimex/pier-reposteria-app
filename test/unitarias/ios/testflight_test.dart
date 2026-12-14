@@ -178,16 +178,17 @@ void main() {
   group('proyecto de Xcode', () {
     final proyecto = _leer('ios/Runner.xcodeproj/project.pbxproj');
 
-    test('solo iPhone (TARGETED_DEVICE_FAMILY = 1) en Debug, Release y Profile',
+    // Seis configuraciones: Debug, Release y Profile, y sus copias -prod.
+    test('solo iPhone (TARGETED_DEVICE_FAMILY = 1) en las seis configuraciones',
         () {
-      expect('TARGETED_DEVICE_FAMILY = 1;'.allMatches(proyecto), hasLength(3));
+      expect('TARGETED_DEVICE_FAMILY = 1;'.allMatches(proyecto), hasLength(6));
       expect(proyecto, isNot(contains('TARGETED_DEVICE_FAMILY = "1,2"')));
     });
 
     test('iOS 13.0 en Xcode y en el Podfile, lo que piden los plugins', () {
       expect(
         'IPHONEOS_DEPLOYMENT_TARGET = 13.0;'.allMatches(proyecto),
-        hasLength(3),
+        hasLength(6),
       );
       final podfile = _leer('ios/Podfile');
       expect(podfile, contains("platform :ios, '13.0'"));
@@ -217,6 +218,21 @@ void main() {
       }
       expect(proyecto, contains('PrivacyInfo.xcprivacy in Resources'));
       expect(proyecto, contains('path = PrivacyInfo.xcprivacy;'));
+    });
+
+    test('el esquema prod (default-flavor del pubspec) y sus configuraciones',
+        () {
+      expect(_leer('pubspec.yaml'), contains('default-flavor: prod'));
+      final esquema = _leer(
+        'ios/Runner.xcodeproj/xcshareddata/xcschemes/prod.xcscheme',
+      );
+      final podfile = _leer('ios/Podfile');
+      for (final nombre in ['Debug', 'Release', 'Profile']) {
+        expect(esquema, contains('buildConfiguration = "$nombre-prod"'));
+        expect(proyecto, contains('name = "$nombre-prod";'), reason: nombre);
+        expect(podfile, contains("'$nombre-prod' => "), reason: nombre);
+      }
+      expect(esquema, isNot(contains('buildConfiguration = "Release"')));
     });
 
     test('AppDelegate expone GIDClientID por el canal de ConfiguracionIos', () {

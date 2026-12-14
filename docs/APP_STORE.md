@@ -38,7 +38,10 @@ Google Play está en [PLAY_STORE.md](PLAY_STORE.md).
 - **Botón de Google en iPhone**: mientras no esté el cliente de iOS (paso 3),
   «Continuar con Google» muestra un aviso y la app sigue abierta; sin eso, el
   SDK de Google la cerraría.
-- Sin sabores: en iOS la app apunta siempre a producción.
+- Un solo esquema en Xcode, `prod`, que apunta a producción: `pubspec.yaml`
+  trae `default-flavor: prod` y Flutter lo aplica también en iOS, así que
+  `flutter build ios` compila ese esquema (configuraciones `Debug-prod`,
+  `Release-prod` y `Profile-prod`). No hay `dev` ni `staging` en iOS.
 
 ## Fechas
 

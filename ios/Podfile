@@ -8,6 +8,11 @@
 #     ubicación solo mientras se usa (docs/PERMISOS.md); sin esta macro el
 #     plugin exigiría también el texto de «siempre» en Info.plist y Apple lo
 #     preguntaría en la revisión.
+#   · las configuraciones del esquema «prod» (Debug-prod, Release-prod y
+#     Profile-prod): pubspec.yaml trae default-flavor: prod y Flutter exige
+#     en iOS un esquema con ese nombre; es el único sabor de iOS y apunta a
+#     producción. Sus ajustes de Pods salen de Pods-Runner.debug/.release
+#     (Flutter/Debug.xcconfig y Release.xcconfig), que son iguales.
 # Se instala solo en la computadora de GitHub (.github/workflows/ios.yml): no
 # hay Mac en el equipo, así que no se guarda Podfile.lock.
 platform :ios, '13.0'
@@ -19,6 +24,9 @@ project 'Runner', {
   'Debug' => :debug,
   'Profile' => :release,
   'Release' => :release,
+  'Debug-prod' => :debug,
+  'Profile-prod' => :release,
+  'Release-prod' => :release,
 }
 
 def flutter_root
