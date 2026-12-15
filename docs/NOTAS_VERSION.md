@@ -6,6 +6,40 @@ caracteres). Las notas de la Release de GitHub salen aparte, de los commits
 desde el tag anterior (`tool/resumen/release.dart`; ver
 [LIBERACION.md](LIBERACION.md)).
 
+## 2.6.3 (14)
+
+Vuelve a funcionar **agregar al carrito**; lo único que sigue bloqueado
+mientras el backend tenga las llaves de prueba de Stripe es **pagar**. Se
+envía a Play cuando Google apruebe la 2.6.2 (13); la ficha no cambia.
+
+- **Solo el pago bloqueado** (`ComprasProvider.pagoBloqueado`): el «+» del
+  catálogo y de la búsqueda, «Añadir» del detalle con la hoja «¿Caliente o
+  fría?», el «+» de los recomendados y de Favoritos, «Agregar» de Novedades
+  y «Reordenar» del perfil vuelven a la normalidad, sin «Próximamente».
+  «Proceder al Pago» sigue deshabilitado con «Próximamente», y el checkout y
+  su ruta siguen cerrados con la nota. La decisión es la misma:
+  `GET /pagos/config` al abrir y al volver a primer plano, solo `pk_live_`
+  abre; dev y staging no bloquean nada.
+- **La nota** del detalle, del carrito y del checkout ahora dice «Pronto
+  podrás pagar desde la app. Mientras tanto, haz tu pedido en sucursal o
+  escríbenos por WhatsApp.», con punto final (#406).
+- **Favoritos:** la tarjeta ya no desborda 4 px por abajo en un celular de
+  360 dp: el texto toma lo que necesita y la foto cede, como en el catálogo
+  (#405), con prueba de regresión a 320, 360, 384 y 411 dp con la letra
+  normal, al 130 % y al 200 %.
+
+### Play Console, «Novedades de esta versión» (es-419, 411 caracteres)
+
+```
+<es-419>
+Ya puedes armar tu carrito.
+• Agrega pasteles, postres y bebidas al carrito desde el catálogo, el detalle, tus favoritos y las novedades; elige el tamaño y, en bebidas, caliente o fría.
+• Repite un pedido anterior desde tu perfil.
+• El pago desde la app llega pronto. Mientras tanto, haz tu pedido en sucursal o escríbenos por WhatsApp desde la app.
+• La tarjeta de Favoritos ya no se corta en pantallas chicas.
+</es-419>
+```
+
 ## 2.6.2 (13)
 
 La primera versión para **producción** en Google Play (acceso otorgado el 14
@@ -22,11 +56,12 @@ todo lo de la 2.6.1 y, además:
   tarjeta 4242 siguen igual. Cuando Pedro ponga las llaves reales, las compras
   se abren solas, sin publicar otra versión.
 - **Qué queda bloqueado** (visible, deshabilitado y con «Próximamente», que
-  TalkBack lee así): el «+» del catálogo (cuadrícula y lista), «Añadir» del
-  detalle y el «+» de sus recomendados, el «+» de Favoritos, «Agregar» de
-  Novedades, «Reordenar» del perfil, «Proceder al Pago», el checkout y su
-  ruta, y la hoja «¿Caliente o fría?» (que ya no se abre). «Avísame» de los
-  productos agotados sigue funcionando.
+  TalkBack lee así; desde la 2.6.3 solo el pago, ver arriba): el «+» del
+  catálogo (cuadrícula y lista), «Añadir» del detalle y el «+» de sus
+  recomendados, el «+» de Favoritos, «Agregar» de Novedades, «Reordenar» del
+  perfil, «Proceder al Pago», el checkout y su ruta, y la hoja «¿Caliente o
+  fría?» (que ya no se abre). «Avísame» de los productos agotados sigue
+  funcionando.
 - **Nota con WhatsApp** en el detalle de producto, en el carrito y en el
   checkout: «Pronto podrás pedir y pagar desde la app. Mientras tanto, haz tu
   pedido en sucursal o escríbenos por WhatsApp», con el botón que abre

@@ -57,8 +57,10 @@ del 26-nov.
 ### Ficha mientras las compras están bloqueadas (desde la 2.6.2, 14-dic-2026)
 
 La 2.6.2 (13) sale a producción con las compras bloqueadas (ver
-[LIBERACION.md](LIBERACION.md) y `lib/data/services/compras_service.dart`): la
-ficha no debe prometer pedidos ni pagos en línea. Textos para pegar en Play
+[LIBERACION.md](LIBERACION.md) y `lib/ui/core/state/compras_provider.dart`): la
+ficha no debe prometer pedidos ni pagos en línea. Desde la 2.6.3 (14) el
+carrito sí se arma y solo el pago sigue bloqueado; la ficha no cambia
+hasta que se abra el pago. Textos para pegar en Play
 Console (el usuario los cambia; nada se envía desde el repositorio). Cuando se
 desbloqueen las compras, se vuelve a los textos anteriores (están en el
 historial de Play Console).
