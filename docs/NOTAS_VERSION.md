@@ -28,13 +28,13 @@ envía a Play cuando Google apruebe la 2.6.2 (13); la ficha no cambia.
   (#405), con prueba de regresión a 320, 360, 384 y 411 dp con la letra
   normal, al 130 % y al 200 %.
 
-### Play Console, «Novedades de esta versión» (es-419, 411 caracteres)
+### Play Console, «Novedades de esta versión» (es-419, 435 caracteres)
 
 ```
 <es-419>
 Ya puedes armar tu carrito.
 • Agrega pasteles, postres y bebidas al carrito desde el catálogo, el detalle, tus favoritos y las novedades; elige el tamaño y, en bebidas, caliente o fría.
-• Repite un pedido anterior desde tu perfil.
+• Vuelve a llenar el carrito con un pedido anterior desde tu perfil.
 • El pago desde la app llega pronto. Mientras tanto, haz tu pedido en sucursal o escríbenos por WhatsApp desde la app.
 • La tarjeta de Favoritos ya no se corta en pantallas chicas.
 </es-419>
