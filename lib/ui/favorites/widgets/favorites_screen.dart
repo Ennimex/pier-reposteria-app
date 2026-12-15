@@ -413,6 +413,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   static String _idTarjeta(Product p) => 'favorito-${p.id}';
 
+  // La parte del alto de la celda que toca al texto de la tarjeta cuando
+  // cabe; el resto es de la foto (#405).
+  static const double _parteDelTexto = 0.42;
+
   /// Abre el detalle de [p]; al volver se recargan los favoritos (pudo
   /// quitarlo). Antes le quita el foco al buscador: al volver, el teclado no
   /// se abre solo (#280).
@@ -447,174 +451,183 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   offset: const Offset(0, 4))
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 58,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ClipRRect(
-                      borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(20)),
-                      // La foto vuela al detalle (misma etiqueta de siempre,
-                      // producto-img-<id>) enderezando sus esquinas; si llega
-                      // de internet aparece con un fundido corto. Es la foto
-                      // reducida de la tarjeta (FotoDeTarjeta), la misma que
-                      // pintan el vuelo y la miniatura del carrito.
-                      child: FotoProductoHero(
-                        productoId: p.id,
-                        imagenUrl: p.imagenUrl,
-                        radio: const BorderRadius.vertical(
-                            top: Radius.circular(20)),
-                        child: FotoDeTarjeta(
-                          p.imagenUrl,
-                          frameBuilder: (_, foto, cuadro, sincrona) =>
-                              FotoQueAparece(
-                                  foto: foto, cuadro: cuadro, sincrona: sincrona),
-                          errorBuilder: (_, _, _) => ColoredBox(
-                            color: AppColors.pierArena,
-                            child: Icon(LucideIcons.cake,
-                                color: AppColors.pierVerde, size: 36),
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (p.agotado)
-                      Positioned(
-                        top: 10, left: 10,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: AppColors.textSecondary,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(LucideIcons.ban,
-                                  color: Colors.white, size: 9),
-                              SizedBox(width: 3),
-                              Text('Agotado',
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 8,
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 0.2)),
-                            ],
-                          ),
-                        ),
-                      ),
-                    Positioned(
-                      top: 10, right: 10,
-                      // El corazón se aprieta al tocarlo (quitarlo es
-                      // inmediato: la tarjeta se va).
-                      child: PresionEscala(
-                        escala: AppMovimiento.escalaPresionChica,
-                        child: GestureDetector(
-                          onTap: () => unawaited(_quitarFavorito(p)),
-                          child: Container(
-                            width: 34, height: 34,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.12),
-                                    blurRadius: 6)
-                              ],
-                            ),
-                            child: const Icon(Icons.favorite_rounded,
-                                color: Colors.red, size: 18),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                flex: 42,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          // La foto y el texto se reparten el alto de la celda 58 % / 42 %.
+          // Si al texto no le alcanza su parte (pantallas angostas o letra
+          // del sistema grande), toma lo que necesita y la foto cede el
+          // resto: antes el reparto era fijo y en un celular de 360 de ancho
+          // se desbordaba 4.4 px por abajo (#405; igual que el catálogo, #362).
+          child: LayoutBuilder(
+            builder: (_, celda) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppColors.pierVerde.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(6),
+                      ClipRRect(
+                        borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(20)),
+                        // La foto vuela al detalle (misma etiqueta de siempre,
+                        // producto-img-<id>) enderezando sus esquinas; si llega
+                        // de internet aparece con un fundido corto. Es la foto
+                        // reducida de la tarjeta (FotoDeTarjeta), la misma que
+                        // pintan el vuelo y la miniatura del carrito.
+                        child: FotoProductoHero(
+                          productoId: p.id,
+                          imagenUrl: p.imagenUrl,
+                          radio: const BorderRadius.vertical(
+                              top: Radius.circular(20)),
+                          child: FotoDeTarjeta(
+                            p.imagenUrl,
+                            frameBuilder: (_, foto, cuadro, sincrona) =>
+                                FotoQueAparece(
+                                    foto: foto, cuadro: cuadro, sincrona: sincrona),
+                            errorBuilder: (_, _, _) => ColoredBox(
+                              color: AppColors.pierArena,
+                              child: Icon(LucideIcons.cake,
+                                  color: AppColors.pierVerde, size: 36),
+                            ),
+                          ),
                         ),
-                        child: Text(p.categoria,
-                            style: TextStyle(
-                                fontSize: 10,
-                                color: AppColors.pierVerde,
-                                fontWeight: FontWeight.w600)),
                       ),
-                      Text(p.nombre,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: AppColors.textPrimary),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
+                      if (p.agotado)
+                        Positioned(
+                          top: 10, left: 10,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: AppColors.textSecondary,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Flexible(
-                                  child: Text(
-                                    '\$${precioFinal.toStringAsFixed(0)}',
+                                Icon(LucideIcons.ban,
+                                    color: Colors.white, size: 9),
+                                SizedBox(width: 3),
+                                Text('Agotado',
                                     style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w900,
-                                        color: tienePromo
-                                            ? Colors.red.shade600
-                                            : AppColors.textPrimary),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                if (tienePromo) ...[
-                                  const SizedBox(width: 5),
-                                  Flexible(
-                                    child: Text(
-                                      '\$${p.precio.toStringAsFixed(0)}',
-                                      style: TextStyle(
-                                          fontSize: 11,
-                                          color: AppColors.textSecondary
-                                              .withValues(alpha: 0.5),
-                                          decoration:
-                                              TextDecoration.lineThrough),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
+                                        color: Colors.white,
+                                        fontSize: 8,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 0.2)),
                               ],
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          _BotonAgregar(
-                            producto: p,
-                            onTap: (botonContext) => _addToCart(p, botonContext),
+                        ),
+                      Positioned(
+                        top: 10, right: 10,
+                        // El corazón se aprieta al tocarlo (quitarlo es
+                        // inmediato: la tarjeta se va).
+                        child: PresionEscala(
+                          escala: AppMovimiento.escalaPresionChica,
+                          child: GestureDetector(
+                            onTap: () => unawaited(_quitarFavorito(p)),
+                            child: Container(
+                              width: 34, height: 34,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.12),
+                                      blurRadius: 6)
+                                ],
+                              ),
+                              child: const Icon(Icons.favorite_rounded,
+                                  color: Colors.red, size: 18),
+                            ),
                           ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: celda.maxWidth,
+                    minHeight: celda.maxHeight * _parteDelTexto,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppColors.pierVerde.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(p.categoria,
+                              style: TextStyle(
+                                  fontSize: 10,
+                                  color: AppColors.pierVerde,
+                                  fontWeight: FontWeight.w600)),
+                        ),
+                        Text(p.nombre,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                color: AppColors.textPrimary),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      '\$${precioFinal.toStringAsFixed(0)}',
+                                      style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w900,
+                                          color: tienePromo
+                                              ? Colors.red.shade600
+                                              : AppColors.textPrimary),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  if (tienePromo) ...[
+                                    const SizedBox(width: 5),
+                                    Flexible(
+                                      child: Text(
+                                        '\$${p.precio.toStringAsFixed(0)}',
+                                        style: TextStyle(
+                                            fontSize: 11,
+                                            color: AppColors.textSecondary
+                                                .withValues(alpha: 0.5),
+                                            decoration:
+                                                TextDecoration.lineThrough),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            _BotonAgregar(
+                              producto: p,
+                              onTap: (botonContext) => _addToCart(p, botonContext),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
