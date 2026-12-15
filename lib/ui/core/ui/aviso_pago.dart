@@ -1,9 +1,9 @@
-// lib/ui/core/ui/aviso_compras.dart
+// lib/ui/core/ui/aviso_pago.dart
 //
-// Nota que acompaña a los botones bloqueados del detalle de producto, del
-// carrito y del checkout mientras las compras están cerradas
-// (ComprasProvider, 2.6.2): dice qué hacer mientras tanto y abre WhatsApp
-// con el mismo enlace que usa Contacto.
+// Nota que acompaña al botón de pagar bloqueado en el detalle de producto,
+// el carrito y el checkout mientras el pago está cerrado (ComprasProvider):
+// dice qué hacer mientras tanto y abre WhatsApp con el mismo enlace que usa
+// Contacto.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
@@ -12,8 +12,8 @@ import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/whatsapp.dart';
 import 'package:provider/provider.dart';
 
-class AvisoComprasProximamente extends StatelessWidget {
-  const AvisoComprasProximamente({this.margen = EdgeInsets.zero, super.key});
+class AvisoPagoProximamente extends StatelessWidget {
+  const AvisoPagoProximamente({this.margen = EdgeInsets.zero, super.key});
 
   /// Texto del botón que abre WhatsApp.
   static const String textoWhatsApp = 'Escríbenos por WhatsApp';

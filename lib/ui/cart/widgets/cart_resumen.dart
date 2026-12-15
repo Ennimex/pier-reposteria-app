@@ -10,7 +10,7 @@ import 'package:pier_reposteria/ui/cart/view_model/cart_view_model.dart';
 import 'package:pier_reposteria/ui/checkout/widgets/tamano_animado.dart';
 import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
-import 'package:pier_reposteria/ui/core/ui/aviso_compras.dart';
+import 'package:pier_reposteria/ui/core/ui/aviso_pago.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/core/ui/precios_carrito.dart';
 
@@ -18,16 +18,16 @@ class CartResumen extends StatelessWidget {
   const CartResumen({
     required this.viewModel,
     required this.onPagar,
-    this.bloqueado = false,
+    this.pagoBloqueado = false,
     super.key,
   });
 
   final CartViewModel viewModel;
   final VoidCallback onPagar;
 
-  /// Compras bloqueadas (2.6.2): la nota con WhatsApp y el botón
-  /// deshabilitado con «Próximamente». Lo que hay en el carrito se queda.
-  final bool bloqueado;
+  /// Pago bloqueado: la nota con WhatsApp y el botón deshabilitado con
+  /// «Próximamente». Lo que hay en el carrito se queda.
+  final bool pagoBloqueado;
 
   @override
   Widget build(BuildContext context) {
@@ -101,26 +101,32 @@ class CartResumen extends StatelessWidget {
                     fontSize: 11,
                     color: AppColors.textSecondary.withValues(alpha: 0.5))),
           ),
-          if (bloqueado) ...[
+          if (pagoBloqueado) ...[
             const SizedBox(height: 16),
-            const AvisoComprasProximamente(),
+            const AvisoPagoProximamente(),
           ],
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
             height: 54,
             child: ElevatedButton.icon(
-              onPressed: bloqueado ? null : onPagar,
+              onPressed: pagoBloqueado ? null : onPagar,
               icon: Icon(
-                  bloqueado ? LucideIcons.clock : LucideIcons.creditCard,
-                  color: bloqueado ? AppColors.textSecondary : Colors.white,
+                  pagoBloqueado
+                      ? LucideIcons.clock
+                      : LucideIcons.creditCard,
+                  color: pagoBloqueado
+                      ? AppColors.textSecondary
+                      : Colors.white,
                   size: 20),
               label: Text(
-                  bloqueado ? ComprasProvider.proximamente : 'Proceder al Pago',
+                  pagoBloqueado
+                      ? ComprasProvider.proximamente
+                      : 'Proceder al Pago',
                   style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: bloqueado
+                      color: pagoBloqueado
                           ? AppColors.textSecondary
                           : Colors.white)),
               style: ElevatedButton.styleFrom(

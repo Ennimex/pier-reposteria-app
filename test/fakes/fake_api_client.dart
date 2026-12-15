@@ -51,8 +51,8 @@ class FakeApiClient implements ApiClient {
   void expirarSesion() => _sesionExpirada.add(null);
 
   /// Lo que la app pide al montarse y casi ninguna prueba configura: la
-  /// llave pública de Stripe (ComprasProvider, 2.6.2) viene real, así las
-  /// compras quedan abiertas salvo que la prueba responda otra cosa.
+  /// llave pública de Stripe (ComprasProvider) viene real, así el pago queda
+  /// abierto salvo que la prueba responda otra cosa.
   static const Map<String, dynamic> porOmision = {
     ApiConstants.stripeConfig: {
       'success': true,

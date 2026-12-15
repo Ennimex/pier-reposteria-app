@@ -17,9 +17,9 @@ Future<void> main() => Monitoreo.arrancar(_arrancarApp);
 // pantalla, Android la marca como congelada a los 5 s. La llave pública de
 // Stripe no se precarga para el pago: el checkout la recibe en cada intento
 // (POST /pagos/crear-intent) y PasarelaStripe la aplica antes de abrir la
-// hoja. ComprasProvider sí la pide al abrir (para saber si las compras van
-// bloqueadas, 2.6.2), pero sin esperarla: la primera pantalla no depende
-// de esa respuesta.
+// hoja. ComprasProvider sí la pide al abrir (para saber si el pago va
+// bloqueado), pero sin esperarla: la primera pantalla no depende de esa
+// respuesta.
 Future<void> _arrancarApp() async {
   WidgetsFlutterBinding.ensureInitialized();
   registrarLicenciasDeFuentes();

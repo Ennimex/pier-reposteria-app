@@ -13,7 +13,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/domain/models/publicacion.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
-import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/cargando_alta.dart';
 import 'package:pier_reposteria/ui/core/ui/foto_producto.dart';
@@ -471,13 +470,10 @@ class _BotonAgregarState extends State<BotonAgregar> {
     final enCurso = _agregando ||
         context.select<CartProvider, bool>(
             (c) => c.agregando(widget.productoId));
-    // Compras bloqueadas (2.6.2): deshabilitado y con «Próximamente».
-    final bloqueado =
-        context.watch<ComprasProvider?>()?.bloqueadas ?? false;
     return SizedBox(
     width: double.infinity,
     child: FilledButton(
-      onPressed: enCurso || bloqueado ? null : () => unawaited(_agregar()),
+      onPressed: enCurso ? null : () => unawaited(_agregar()),
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.pierVerdeRelleno,
         minimumSize: const Size(0, 36),
@@ -486,7 +482,7 @@ class _BotonAgregarState extends State<BotonAgregar> {
       // Mientras va el alta, muestra que está cargando (#395).
       child: enCurso
           ? const CargandoAlta(tamano: 16)
-          : Text(bloqueado ? ComprasProvider.proximamente : 'Agregar'),
+          : const Text('Agregar'),
     ),
   );
   }

@@ -18,7 +18,6 @@ import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/ui/auth/widgets/login_screen.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
-import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
 import 'package:pier_reposteria/ui/core/state/navigation_provider.dart';
 import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
@@ -115,8 +114,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       _avisarme(p);
       return false;
     }
-    // Compras bloqueadas (2.6.2): el botón ya no hace nada.
-    if (context.read<ComprasProvider?>()?.bloqueadas ?? false) return false;
     final auth = Provider.of<AuthProvider>(context, listen: false);
     if (!auth.isAuthenticated) {
       soltarFoco();
@@ -965,29 +962,19 @@ class _BotonAgregarState extends State<_BotonAgregar>
   @override
   Widget build(BuildContext context) {
     final agotado = widget.producto.agotado;
-    // Compras bloqueadas (2.6.2): se ve, no hace nada y TalkBack lo lee
-    // como «Próximamente»; «Avísame» sigue.
-    final bloqueado = !agotado &&
-        (context.watch<ComprasProvider?>()?.bloqueadas ?? false);
-    final boton = PresionEscala(
+    return PresionEscala(
       escala: AppMovimiento.escalaPresionChica,
       child: GestureDetector(
-        onTap: bloqueado ? null : () => unawaited(_alTocar()),
+        onTap: () => unawaited(_alTocar()),
         child: ScaleTransition(
           scale: agotado ? kAlwaysCompleteAnimation : _control.drive(_pulso),
           child: Container(
             width: 36, height: 36,
             decoration: BoxDecoration(
-              color: agotado
-                  ? AppColors.pierDorado
-                  : bloqueado
-                      ? AppColors.textSecondary.withValues(alpha: 0.45)
-                      : AppColors.pierVerdeRelleno,
+              color: agotado ? AppColors.pierDorado : AppColors.pierVerdeRelleno,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: bloqueado
-                ? const Icon(LucideIcons.clock, color: Colors.white, size: 22)
-                : agotado
+            child: agotado
                 // La campana cuelga de arriba y se mece.
                 ? RotationTransition(
                     turns: _control.drive(_vaiven),
@@ -1016,17 +1003,6 @@ class _BotonAgregarState extends State<_BotonAgregar>
           ),
         ),
       ),
-    );
-    if (!bloqueado) return boton;
-    // Nodo propio: la tarjeta de alrededor también es tocable y, si no,
-    // TalkBack fundiría «Próximamente» con el nombre del producto.
-    return Semantics(
-      container: true,
-      button: true,
-      enabled: false,
-      label: ComprasProvider.proximamente,
-      excludeSemantics: true,
-      child: boton,
     );
   }
 }

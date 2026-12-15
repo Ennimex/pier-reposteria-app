@@ -286,11 +286,12 @@ class _CartScreenState extends State<CartScreen> {
           desplazamiento: const Offset(0, AppMovimiento.distanciaLarga),
           child: CartResumen(
             viewModel: _vm,
-            // Compras bloqueadas (2.6.2): sin pago, con la nota.
-            bloqueado:
-                context.watch<ComprasProvider?>()?.bloqueadas ?? false,
+            // Pago bloqueado: sin pago, con la nota.
+            pagoBloqueado:
+                context.watch<ComprasProvider?>()?.pagoBloqueado ?? false,
             onPagar: () {
-              if (context.read<ComprasProvider?>()?.bloqueadas ?? false) {
+              if (context.read<ComprasProvider?>()?.pagoBloqueado ??
+                  false) {
                 return;
               }
               Navigator.push(

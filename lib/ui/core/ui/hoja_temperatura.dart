@@ -12,7 +12,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/data/api_exception.dart';
 import 'package:pier_reposteria/domain/models/temperatura.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
-import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/themes/app_movimiento.dart';
@@ -57,10 +56,6 @@ Future<String?> agregarConTemperatura(
   Temperatura? temperatura,
   double Function(double precioDeLista)? conPromocion,
 }) async {
-  // Compras bloqueadas (2.6.2): ni alta ni hoja.
-  if (context.read<ComprasProvider?>()?.bloqueadas ?? false) {
-    return ComprasProvider.avisoCorto;
-  }
   try {
     return await _esperarAvisando(context, nombre, agregar(temperatura));
   } on EligeTemperaturaException catch (pedida) {

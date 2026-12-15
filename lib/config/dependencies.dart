@@ -137,16 +137,15 @@ List<SingleChildWidget> dependencias(ApiClient api) => [
       ChangeNotifierProvider(
         create: (context) => AuthProvider(auth: context.read()),
       ),
-      // Compras bloqueadas en producción mientras Stripe siga con llaves de
-      // prueba (2.6.2): nace al montar, revisa al abrir y al volver.
+      // Pago bloqueado en producción mientras Stripe siga con llaves de
+      // prueba: nace al montar, revisa al abrir y al volver.
       ChangeNotifierProvider<ComprasProvider>(
         lazy: false,
         create: (context) =>
             ComprasProvider(pagos: context.read())..iniciar(),
       ),
       ChangeNotifierProvider(
-        create: (context) =>
-            CartProvider(repo: context.read(), compras: context.read()),
+        create: (context) => CartProvider(repo: context.read()),
       ),
       ChangeNotifierProvider(
         create: (context) => ProductProvider(repo: context.read()),

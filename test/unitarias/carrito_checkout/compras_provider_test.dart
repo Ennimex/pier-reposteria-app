@@ -1,8 +1,9 @@
-// test/unitarias/carrito_checkout/compras_provider_test.dart — el bloqueo de
-// compras (2.6.2): en producción decide con la llave pública de Stripe que da
+// test/unitarias/carrito_checkout/compras_provider_test.dart — el bloqueo del
+// pago: en producción decide con la llave pública de Stripe que da
 // GET /pagos/config (pk_live_ abre; pk_test_, vacía o sin respuesta bloquea),
 // al abrir la app y al volver a primer plano; en dev y staging no bloquea ni
-// pregunta. CartProvider, con el bloqueo, no manda altas al servidor.
+// pregunta. Desde la 2.6.3 solo bloquea el pago: CartProvider agrega al
+// carrito aunque la llave sea de prueba.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
@@ -39,16 +40,17 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('ComprasProvider en producción', () {
-    test('empieza bloqueado y una llave pk_live_ lo abre', () async {
+    test('empieza con el pago bloqueado y una llave pk_live_ lo abre',
+        () async {
       final api = FakeApiClient(); // por omisión responde pk_live_prueba
       final compras = _enProduccion(api);
       var avisos = 0;
       compras.addListener(() => avisos++);
-      expect(compras.bloqueadas, isTrue);
+      expect(compras.pagoBloqueado, isTrue);
 
       await compras.revisar();
 
-      expect(compras.bloqueadas, isFalse);
+      expect(compras.pagoBloqueado, isFalse);
       expect(avisos, 1);
       expect(_peticiones(api), 1);
     });
@@ -62,7 +64,7 @@ void main() {
 
       await compras.revisar();
 
-      expect(compras.bloqueadas, isTrue);
+      expect(compras.pagoBloqueado, isTrue);
       expect(avisos, 0, reason: 'no cambió: no avisa');
     });
 
@@ -71,7 +73,7 @@ void main() {
         ..responder(ApiConstants.stripeConfig, {'success': true});
       final compras = _enProduccion(api);
       await compras.revisar();
-      expect(compras.bloqueadas, isTrue);
+      expect(compras.pagoBloqueado, isTrue);
     });
 
     test('si el servidor rechaza la llamada, bloqueado', () async {
@@ -79,14 +81,14 @@ void main() {
         ..fallar(ApiConstants.stripeConfig, 'Servidor caído');
       final compras = _enProduccion(api);
       await compras.revisar();
-      expect(compras.bloqueadas, isTrue);
+      expect(compras.pagoBloqueado, isTrue);
     });
 
     test('sin red (la petición lanza), bloqueado y sin lanzar', () async {
       final compras =
           ComprasProvider(pagos: _PagosSinRed(), ambiente: Ambiente.prod);
       await compras.revisar();
-      expect(compras.bloqueadas, isTrue);
+      expect(compras.pagoBloqueado, isTrue);
     });
 
     test('se vuelve a bloquear si la llave deja de ser real', () async {
@@ -95,12 +97,12 @@ void main() {
       var avisos = 0;
       compras.addListener(() => avisos++);
       await compras.revisar();
-      expect(compras.bloqueadas, isFalse);
+      expect(compras.pagoBloqueado, isFalse);
 
       api.responder(ApiConstants.stripeConfig, _llave('pk_test_abc'));
       await compras.revisar();
 
-      expect(compras.bloqueadas, isTrue);
+      expect(compras.pagoBloqueado, isTrue);
       expect(avisos, 2);
     });
 
@@ -112,7 +114,12 @@ void main() {
       await Future.wait([compras.revisar(), compras.revisar()]);
 
       expect(_peticiones(api), 1);
-      expect(compras.bloqueadas, isFalse);
+      expect(compras.pagoBloqueado, isFalse);
+    });
+
+    test('la nota termina en punto (#406)', () {
+      expect(ComprasProvider.aviso, endsWith('WhatsApp.'));
+      expect(ComprasProvider.aviso, startsWith('Pronto podrás pagar'));
     });
   });
 
@@ -130,7 +137,7 @@ void main() {
         await compras.revisar();
 
         expect(compras.enProduccion, isFalse);
-        expect(compras.bloqueadas, isFalse);
+        expect(compras.pagoBloqueado, isFalse);
         expect(_peticiones(api), 0);
         compras.dispose();
       });
@@ -144,7 +151,7 @@ void main() {
     final compras = _enProduccion(api)..iniciar();
     await tester.pump();
     expect(_peticiones(api), 1);
-    expect(compras.bloqueadas, isTrue);
+    expect(compras.pagoBloqueado, isTrue);
 
     // Pedro puso la llave real; el cliente regresa a la app.
     api.responder(ApiConstants.stripeConfig, _llave('pk_live_real'));
@@ -154,11 +161,11 @@ void main() {
     await tester.pump();
 
     expect(_peticiones(api), 2);
-    expect(compras.bloqueadas, isFalse);
+    expect(compras.pagoBloqueado, isFalse);
     compras.dispose();
   });
 
-  group('CartProvider con las compras bloqueadas', () {
+  group('CartProvider con el pago bloqueado (desde la 2.6.3 sí agrega)', () {
     final producto = Product(
       id: '61',
       nombre: 'Moka',
@@ -168,41 +175,33 @@ void main() {
       imagenUrl: '',
     );
 
-    test('addItem devuelve el aviso y no llama al servidor', () async {
-      final api = FakeApiClient()
-        ..responder(ApiConstants.stripeConfig, _llave('pk_test_abc'))
-        ..responder(ApiConstants.carrito, {'success': true});
-      final compras = _enProduccion(api);
-      await compras.revisar();
-      final cart = CartProvider(
-        repo: CarritoRepositoryRemote(api: api),
-        compras: compras,
-      );
-
-      final resultado = await cart.addItem(producto);
-
-      expect(resultado, ComprasProvider.avisoCorto);
-      expect(api.llamo(ApiConstants.carrito, metodo: 'POST-Auth'), isFalse);
-      expect(api.llamo(ApiConstants.carrito), isFalse);
-      expect(cart.agregando('61'), isFalse);
-    });
-
-    test('con la llave real agrega como siempre', () async {
-      final api = FakeApiClient()
-        ..responder(ApiConstants.carrito, {
+    for (final (caso, api) in [
+      (
+        'con la llave de prueba',
+        FakeApiClient()
+          ..responder(ApiConstants.stripeConfig, _llave('pk_test_abc')),
+      ),
+      (
+        'sin respuesta de /pagos/config',
+        FakeApiClient()..fallar(ApiConstants.stripeConfig, 'Servidor caído'),
+      ),
+    ]) {
+      test('$caso, addItem manda el alta al servidor', () async {
+        api.responder(ApiConstants.carrito, {
           'success': true,
           'carrito': {'items': <Object>[]},
         });
-      final compras = _enProduccion(api);
-      await compras.revisar();
-      final cart = CartProvider(
-        repo: CarritoRepositoryRemote(api: api),
-        compras: compras,
-      );
+        final compras = _enProduccion(api);
+        await compras.revisar();
+        expect(compras.pagoBloqueado, isTrue);
+        final cart = CartProvider(repo: CarritoRepositoryRemote(api: api));
 
-      await cart.addItem(producto);
+        final resultado = await cart.addItem(producto);
 
-      expect(api.llamo(ApiConstants.carrito), isTrue);
-    });
+        expect(resultado, isNull);
+        expect(api.llamo(ApiConstants.carrito, metodo: 'POST-Auth'), isTrue);
+        expect(cart.agregando('61'), isFalse);
+      });
+    }
   });
 }

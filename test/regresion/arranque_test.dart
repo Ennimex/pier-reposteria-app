@@ -44,7 +44,7 @@ void main() {
     expect(find.byType(SplashScreen), findsOneWidget);
     expect(find.text('Pier Repostería'), findsOneWidget);
     // Desde la 2.6.2 la llave sí se pide al abrir (ComprasProvider decide si
-    // las compras van bloqueadas), pero la primera pantalla no la espera: el
+    // el pago va bloqueado), pero la primera pantalla no la espera: el
     // splash ya se dibujó sin respuesta. (Con el certificado fijado, la
     // petición no pasa por este cliente falso, así que no se cuenta aquí.)
     expect(tester.takeException(), isNull);

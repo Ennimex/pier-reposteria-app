@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
-import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
 import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/cargando_alta.dart';
@@ -459,11 +458,6 @@ class _BotonAgregarState extends State<_BotonAgregar>
   void _alTocar() {
     // Mientras va el alta de este producto, no acepta otro toque (#395).
     if (context.read<CartProvider>().agregando(widget.producto.id)) return;
-    // Compras bloqueadas (2.6.2): el «+» no hace nada; «Avísame» sigue.
-    if (!widget.producto.agotado &&
-        (context.read<ComprasProvider?>()?.bloqueadas ?? false)) {
-      return;
-    }
     widget.onTap(context);
     if (!widget.producto.agotado || AppMovimiento.reducido(context)) return;
     var campana = _campana;
@@ -500,24 +494,18 @@ class _BotonAgregarState extends State<_BotonAgregar>
     final agregando =
         context.select<CartProvider, bool>((c) => c.agregando(producto.id));
     final agotado = producto.agotado;
-    // Compras bloqueadas (2.6.2): el botón se ve, pero no hace nada y
-    // TalkBack lo lee como «Próximamente»; «Avísame» sigue.
-    final bloqueado = !agotado &&
-        (context.watch<ComprasProvider?>()?.bloqueadas ?? false);
     final icono = agotado
         ? LucideIcons.bellRing
-        : bloqueado
-            ? LucideIcons.clock
-            : enCarrito ? LucideIcons.check : LucideIcons.plus;
+        : enCarrito ? LucideIcons.check : LucideIcons.plus;
     // El rebote de la pantalla va siempre en el mismo lugar del árbol (en
     // reposo, escala 1): cuando llega con el primer alta, el botón no se
     // vuelve a montar y su cambio + → palomita se alcanza a ver.
-    final boton = ScaleTransition(
+    return ScaleTransition(
       scale: widget.animacion ?? kAlwaysCompleteAnimation,
       child: PresionEscala(
         escala: AppMovimiento.escalaPresionChica,
         child: GestureDetector(
-          onTap: bloqueado ? null : _alTocar,
+          onTap: _alTocar,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             width: compacto ? 34 : null,
@@ -526,15 +514,8 @@ class _BotonAgregarState extends State<_BotonAgregar>
                 ? null
                 : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-                color: agotado
-                    ? AppColors.pierDorado
-                    : bloqueado
-                        ? AppColors.textSecondary.withValues(alpha: 0.45)
-                        : AppColors.pierVerdeRelleno,
+                color: agotado ? AppColors.pierDorado : AppColors.pierVerdeRelleno,
                 borderRadius: BorderRadius.circular(compacto ? 10 : 12)),
-            // Bloqueado, en lista y en cuadrícula, solo cambia el ícono (el
-            // texto «Próximamente» no cabe en el renglón de la lista); TalkBack
-            // lo lee por la etiqueta de abajo.
             child: agotado && !compacto
                 ? Row(
                     mainAxisSize: MainAxisSize.min,
@@ -564,17 +545,6 @@ class _BotonAgregarState extends State<_BotonAgregar>
           ),
         ),
       ),
-    );
-    if (!bloqueado) return boton;
-    // Nodo propio: la tarjeta de alrededor también es tocable y, si no,
-    // TalkBack fundiría «Próximamente» con el nombre del producto.
-    return Semantics(
-      container: true,
-      button: true,
-      enabled: false,
-      label: ComprasProvider.proximamente,
-      excludeSemantics: true,
-      child: boton,
     );
   }
 }

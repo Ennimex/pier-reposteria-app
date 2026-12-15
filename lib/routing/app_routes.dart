@@ -103,7 +103,7 @@ class AppRoutes {
     String initialLocation = splash,
   }) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    // Compras bloqueadas (2.6.2): el checkout tampoco se abre por ruta.
+    // Pago bloqueado: el checkout tampoco se abre por ruta.
     final compras = context.read<ComprasProvider?>();
 
     return GoRouter(
@@ -132,9 +132,10 @@ class AppRoutes {
             loc == comandas;
 
         if (isProtected && !isAuth) return login;
-        // Compras bloqueadas (2.6.2): con sesión, el checkout tampoco se
-        // abre por ruta.
-        if (loc == checkout && (compras?.bloqueadas ?? false)) return main;
+        // Pago bloqueado: con sesión, el checkout tampoco se abre por ruta.
+        if (loc == checkout && (compras?.pagoBloqueado ?? false)) {
+          return main;
+        }
 
         // El repartidor tiene su propio shell: si cae en el shell de cliente
         // (p. ej. desde el splash), lo mandamos a su panel de entregas.

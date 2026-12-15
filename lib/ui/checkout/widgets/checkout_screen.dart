@@ -29,7 +29,7 @@ import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
 import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
-import 'package:pier_reposteria/ui/core/ui/aviso_compras.dart';
+import 'package:pier_reposteria/ui/core/ui/aviso_pago.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:provider/provider.dart';
 
@@ -293,10 +293,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     context
       ..watch<TemaProvider>()
       ..select<CartProvider, double>((c) => c.totalAmount);
-    // Compras bloqueadas (2.6.2): si se llegó aquí (p. ej. con un renglón
-    // que agregó Alexa), solo la nota; no hay pago.
-    if (context.watch<ComprasProvider?>()?.bloqueadas ?? false) {
-      return _bloqueado();
+    // Pago bloqueado: si se llegó aquí (p. ej. por la ruta), solo la nota;
+    // no hay pago.
+    if (context.watch<ComprasProvider?>()?.pagoBloqueado ?? false) {
+      return _pagoBloqueado();
     }
 
     return Scaffold(
@@ -457,9 +457,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  /// La pantalla con las compras bloqueadas: la nota con WhatsApp y el
-  /// botón de pagar deshabilitado con «Próximamente».
-  Widget _bloqueado() => Scaffold(
+  /// La pantalla con el pago bloqueado: la nota con WhatsApp y el botón
+  /// de pagar deshabilitado con «Próximamente».
+  Widget _pagoBloqueado() => Scaffold(
         backgroundColor: AppColors.pierArena,
         appBar: AppBar(
           title: const Text('Finalizar Pedido',
@@ -472,7 +472,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         body: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const AvisoComprasProximamente(),
+            const AvisoPagoProximamente(),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,

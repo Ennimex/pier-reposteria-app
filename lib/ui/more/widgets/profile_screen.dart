@@ -9,7 +9,6 @@ import 'package:pier_reposteria/domain/models/order_model.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
-import 'package:pier_reposteria/ui/core/state/compras_provider.dart';
 import 'package:pier_reposteria/ui/core/state/navigation_provider.dart';
 import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
@@ -63,8 +62,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // Vuelve a agregar los productos de un pedido al carrito y lleva al carrito.
   Future<void> _reordenar(String pedidoId) async {
-    // Compras bloqueadas (2.6.2): la píldora ya no hace nada.
-    if (context.read<ComprasProvider?>()?.bloqueadas ?? false) return;
     final cart = context.read<CartProvider>();
     final promociones = context.read<ProductProvider>();
     // Repite la temperatura; si el pedido no la tenía, la hoja pregunta
@@ -541,10 +538,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required bool reordenando,
     required VoidCallback onReordenar,
   }) {
-    // Compras bloqueadas (2.6.2): «Reordenar» se ve, deshabilitada y con
-    // «Próximamente».
-    final bloqueado =
-        context.watch<ComprasProvider?>()?.bloqueadas ?? false;
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -630,16 +623,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             // La píldora se hunde al tocarla (mientras reordena no recibe el
             // toque: no se hunde); el ícono y el texto cambian en sitio y su
             // ancho se ajusta sin saltos.
-            Semantics(
-              container: true,
-              button: true,
-              enabled: !reordenando && !bloqueado,
-              child: IgnorePointer(
-              ignoring: reordenando || bloqueado,
+            IgnorePointer(
+              ignoring: reordenando,
               child: PresionEscala(
                 escala: AppMovimiento.escalaPresionChica,
                 child: GestureDetector(
-                  onTap: reordenando || bloqueado ? null : onReordenar,
+                  onTap: reordenando ? null : onReordenar,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 12, vertical: 8),
@@ -670,29 +659,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         strokeWidth: 2,
                                         color: AppColors.pierVerde),
                                   )
-                                : Icon(
-                                    bloqueado
-                                        ? LucideIcons.clock
-                                        : LucideIcons.rotateCcw,
-                                    key: ValueKey<String>(bloqueado
-                                        ? 'proximamente'
-                                        : 'reordenar'),
+                                : const Icon(LucideIcons.rotateCcw,
+                                    key: ValueKey<String>('reordenar'),
                                     size: 14,
                                     color: AppColors.textSecondary),
                           ),
                           const SizedBox(width: 4),
                           CambioAnimado(
                             child: Text(
-                                reordenando
-                                    ? 'Agregando…'
-                                    : bloqueado
-                                        ? ComprasProvider.proximamente
-                                        : 'Reordenar',
-                                key: ValueKey<String>(reordenando
-                                    ? 'agregando'
-                                    : bloqueado
-                                        ? 'proximamente'
-                                        : 'reordenar'),
+                                reordenando ? 'Agregando…' : 'Reordenar',
+                                key: ValueKey<bool>(reordenando),
                                 style: const TextStyle(
                                     fontSize: 12,
                                     color: AppColors.textSecondary,
@@ -703,7 +679,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                 ),
-              ),
               ),
             ),
           ]),
