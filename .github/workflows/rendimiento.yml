@@ -185,6 +185,8 @@ jobs:
       # propio entorno: no lo comparte con ningún otro.
       - name: Levantar el entorno aislado
         uses: ./.github/actions/entorno-aislado
+        with:
+          ssh-key: ${{ secrets.BACKEND_DEPLOY_KEY }}
 
       # La misma versión de k6 en todas las corridas.
       - name: Instalar k6
@@ -305,6 +307,8 @@ jobs:
       # propio entorno: no lo comparte con ningún otro.
       - name: Levantar el entorno aislado
         uses: ./.github/actions/entorno-aislado
+        with:
+          ssh-key: ${{ secrets.BACKEND_DEPLOY_KEY }}
 
       # El mismo APK que usa monkey (esfuerzo.yml): versión de producción en
       # modo de depuración, apuntando a la API del contenedor. Al arrancar, la

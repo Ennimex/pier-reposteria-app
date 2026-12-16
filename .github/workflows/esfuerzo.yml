@@ -128,6 +128,8 @@ jobs:
       # 3000 de esta computadora, que el emulador ve como 10.0.2.2.
       - name: Levantar el entorno aislado
         uses: ./.github/actions/entorno-aislado
+        with:
+          ssh-key: ${{ secrets.BACKEND_DEPLOY_KEY }}
 
       # Arma el APK de la versión de producción (sin --flavor), que queda en
       # build/app/outputs/flutter-apk/app-prod-debug.apk, apuntando a la API
@@ -286,6 +288,8 @@ jobs:
       # propio entorno: no lo comparte con ningún otro.
       - name: Levantar el entorno aislado
         uses: ./.github/actions/entorno-aislado
+        with:
+          ssh-key: ${{ secrets.BACKEND_DEPLOY_KEY }}
 
       # La misma versión de k6 en todas las corridas.
       - name: Instalar k6

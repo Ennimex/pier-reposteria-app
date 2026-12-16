@@ -140,6 +140,8 @@ jobs:
       # emulador ve como 10.0.2.2.
       - name: Levantar el entorno de liberación
         uses: ./.github/actions/entorno-aislado
+        with:
+          ssh-key: ${{ secrets.BACKEND_DEPLOY_KEY }}
 
       # El candidato de liberación: la app en modo release (compilada, con
       # el código reducido y sin herramientas de depuración, como la que se

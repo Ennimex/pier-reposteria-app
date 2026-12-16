@@ -107,6 +107,8 @@ jobs:
     name: Integración
     needs: aceptacion
     uses: ./.github/workflows/integracion.yml
+    # La llave del backend privado (BACKEND_DEPLOY_KEY) para el entorno aislado
+    secrets: inherit
 
   regresion:
     name: Regresión
@@ -122,6 +124,8 @@ jobs:
     name: Rendimiento
     needs: [integracion, regresion]
     uses: ./.github/workflows/rendimiento.yml
+    # La llave del backend privado (BACKEND_DEPLOY_KEY) para el entorno aislado
+    secrets: inherit
     # El arranque en frío descarga el APK de develop que guardó otra corrida:
     # además de leer el código, lee los artefactos de Actions.
     permissions:
@@ -134,6 +138,8 @@ jobs:
     name: Esfuerzo
     needs: [integracion, regresion]
     uses: ./.github/workflows/esfuerzo.yml
+    # La llave del backend privado (BACKEND_DEPLOY_KEY) para el entorno aislado
+    secrets: inherit
     with:
       completo: ${{ inputs.completo == true }}
 

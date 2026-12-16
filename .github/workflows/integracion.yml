@@ -223,6 +223,8 @@ jobs:
       # contenedores (.github/actions/entorno-aislado).
       - name: Levantar el entorno aislado
         uses: ./.github/actions/entorno-aislado
+        with:
+          ssh-key: ${{ secrets.BACKEND_DEPLOY_KEY }}
 
       # Corre las pruebas de test/api/ contra la API del contenedor. Un
       # flutter test normal las omite (dart_test.yaml: necesitan el entorno),
@@ -356,6 +358,8 @@ jobs:
       # 10.0.2.2.
       - name: Levantar el entorno aislado
         uses: ./.github/actions/entorno-aislado
+        with:
+          ssh-key: ${{ secrets.BACKEND_DEPLOY_KEY }}
 
       # Después, el celular virtual de esta vuelta de la matriz (los pasos son
       # los de las pruebas rápidas). Cada celular guarda su AVD en la caché

@@ -8,10 +8,20 @@
 # falla y deja las bitácoras de los contenedores en
 # build/resultados/entorno_logs.txt para el artefacto del job.
 #
-# Uso, después de descargar el código de la app:
+# Uso, después de descargar el código de la app (una acción compuesta no lee
+# secretos: cada workflow le pasa la llave):
 #   - uses: ./.github/actions/entorno-aislado
+#     with:
+#       ssh-key: ${{ secrets.BACKEND_DEPLOY_KEY }}
 name: Entorno aislado de pruebas
 description: Descarga el backend al commit fijo y levanta la API y su base en contenedores.
+
+inputs:
+  ssh-key:
+    description: >-
+      Llave de despliegue de solo lectura del repositorio del backend (el
+      secreto BACKEND_DEPLOY_KEY). El backend es privado desde diciembre de 2026.
+    required: true
 
 runs:
   using: composite
@@ -24,14 +34,17 @@ runs:
       shell: bash
       run: echo "commit=$(tr -d '[:space:]' < docker/backend.version)" >> "$GITHUB_OUTPUT"
 
-    # El repositorio del backend es público: no hace falta ninguna llave. Se
-    # descarga en .backend/ (Git lo ignora), donde lo busca el script.
+    # El repositorio del backend es privado: se descarga por SSH con su llave
+    # de despliegue de solo lectura («CI de la app, solo lectura»), que solo
+    # abre ese repositorio. Se descarga en .backend/ (Git lo ignora), donde
+    # lo busca el script; la llave no se queda en la configuración de Git.
     - name: Descargar el backend al commit fijo
       uses: actions/checkout@v7
       with:
         repository: PedroRubioo/pier-reposteria-backend
         ref: ${{ steps.backend.outputs.commit }}
         path: .backend
+        ssh-key: ${{ inputs.ssh-key }}
         persist-credentials: false
 
     # Construye las imágenes, enciende la base y la API y espera a que las dos
