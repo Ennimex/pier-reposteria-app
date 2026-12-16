@@ -6,6 +6,47 @@ caracteres). Las notas de la Release de GitHub salen aparte, de los commits
 desde el tag anterior (`tool/resumen/release.dart`; ver
 [LIBERACION.md](LIBERACION.md)).
 
+## 2.6.4 (15)
+
+«Reportar» ya funciona **dentro de la app** y se puede **bloquear** al autor
+de una reseña (#407). Google Play lo pide para el contenido que publican los
+usuarios. El backend no cambia: la app usa las rutas de reportes que ya tenía
+(`reportesContenidoRoutes.js`).
+
+- **Reportar** en las reseñas de otros clientes (detalle del producto y
+  «Opiniones») y en los comentarios de Novedades (la tarjeta y la hoja de
+  comentarios): una hoja con los cinco motivos del backend (contenido
+  ofensivo, spam o publicidad, datos personales, fuera de tema, otro) y un
+  detalle opcional de hasta 500 caracteres. Va a `POST /resenas/:id/reportes`
+  o `POST /publicaciones/comentarios/:id/reportes` y el personal lo atiende en
+  el panel web (Atención a clientes, Reportes). Al enviarlo dice «Gracias, el
+  equipo lo revisará.»; si ya lo había reportado, lo dice; si falla (muchos
+  reportes seguidos, ya no publicado, sin conexión), el aviso queda en la hoja
+  para intentarlo de nuevo. Sin sesión pide iniciarla. Ya no se abre la app de
+  correo: se quitó lo que armaba el correo de #328.
+- **Bloquear a este usuario**, junto a «Reportar» en las reseñas de otros
+  clientes, con confirmación: sus reseñas dejan de verse en el detalle y en
+  «Opiniones» (también en su resumen de estrellas). Se guarda solo en el
+  celular y por cuenta: lo que bloquea una cuenta no le oculta nada a otra en
+  el mismo celular. Solo con sesión.
+- **Usuarios bloqueados** en Mi Perfil, bajo «Editar perfil», para
+  desbloquear.
+- «Opiniones» ya no pide `/resenas/mis-resenas` para saber cuáles son del
+  cliente: cada reseña trae `usuario_id`.
+- Queda para después (#408): bloquear en los comentarios de Novedades y en las
+  reseñas destacadas del Inicio, que no traen el id del autor.
+
+### Play Console, «Novedades de esta versión» (es-419, 300 caracteres)
+
+```
+<es-419>
+Más control sobre lo que ves.
+• Reporta una reseña o un comentario desde la app: elige el motivo y, si quieres, cuéntanos más. El equipo de Pier lo revisará.
+• Bloquea a un usuario desde sus reseñas y deja de verlas en tu celular.
+• Desbloquéalo cuando quieras en Mi Perfil, en «Usuarios bloqueados».
+</es-419>
+```
+
 ## 2.6.3 (14)
 
 Vuelve a funcionar **agregar al carrito**; lo único que sigue bloqueado

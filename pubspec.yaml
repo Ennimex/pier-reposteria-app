@@ -1,7 +1,7 @@
 name: pier_reposteria
 description: "A new Flutter project."
 publish_to: 'none'
-version: 2.6.3+14
+version: 2.6.4+15
 
 environment:
   sdk: ^3.10.8
