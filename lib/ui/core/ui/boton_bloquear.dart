@@ -60,6 +60,10 @@ Future<bool> confirmarBloqueo(
   return si ?? false;
 }
 
+/// [texto] terminado en punto, sin repetirlo: «Ana G.» ya lo trae (en el
+/// Samsung salía «Bloqueaste a Alexander H.. Ya no…»).
+String conPunto(String texto) => texto.endsWith('.') ? texto : '$texto.';
+
 /// El aviso después de bloquear a [nombre].
 String avisoBloqueado(String nombre) =>
-    'Bloqueaste a ${quienSeBloquea(nombre)}. Ya no verás sus reseñas.';
+    'Bloqueaste a ${conPunto(quienSeBloquea(nombre))} Ya no verás sus reseñas.';

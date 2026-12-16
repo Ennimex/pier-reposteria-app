@@ -12,6 +12,7 @@ import 'package:pier_reposteria/domain/models/usuario_bloqueado.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/ui/boton_bloquear.dart';
 import 'package:pier_reposteria/ui/more/view_model/usuarios_bloqueados_view_model.dart';
 import 'package:provider/provider.dart';
 
@@ -34,7 +35,7 @@ class UsuariosBloqueadosScreen extends StatefulWidget {
 
   /// El aviso al desbloquear a [nombre].
   static String avisoDesbloqueado(String nombre) =>
-      'Desbloqueaste a $nombre.';
+      'Desbloqueaste a ${conPunto(nombre)}';
 
   /// «Desde el 15/12/2026».
   static String desde(DateTime fecha) {
