@@ -46,6 +46,13 @@ class PublicacionNoDisponibleException extends ApiException {
   const PublicacionNoDisponibleException(super.message);
 }
 
+/// El cliente ya había reportado esa reseña o ese comentario (#407): 409
+/// `YA_REPORTADO` del backend. No es un error: el equipo ya lo está
+/// revisando.
+class YaReportadoException extends ApiException {
+  const YaReportadoException(super.message) : super(codigo: 'YA_REPORTADO');
+}
+
 /// La entrega ya estaba entregada al confirmarla (desde otro teléfono, o un
 /// reintento cuyo primer envío sí llegó): el backend rechaza el paso
 /// repetido con «No se puede pasar de "entregada" a "entregada"» (#270).

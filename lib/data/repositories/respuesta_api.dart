@@ -19,3 +19,16 @@ Map<String, dynamic> exigirExito(
   if (codigo == 'SESION_INVALIDA') throw SesionInvalidaException(mensaje);
   throw ApiException(mensaje, codigo: codigo);
 }
+
+/// La respuesta de POST .../reportes (#407): nada si se envió;
+/// YaReportadoException si ya lo había reportado (409 `YA_REPORTADO`); si
+/// no, lo mismo que [exigirExito] (403 el propio, 404 ya no publicado, 429
+/// demasiados seguidos, sin conexión).
+void exigirReporte(Map<String, dynamic> respuesta) {
+  if (respuesta['success'] != true && respuesta['codigo'] == 'YA_REPORTADO') {
+    throw YaReportadoException(
+      respuesta['message']?.toString() ?? 'Ya lo habías reportado',
+    );
+  }
+  exigirExito(respuesta, 'No se pudo enviar el reporte');
+}

@@ -1,16 +1,18 @@
-// test/unitarias/resenas/reporte_resena_test.dart — «Reportar» la reseña de
-// otro cliente por correo (#328): a quién va, qué dice y en cuáles se ofrece.
-import 'dart:convert';
-
+// test/unitarias/resenas/reporte_resena_test.dart — «Reportar» (#328, dentro
+// de la app desde #407) y «Bloquear a este usuario» (#407) en las reseñas:
+// en cuáles se ofrecen, qué manda POST /resenas/:id/reportes y qué pasa con
+// cada respuesta, y que las reseñas de un bloqueado dejan de verse solo
+// para la cuenta que lo bloqueó, en «Opiniones» y en el detalle.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
-import 'package:pier_reposteria/config/business_info.dart';
-import 'package:pier_reposteria/data/repositories/configuracion_repository_remote.dart';
+import 'package:pier_reposteria/data/api_exception.dart';
+import 'package:pier_reposteria/data/repositories/bloqueos_repository_local.dart';
 import 'package:pier_reposteria/data/repositories/demanda_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/favoritos_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/productos_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/resenas_repository_remote.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
+import 'package:pier_reposteria/domain/models/reporte_contenido.dart';
 import 'package:pier_reposteria/domain/models/resena_producto.dart';
 import 'package:pier_reposteria/ui/products/view_model/product_detail_view_model.dart';
 import 'package:pier_reposteria/ui/reviews/view_model/product_reviews_view_model.dart';
@@ -19,264 +21,355 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../fakes/fake_api_client.dart';
 
-ResenaProducto _resena({
-  String id = '7',
-  String comentario = 'Llegó aplastado y nadie respondió',
-  String titulo = 'Mala experiencia',
-  String usuarioId = '',
-}) =>
-    ResenaProducto(
-      id: id,
-      rating: 2,
-      titulo: titulo,
-      comentario: comentario,
-      verificada: false,
-      utilCount: 0,
-      autorNombre: 'Luis',
-      autorApellido: 'Pérez',
-      creadaEn: DateTime(2026, 11, 3, 10),
-      usuarioId: usuarioId,
-    );
+final String _reporte2 = ApiConstants.reportarResena('2');
 
-Uri _correo({ResenaProducto? resena, String? emailContacto}) =>
-    ReporteResena.correo(
-      resena: resena ?? _resena(),
-      productoId: '36',
-      productoNombre: 'Fresa Matcha Bliss',
-      emailContacto: emailContacto,
-    );
+/// Una reseña de [autor] (su `usuario_id`), con [estrellas].
+Map<String, dynamic> _json(int id, String autor, {int estrellas = 5}) => {
+  'id': id,
+  'usuario_id': int.parse(autor),
+  'rating': estrellas,
+  'comentario': 'Reseña $id',
+  'autor_nombre': autor == '8' ? 'Luis' : 'Cliente $autor',
+  'autor_apellido': autor == '8' ? 'Pérez' : '',
+};
+
+/// Cuatro reseñas del producto 36: la 1 es de la cuenta 1, la 2 y la 3 de
+/// Luis (8), la 4 de la cuenta 9.
+FakeApiClient _backend() => FakeApiClient(
+  respuestas: {
+    ApiConstants.resenasPorProducto('36'): {
+      'success': true,
+      'resenas': [
+        _json(1, '1'),
+        _json(2, '8', estrellas: 1),
+        _json(3, '8', estrellas: 1),
+        _json(4, '9', estrellas: 4),
+      ],
+    },
+    ApiConstants.misUtiles('36'): {'success': true, 'ids': <int>[]},
+    ApiConstants.productoById('36'): {
+      'success': true,
+      'producto': {'reviews': 4, 'rating_promedio': '2.8'},
+      'resenas': [_json(2, '8'), _json(4, '9'), _json(1, '1')],
+    },
+    ApiConstants.favoritosIds: {'success': true, 'ids': <int>[]},
+    ApiConstants.recomendaciones('36'): {
+      'success': true,
+      'recomendaciones': <Object>[],
+    },
+  },
+);
+
+ProductReviewsViewModel _opiniones(
+  FakeApiClient api, {
+  BloqueosRepositoryLocal? bloqueos,
+}) => ProductReviewsViewModel(
+  repo: ResenasRepositoryRemote(api: api),
+  productoId: '36',
+  bloqueosRepo: bloqueos,
+);
+
+final Product _pastel = Product(
+  id: '36',
+  nombre: 'Fresa Matcha Bliss',
+  precio: 320,
+  imagenUrl: '',
+  descripcion: '',
+  categoria: 'Pasteles',
+);
+
+ProductDetailViewModel _detalle(
+  FakeApiClient api, {
+  BloqueosRepositoryLocal? bloqueos,
+}) => ProductDetailViewModel(
+  producto: _pastel,
+  productosRepo: ProductosRepositoryRemote(api: api),
+  favoritosRepo: FavoritosRepositoryRemote(api: api),
+  resenasRepo: ResenasRepositoryRemote(api: api),
+  demandaRepo: DemandaRepositoryRemote(api: api),
+  bloqueosRepo: bloqueos,
+);
+
+ResenaProducto _de(String autor, {String id = '7'}) =>
+    ResenaProducto.fromJson(_json(int.parse(id), autor));
+
+List<String> _ids(List<ResenaProducto> resenas) =>
+    resenas.map((r) => r.id).toList();
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  group('ReporteResena.correo', () {
-    test('va al contacto del negocio con el asunto de la reseña', () {
-      final correo = _correo(emailContacto: 'hola@pier.mx');
-
-      expect(correo.scheme, 'mailto');
-      expect(correo.path, 'hola@pier.mx');
-      expect(correo.queryParameters['subject'],
-          'Reportar reseña #7 de Fresa Matcha Bliss');
-    });
-
-    test('sin correo en la configuración usa el de respaldo', () {
-      expect(_correo().path, BusinessInfo.email);
-      expect(_correo(emailContacto: '   ').path, BusinessInfo.email);
-    });
-
-    test('el cuerpo trae el producto, la reseña y la línea del motivo', () {
-      final cuerpo = _correo().queryParameters['body']!;
-
-      expect(cuerpo, contains('Producto: Fresa Matcha Bliss (id 36)'));
-      expect(cuerpo, contains('Reseña: #7'));
-      expect(cuerpo, contains('Autor: Luis P.'));
-      expect(cuerpo, contains('Fecha: 03/11/2026'));
-      expect(cuerpo, contains('Estrellas: 2 de 5'));
-      expect(cuerpo, contains('Título: Mala experiencia'));
-      expect(cuerpo, contains('Texto: Llegó aplastado y nadie respondió'));
-      expect(cuerpo.trimRight(), endsWith('Motivo:'));
-    });
-
-    test('sin título, autor ni fecha no inventa datos', () {
-      const resena = ResenaProducto(
-        id: '9',
-        rating: 5,
-        titulo: '',
-        comentario: 'Rico',
-        verificada: true,
-        utilCount: 0,
-        autorNombre: '',
-        autorApellido: '',
-      );
-      final cuerpo = _correo(resena: resena).queryParameters['body']!;
-
-      expect(cuerpo, isNot(contains('Título:')));
-      expect(cuerpo, contains('Autor: Sin nombre'));
-      expect(cuerpo, contains('Fecha: Sin fecha'));
-    });
-
-    test('los espacios van como %20, no como «+»', () {
-      final texto = _correo().toString();
-
-      expect(texto, contains('subject=Reportar%20rese%C3%B1a%20%237'));
-      expect(texto, isNot(contains('+')));
-    });
-
-    test('recorta el texto largo a 500 caracteres con «…»', () {
-      final largo = 'a' * 499 + '😀' * 10;
-      final cuerpo = _correo(resena: _resena(comentario: largo))
-          .queryParameters['body']!;
-      final texto = cuerpo
-          .split('\n')
-          .firstWhere((l) => l.startsWith('Texto: '))
-          .substring('Texto: '.length);
-
-      expect(texto.runes.length, ReporteResena.maxTexto + 1);
-      expect(texto, endsWith('😀…'));
-      expect(ReporteResena.recortar('  corto  '), 'corto');
-    });
-
-    test('el aviso sin app de correo dice a dónde escribir', () {
-      expect(ReporteResena.sinAppDeCorreo('hola@pier.mx'),
-          contains('Escribe a hola@pier.mx'));
-    });
-  });
-
-  group('ReporteResena.esDeOtroCliente', () {
+  group('ReporteResena', () {
     test('sin sesión todas son de otros', () {
       expect(
-          ReporteResena.esDeOtroCliente(autorId: '', conSesion: false), isTrue);
+        ReporteResena.esDeOtroCliente(autorId: '', conSesion: false),
+        isTrue,
+      );
     });
 
     test('con sesión, solo las de otro autor conocido', () {
       bool deOtro(String autor, String? yo) => ReporteResena.esDeOtroCliente(
-          autorId: autor, conSesion: true, usuarioSesion: yo);
+        autorId: autor,
+        conSesion: true,
+        usuarioSesion: yo,
+      );
 
       expect(deOtro('8', '7'), isTrue);
       expect(deOtro('7', '7'), isFalse);
       expect(deOtro('', '7'), isFalse);
       expect(deOtro('8', null), isFalse);
     });
+
+    test('bloquear: solo con sesión y en las de otro autor conocido', () {
+      bool bloqueable(String autor, {bool sesion = true}) =>
+          ReporteResena.sePuedeBloquear(
+            autorId: autor,
+            conSesion: sesion,
+            usuarioSesion: '7',
+          );
+
+      expect(bloqueable('8'), isTrue);
+      expect(bloqueable('7'), isFalse);
+      expect(bloqueable(''), isFalse);
+      expect(bloqueable('8', sesion: false), isFalse);
+    });
   });
 
-  group('ReporteResena.correoConContacto', () {
-    test('usa el contacto guardado en el teléfono', () async {
-      SharedPreferences.setMockInitialValues({
-        'pierreposteria_contacto_v1': jsonEncode({'email': 'hola@pier.mx'}),
+  group('ResenasRepositoryRemote.reportar', () {
+    test('manda el motivo y el detalle, con sesión', () async {
+      final api = FakeApiClient()..responder(_reporte2, {'success': true});
+
+      await ResenasRepositoryRemote(api: api).reportar(
+        '2',
+        motivo: MotivoReporte.ofensivo,
+        detalle: ' Insulta al personal ',
+      );
+
+      final llamada = api.ultima(_reporte2)!;
+      expect(llamada.metodo, 'POST-Auth');
+      expect(llamada.endpoint, '/resenas/2/reportes');
+      expect(llamada.body, {
+        'motivo': 'ofensivo',
+        'detalle': 'Insulta al personal',
       });
-      final correo = await ReporteResena.correoConContacto(
-        ConfiguracionRepositoryRemote(api: FakeApiClient()),
-        resena: _resena(),
-        productoId: '36',
-        productoNombre: 'Fresa Matcha Bliss',
-      );
-
-      expect(correo.path, 'hola@pier.mx');
     });
 
-    test('sin contacto guardado, el de respaldo', () async {
-      final correo = await ReporteResena.correoConContacto(
-        ConfiguracionRepositoryRemote(api: FakeApiClient()),
-        resena: _resena(),
-        productoId: '36',
-        productoNombre: 'Fresa Matcha Bliss',
-      );
+    test('los cinco motivos van como los espera el backend', () {
+      expect(MotivoReporte.values.map((m) => m.valor).toList(), [
+        'ofensivo',
+        'spam',
+        'datos_personales',
+        'fuera_de_tema',
+        'otro',
+      ]);
+      expect(cuerpoReporte(MotivoReporte.otro, null), {'motivo': 'otro'});
+    });
 
-      expect(correo.path, BusinessInfo.email);
+    test('409 YA_REPORTADO: YaReportadoException', () async {
+      final api = FakeApiClient()
+        ..responder(_reporte2, {
+          'success': false,
+          'codigo': 'YA_REPORTADO',
+          'message': 'Ya reportaste esta reseña; la estamos revisando.',
+        });
+
+      await expectLater(
+        ResenasRepositoryRemote(
+          api: api,
+        ).reportar('2', motivo: MotivoReporte.spam),
+        throwsA(isA<YaReportadoException>()),
+      );
+    });
+
+    test('la cuenta ya no vigente: SesionInvalidaException', () async {
+      final api = FakeApiClient()
+        ..responder(_reporte2, {
+          'success': false,
+          'codigo': 'SESION_INVALIDA',
+          'message': 'Tu cuenta está desactivada o cambió.',
+        });
+
+      await expectLater(
+        ResenasRepositoryRemote(
+          api: api,
+        ).reportar('2', motivo: MotivoReporte.spam),
+        throwsA(isA<SesionInvalidaException>()),
+      );
+    });
+
+    test('otro error: ApiException con el mensaje del backend', () async {
+      final api = FakeApiClient()
+        ..fallar(_reporte2, 'No puedes reportar tu propia reseña');
+
+      await expectLater(
+        ResenasRepositoryRemote(
+          api: api,
+        ).reportar('2', motivo: MotivoReporte.spam),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.message,
+            'message',
+            'No puedes reportar tu propia reseña',
+          ),
+        ),
+      );
     });
   });
 
-  group('ProductReviewsViewModel: «Reportar»', () {
-    FakeApiClient api() => FakeApiClient(respuestas: {
-          ApiConstants.resenasPorProducto('36'): {
-            'success': true,
-            'resenas': [
-              {'id': 1, 'rating': 5, 'comentario': 'Mía'},
-              {'id': 2, 'rating': 4, 'comentario': 'De otro'},
-            ],
-          },
-        });
+  group('«Opiniones»', () {
+    test('sin sesión se ofrece reportar todas y bloquear ninguna', () async {
+      final vm = _opiniones(_backend(), bloqueos: BloqueosRepositoryLocal());
+      addTearDown(vm.dispose);
+      await vm.cargar();
 
-    ProductReviewsViewModel vm(FakeApiClient api) => ProductReviewsViewModel(
-          repo: ResenasRepositoryRemote(api: api),
-          productoId: '36',
-          configRepo: ConfiguracionRepositoryRemote(api: api),
-        );
-
-    test('sin sesión se ofrece en todas', () async {
-      final modelo = vm(api());
-      await modelo.cargar();
-
-      expect(modelo.puedeReportar('1'), isTrue);
-      expect(modelo.puedeReportar('2'), isTrue);
+      expect(vm.resenas.map(vm.puedeReportar), everyElement(isTrue));
+      expect(vm.resenas.map(vm.puedeBloquear), everyElement(isFalse));
     });
 
-    test('con sesión, no en las del cliente', () async {
-      final fake = api()
-        ..responder(ApiConstants.misResenas, {
-          'success': true,
-          'resenas': [
-            {'id': 1, 'estado': 'aprobada', 'producto_nombre': 'Fresa'},
-          ],
-        });
-      final modelo = vm(fake);
-      await modelo.cargar(conSesion: true);
+    test('con sesión, ni reportar ni bloquear la propia; ya no pide '
+        '/mis-resenas', () async {
+      final api = _backend();
+      final vm = _opiniones(api, bloqueos: BloqueosRepositoryLocal());
+      addTearDown(vm.dispose);
+      await vm.cargar(conSesion: true, usuarioId: '1');
 
-      expect(modelo.puedeReportar('1'), isFalse);
-      expect(modelo.puedeReportar('2'), isTrue);
+      expect(vm.resenas.map(vm.puedeReportar).toList(), [
+        false,
+        true,
+        true,
+        true,
+      ]);
+      expect(vm.resenas.map(vm.puedeBloquear).toList(), [
+        false,
+        true,
+        true,
+        true,
+      ]);
+      expect(api.llamo(ApiConstants.misResenas), isFalse);
     });
 
-    test('con sesión, si no se supo cuáles son suyas, en ninguna', () async {
-      final modelo = vm(api());
-      await modelo.cargar(conSesion: true);
+    test('sin repositorio de bloqueos no se ofrece bloquear', () async {
+      final vm = _opiniones(_backend());
+      addTearDown(vm.dispose);
+      await vm.cargar(conSesion: true, usuarioId: '1');
 
-      expect(modelo.puedeReportar('1'), isFalse);
-      expect(modelo.puedeReportar('2'), isFalse);
+      expect(vm.resenas.map(vm.puedeBloquear), everyElement(isFalse));
     });
 
-    test('arma el correo con el producto', () async {
-      final modelo = vm(api());
-      await modelo.cargar();
-      final correo = await modelo.correoParaReportar(modelo.resenas.last,
-          productoNombre: 'Fresa Matcha Bliss');
+    test('reporta la reseña por su id', () async {
+      final api = _backend()..responder(_reporte2, {'success': true});
+      final vm = _opiniones(api);
+      addTearDown(vm.dispose);
+      await vm.cargar(conSesion: true, usuarioId: '1');
 
-      expect(correo.queryParameters['subject'],
-          'Reportar reseña #2 de Fresa Matcha Bliss');
-      expect(correo.path, BusinessInfo.email);
+      await vm.reportar(vm.resenas[1], MotivoReporte.spam, null);
+
+      expect(api.ultima(_reporte2)!.body, {'motivo': 'spam'});
+    });
+
+    test('bloquear oculta todas las del autor, también del resumen', () async {
+      final vm = _opiniones(_backend(), bloqueos: BloqueosRepositoryLocal());
+      addTearDown(vm.dispose);
+      await vm.cargar(conSesion: true, usuarioId: '1');
+      expect(vm.distribucion[1], 2);
+
+      await vm.bloquear(vm.resenas[1]);
+
+      expect(_ids(vm.resenas), ['1', '4']);
+      expect(_ids(vm.filtradas), ['1', '4']);
+      expect(vm.distribucion[1], 0);
+      expect(vm.promedio, 4.5);
+    });
+
+    test('lo bloqueado sigue al volver a abrir, solo con esa cuenta', () async {
+      final bloqueos = BloqueosRepositoryLocal();
+      final primera = _opiniones(_backend(), bloqueos: bloqueos);
+      await primera.cargar(conSesion: true, usuarioId: '1');
+      await primera.bloquear(primera.resenas[1]);
+      primera.dispose();
+
+      final otraVez = _opiniones(_backend(), bloqueos: bloqueos);
+      addTearDown(otraVez.dispose);
+      await otraVez.cargar(conSesion: true, usuarioId: '1');
+      expect(_ids(otraVez.resenas), ['1', '4']);
+
+      final otraCuenta = _opiniones(_backend(), bloqueos: bloqueos);
+      addTearDown(otraCuenta.dispose);
+      await otraCuenta.cargar(conSesion: true, usuarioId: '9');
+      expect(_ids(otraCuenta.resenas), ['1', '2', '3', '4']);
+
+      final sinSesion = _opiniones(_backend(), bloqueos: bloqueos);
+      addTearDown(sinSesion.dispose);
+      await sinSesion.cargar();
+      expect(_ids(sinSesion.resenas), ['1', '2', '3', '4']);
+    });
+
+    test('al desbloquear desde otra pantalla vuelven a verse', () async {
+      final bloqueos = BloqueosRepositoryLocal();
+      final vm = _opiniones(_backend(), bloqueos: bloqueos);
+      addTearDown(vm.dispose);
+      await vm.cargar(conSesion: true, usuarioId: '1');
+      await vm.bloquear(vm.resenas[1]);
+
+      await bloqueos.desbloquear('1', '8');
+      await pumpEventQueue();
+
+      expect(_ids(vm.resenas), ['1', '2', '3', '4']);
     });
   });
 
-  group('ProductDetailViewModel: «Reportar»', () {
-    final pastel = Product(
-      id: '36',
-      nombre: 'Fresa Matcha Bliss',
-      precio: 320,
-      imagenUrl: '',
-      descripcion: '',
-      categoria: 'Pasteles',
-    );
-
-    ProductDetailViewModel detalle(FakeApiClient api) => ProductDetailViewModel(
-          producto: pastel,
-          productosRepo: ProductosRepositoryRemote(api: api),
-          favoritosRepo: FavoritosRepositoryRemote(api: api),
-          resenasRepo: ResenasRepositoryRemote(api: api),
-          demandaRepo: DemandaRepositoryRemote(api: api),
-          configRepo: ConfiguracionRepositoryRemote(api: api),
-        );
-
-    test('sin sesión se ofrece en todas', () async {
-      final vm = detalle(FakeApiClient());
+  group('Detalle del producto', () {
+    test('sin sesión se ofrece reportar todas y bloquear ninguna', () async {
+      final vm = _detalle(_backend(), bloqueos: BloqueosRepositoryLocal());
+      addTearDown(vm.dispose);
       await vm.cargar(autenticado: false);
 
-      expect(vm.puedeReportar(_resena(usuarioId: '5')), isTrue);
-      vm.dispose();
+      expect(vm.puedeReportar(_de('5')), isTrue);
+      expect(vm.puedeBloquear(_de('5')), isFalse);
     });
 
-    test('con sesión, no en la propia ni en la de autor desconocido',
-        () async {
-      final vm = detalle(FakeApiClient());
+    test('con sesión, no en la propia ni en la de autor desconocido', () async {
+      final vm = _detalle(_backend(), bloqueos: BloqueosRepositoryLocal());
+      addTearDown(vm.dispose);
       await vm.cargar(autenticado: true, usuarioId: '5');
+      final sinAutor = ResenaProducto.fromJson({'id': 3});
 
-      expect(vm.puedeReportar(_resena(usuarioId: '5')), isFalse);
-      expect(vm.puedeReportar(_resena()), isFalse);
-      expect(vm.puedeReportar(_resena(usuarioId: '6')), isTrue);
-      vm.dispose();
+      expect(vm.puedeReportar(_de('5')), isFalse);
+      expect(vm.puedeReportar(sinAutor), isFalse);
+      expect(vm.puedeReportar(_de('6')), isTrue);
+      expect(vm.puedeBloquear(_de('5')), isFalse);
+      expect(vm.puedeBloquear(sinAutor), isFalse);
+      expect(vm.puedeBloquear(_de('6')), isTrue);
     });
 
-    test('arma el correo con el producto del detalle', () async {
-      final vm = detalle(FakeApiClient());
-      final correo = await vm.correoParaReportar(_resena());
+    test('bloquear quita sus reseñas de las destacadas', () async {
+      final vm = _detalle(_backend(), bloqueos: BloqueosRepositoryLocal());
+      addTearDown(vm.dispose);
+      await vm.cargar(autenticado: true, usuarioId: '1');
+      expect(_ids(vm.resenas), ['2', '4', '1']);
 
-      expect(correo.queryParameters['subject'],
-          'Reportar reseña #7 de Fresa Matcha Bliss');
-      expect(correo.queryParameters['body'],
-          contains('Producto: Fresa Matcha Bliss (id 36)'));
-      vm.dispose();
+      await vm.bloquear(vm.resenas.first);
+
+      expect(_ids(vm.resenas), ['4', '1']);
+    });
+
+    test('lo que bloqueó en «Opiniones» ya no se ve en el detalle', () async {
+      final bloqueos = BloqueosRepositoryLocal();
+      final detalle = _detalle(_backend(), bloqueos: bloqueos);
+      addTearDown(detalle.dispose);
+      await detalle.cargar(autenticado: true, usuarioId: '1');
+      final opiniones = _opiniones(_backend(), bloqueos: bloqueos);
+      addTearDown(opiniones.dispose);
+      await opiniones.cargar(conSesion: true, usuarioId: '1');
+
+      await opiniones.bloquear(opiniones.resenas[1]);
+      await pumpEventQueue();
+
+      expect(_ids(detalle.resenas), ['4', '1']);
     });
   });
 
-  test('ResenaProducto lee quién la escribió (detalle del producto)', () {
+  test('ResenaProducto lee quién la escribió', () {
     final r = ResenaProducto.fromJson({'id': 3, 'usuario_id': 12});
 
     expect(r.usuarioId, '12');

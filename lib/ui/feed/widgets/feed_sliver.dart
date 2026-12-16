@@ -16,6 +16,7 @@ import 'package:pier_reposteria/ui/core/state/cart_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/cargando_alta.dart';
 import 'package:pier_reposteria/ui/core/ui/foto_producto.dart';
+import 'package:pier_reposteria/ui/core/ui/hoja_reporte.dart';
 import 'package:pier_reposteria/ui/core/ui/pie_de_lista.dart';
 import 'package:pier_reposteria/ui/feed/view_model/feed_view_model.dart';
 import 'package:pier_reposteria/ui/feed/widgets/comentarios_sheet.dart';
@@ -97,13 +98,20 @@ class PublicacionDelFeed extends StatelessWidget {
       abrirComentarios(
         context,
         publicacionId: publicacion.id,
-        publicacionTexto: publicacion.texto,
         feed: feed,
       ),
     ),
-    // «Reportar» solo en los comentarios de otros clientes (#328)
-    correoReporteDe: (c) => feed.puedeReportar(c)
-        ? () => feed.correoParaReportar(publicacion, c)
+    // «Reportar» solo en los comentarios de otros clientes (#328, #407).
+    // Siempre hay sesión: el servidor solo dice «no es tuyo» con ella.
+    alReportarDe: (c) => feed.puedeReportar(c)
+        ? () => unawaited(
+            abrirReporte(
+              context,
+              titulo: 'Reportar comentario',
+              enviar: (motivo, detalle) =>
+                  feed.reportarComentario(c, motivo, detalle),
+            ),
+          )
         : null,
   );
 }

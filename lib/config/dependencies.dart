@@ -1,8 +1,9 @@
 // lib/config/dependencies.dart
 //
 // Inyección de dependencias (MVVM, Fase 3.5). Registra una sola vez el
-// ApiClient, los 20 repositorios (contrato abstracto → implementación Remote)
-// y los providers globales. Vistas y ViewModels piden su repositorio con
+// ApiClient, los 21 repositorios (contrato abstracto → implementación Remote;
+// los usuarios bloqueados, #407, viven solo en el celular: Local) y los
+// providers globales. Vistas y ViewModels piden su repositorio con
 // `context.read<XRepository>()` en vez de instanciarlo.
 //
 // main.dart lo usa con el ApiService real; test/helpers/pump_app.dart con
@@ -13,6 +14,8 @@ import 'package:pier_reposteria/data/repositories/atencion_clientes_repository.d
 import 'package:pier_reposteria/data/repositories/atencion_clientes_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/auth_repository.dart';
 import 'package:pier_reposteria/data/repositories/auth_repository_remote.dart';
+import 'package:pier_reposteria/data/repositories/bloqueos_repository.dart';
+import 'package:pier_reposteria/data/repositories/bloqueos_repository_local.dart';
 import 'package:pier_reposteria/data/repositories/carrito_repository.dart';
 import 'package:pier_reposteria/data/repositories/carrito_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/comandas_repository.dart';
@@ -75,6 +78,7 @@ List<SingleChildWidget> dependencias(ApiClient api) => [
       Provider<AuthRepository>(
         create: (context) => AuthRepositoryRemote(api: context.read()),
       ),
+      Provider<BloqueosRepository>(create: (_) => BloqueosRepositoryLocal()),
       Provider<CarritoRepository>(
         create: (context) => CarritoRepositoryRemote(api: context.read()),
       ),

@@ -1,164 +1,34 @@
 // test/unitarias/feed/reporte_comentario_test.dart — «Reportar» el
-// comentario de otro cliente en Novedades por correo (#328): a quién va, qué
-// dice y en cuáles se ofrece, en la tarjeta (FeedViewModel) y en la hoja de
-// comentarios (ComentariosViewModel).
-import 'dart:convert';
-
+// comentario de otro cliente en Novedades (#328), dentro de la app desde
+// #407: en cuáles se ofrece, qué manda a POST
+// /publicaciones/comentarios/:id/reportes y qué pasa con cada respuesta, en
+// la tarjeta (FeedViewModel) y en la hoja de comentarios
+// (ComentariosViewModel).
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pier_reposteria/config/business_info.dart';
-import 'package:pier_reposteria/data/repositories/configuracion_repository_remote.dart';
+import 'package:pier_reposteria/config/api_constants.dart';
+import 'package:pier_reposteria/data/api_exception.dart';
 import 'package:pier_reposteria/data/repositories/publicaciones_repository_remote.dart';
+import 'package:pier_reposteria/data/services/api_service.dart';
 import 'package:pier_reposteria/domain/models/publicacion.dart';
-import 'package:pier_reposteria/ui/core/view_model/reporte_por_correo.dart';
+import 'package:pier_reposteria/domain/models/reporte_contenido.dart';
 import 'package:pier_reposteria/ui/feed/view_model/comentarios_view_model.dart';
 import 'package:pier_reposteria/ui/feed/view_model/feed_view_model.dart';
 import 'package:pier_reposteria/ui/feed/view_model/reporte_comentario.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../fakes/fake_api_client.dart';
 import '../../fakes/publicaciones_json.dart';
 
-const _textoPublicacion = 'Pastel de chocolate recién salido del horno';
+final String _reporte10 = ApiConstants.reportarComentario(10);
 
 ComentarioPublicacion _comentario({
   int id = 10,
-  String texto = '¡Se ve delicioso!',
-  String autor = 'Carla C.',
   bool oficial = false,
   bool tuyo = false,
 }) => ComentarioPublicacion.fromJson(
-  comentarioJson(
-    id: id,
-    texto: texto,
-    autor: autor,
-    oficial: oficial,
-    tuyo: tuyo,
-  ),
+  comentarioJson(id: id, oficial: oficial, tuyo: tuyo),
 );
-
-Uri _correo({
-  ComentarioPublicacion? comentario,
-  String? publicacionTexto = _textoPublicacion,
-  String? emailContacto,
-}) => ReporteComentario.correo(
-  comentario: comentario ?? _comentario(),
-  publicacionId: 1,
-  publicacionTexto: publicacionTexto,
-  emailContacto: emailContacto,
-);
-
-/// Un renglón del cuerpo del correo que empieza con [inicio].
-String _renglon(Uri correo, String inicio) => correo.queryParameters['body']!
-    .split('\n')
-    .firstWhere((l) => l.startsWith(inicio));
-
-/// La dirección de contacto que ya llegó del servidor, guardada.
-void _guardarContacto(String email) => SharedPreferences.setMockInitialValues({
-  'pierreposteria_contacto_v1': jsonEncode({'email': email}),
-});
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
-
-  group('ReporteComentario.correo', () {
-    test('va al contacto del negocio con el asunto del comentario', () {
-      final correo = _correo(emailContacto: 'hola@pier.mx');
-
-      expect(correo.scheme, 'mailto');
-      expect(correo.path, 'hola@pier.mx');
-      expect(
-        correo.queryParameters['subject'],
-        'Reportar comentario #10 de la publicación #1',
-      );
-    });
-
-    test('sin correo en la configuración usa el de respaldo', () {
-      expect(_correo().path, BusinessInfo.email);
-      expect(_correo(emailContacto: '   ').path, BusinessInfo.email);
-    });
-
-    test('el cuerpo trae la publicación, el comentario y la línea del '
-        'motivo', () {
-      final cuerpo = _correo().queryParameters['body']!;
-
-      expect(cuerpo, startsWith('Hola, Pier:'));
-      expect(cuerpo, contains('Quiero reportar este comentario de la app.'));
-      expect(cuerpo, contains('Publicación: #1 «$_textoPublicacion»'));
-      expect(cuerpo, contains('Comentario: #10'));
-      expect(cuerpo, contains('Autor: Carla C.'));
-      expect(cuerpo, contains('Fecha: 12/10/2026'));
-      expect(cuerpo, contains('Texto: ¡Se ve delicioso!'));
-      expect(cuerpo.trimRight(), endsWith('Motivo:'));
-    });
-
-    test('de la publicación va solo el inicio, en un renglón', () {
-      final larga = 'Hoy horneamos\n\n${'chocolate ' * 20}';
-      final publicacion = _renglon(
-        _correo(publicacionTexto: larga),
-        'Publicación: ',
-      );
-      final inicio = publicacion.substring(
-        'Publicación: #1 «'.length,
-        publicacion.length - '»'.length,
-      );
-
-      expect(inicio, startsWith('Hoy horneamos chocolate'));
-      expect(inicio, endsWith('…'));
-      expect(
-        inicio.runes.length,
-        lessThanOrEqualTo(ReporteComentario.maxTextoPublicacion + 1),
-      );
-    });
-
-    test('publicación sin texto (solo fotos): solo su número', () {
-      expect(
-        _renglon(_correo(publicacionTexto: null), 'Publicación: '),
-        'Publicación: #1',
-      );
-      expect(
-        _renglon(_correo(publicacionTexto: '  '), 'Publicación: '),
-        'Publicación: #1',
-      );
-    });
-
-    test('sin autor ni fecha no inventa datos', () {
-      final comentario = ComentarioPublicacion.fromJson({
-        'id': 5,
-        'texto': 'Hola',
-      });
-      final correo = _correo(comentario: comentario);
-
-      expect(_renglon(correo, 'Autor: '), 'Autor: Sin nombre');
-      expect(_renglon(correo, 'Fecha: '), 'Fecha: Sin fecha');
-    });
-
-    test('recorta el comentario largo a 500 caracteres con «…»', () {
-      final largo = 'a' * 499 + '😀' * 10;
-      final texto = _renglon(
-        _correo(comentario: _comentario(texto: largo)),
-        'Texto: ',
-      ).substring('Texto: '.length);
-
-      expect(texto.runes.length, ReportePorCorreo.maxTexto + 1);
-      expect(texto, endsWith('😀…'));
-    });
-
-    test('los espacios van como %20, no como «+»', () {
-      final texto = _correo().toString();
-
-      expect(texto, contains('subject=Reportar%20comentario%20%2310'));
-      expect(texto, isNot(contains('+')));
-    });
-
-    test('el aviso sin app de correo dice a dónde escribir', () {
-      expect(
-        ReporteComentario.sinAppDeCorreo('hola@pier.mx'),
-        'No encontramos una app de correo. Escribe a hola@pier.mx para '
-        'reportar el comentario.',
-      );
-    });
-  });
-
   group('ReporteComentario.esDeOtroCliente', () {
     test('el de otro cliente sí', () {
       expect(ReporteComentario.esDeOtroCliente(_comentario()), isTrue);
@@ -195,34 +65,75 @@ void main() {
         'autor': {'nombre': 'Carla C.'},
       });
 
-      expect(sinAutor.esTuyo, isNull);
-      expect(sinDueno.esTuyo, isNull);
       expect(ReporteComentario.esDeOtroCliente(sinAutor), isFalse);
       expect(ReporteComentario.esDeOtroCliente(sinDueno), isFalse);
     });
   });
 
-  group('ReporteComentario.correoConContacto', () {
-    test('usa el contacto guardado en el teléfono', () async {
-      _guardarContacto('hola@pier.mx');
-      final correo = await ReporteComentario.correoConContacto(
-        ConfiguracionRepositoryRemote(api: FakeApiClient()),
-        comentario: _comentario(),
-        publicacionId: 1,
+  group('PublicacionesRepositoryRemote.reportarComentario', () {
+    test('manda el motivo y el detalle, con sesión', () async {
+      final api = FakeApiClient()
+        ..responder(_reporte10, {'success': true, 'message': 'Gracias'});
+
+      await PublicacionesRepositoryRemote(api: api).reportarComentario(
+        10,
+        motivo: MotivoReporte.fueraDeTema,
+        detalle: '  Habla de otra cosa  ',
       );
 
-      expect(correo.path, 'hola@pier.mx');
-      expect(_renglon(correo, 'Publicación: '), 'Publicación: #1');
+      final llamada = api.ultima(_reporte10)!;
+      expect(llamada.metodo, 'POST-Auth');
+      expect(llamada.endpoint, '/publicaciones/comentarios/10/reportes');
+      expect(llamada.body, {
+        'motivo': 'fuera_de_tema',
+        'detalle': 'Habla de otra cosa',
+      });
     });
 
-    test('sin repositorio, el de respaldo', () async {
-      final correo = await ReporteComentario.correoConContacto(
-        null,
-        comentario: _comentario(),
-        publicacionId: 1,
-      );
+    test('sin detalle no manda la llave', () async {
+      final api = FakeApiClient()..responder(_reporte10, {'success': true});
 
-      expect(correo.path, BusinessInfo.email);
+      await PublicacionesRepositoryRemote(
+        api: api,
+      ).reportarComentario(10, motivo: MotivoReporte.spam, detalle: '   ');
+
+      expect(api.ultima(_reporte10)!.body, {'motivo': 'spam'});
+    });
+
+    test('409 YA_REPORTADO: YaReportadoException', () async {
+      final api = FakeApiClient()
+        ..responder(_reporte10, {
+          'success': false,
+          'codigo': 'YA_REPORTADO',
+          'message': 'Ya reportaste este comentario; lo estamos revisando.',
+        });
+
+      await expectLater(
+        PublicacionesRepositoryRemote(
+          api: api,
+        ).reportarComentario(10, motivo: MotivoReporte.ofensivo),
+        throwsA(isA<YaReportadoException>()),
+      );
+    });
+
+    test('otro error: ApiException con el mensaje del backend', () async {
+      final api = FakeApiClient()
+        ..fallar(_reporte10, 'El comentario no existe o ya no está publicado');
+
+      await expectLater(
+        PublicacionesRepositoryRemote(
+          api: api,
+        ).reportarComentario(10, motivo: MotivoReporte.otro),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e, 'tipo', isNot(isA<YaReportadoException>()))
+              .having(
+                (e) => e.message,
+                'message',
+                'El comentario no existe o ya no está publicado',
+              ),
+        ),
+      );
     });
   });
 
@@ -239,14 +150,13 @@ void main() {
             comentarioJson(id: 12, autor: 'Pier Repostería', oficial: true),
           ],
           'hay_mas': false,
-        });
+        })
+        ..responder(_reporte10, {'success': true});
     });
 
     ComentariosViewModel hoja() => ComentariosViewModel(
       repo: PublicacionesRepositoryRemote(api: api),
       publicacionId: 1,
-      publicacionTexto: _textoPublicacion,
-      configRepo: ConfiguracionRepositoryRemote(api: api),
     );
 
     test('solo en los de otros clientes', () async {
@@ -261,23 +171,14 @@ void main() {
       ]);
     });
 
-    test('arma el correo con la publicación y el contacto guardado', () async {
-      _guardarContacto('hola@pier.mx');
+    test('reporta el comentario por su id', () async {
       final vm = hoja();
       addTearDown(vm.dispose);
       await vm.cargar();
 
-      final correo = await vm.correoParaReportar(vm.comentarios.first);
+      await vm.reportar(vm.comentarios.first, MotivoReporte.spam, null);
 
-      expect(correo.path, 'hola@pier.mx');
-      expect(
-        correo.queryParameters['subject'],
-        'Reportar comentario #10 de la publicación #1',
-      );
-      expect(
-        _renglon(correo, 'Publicación: '),
-        'Publicación: #1 «$_textoPublicacion»',
-      );
+      expect(api.llamo(_reporte10, metodo: 'POST-Auth'), isTrue);
     });
   });
 
@@ -310,44 +211,30 @@ void main() {
       expect(recientes.map(vm.puedeReportar).toList(), [true, false]);
     });
 
-    test('arma el correo con la publicación de la tarjeta', () async {
-      _guardarContacto('hola@pier.mx');
-      final vm = FeedViewModel(
-        repo: PublicacionesRepositoryRemote(api: api),
-        configRepo: ConfiguracionRepositoryRemote(api: api),
-      );
-      addTearDown(vm.dispose);
-      await vm.cargar();
-      final publicacion = vm.recientes.single;
-
-      final correo = await vm.correoParaReportar(
-        publicacion,
-        publicacion.comentariosRecientes.first,
-      );
-
-      expect(correo.path, 'hola@pier.mx');
-      expect(
-        correo.queryParameters['subject'],
-        'Reportar comentario #10 de la publicación #1',
-      );
-      expect(
-        _renglon(correo, 'Publicación: '),
-        'Publicación: #1 «$_textoPublicacion»',
-      );
-    });
-
-    test('sin repositorio de configuración, al de respaldo', () async {
+    test('reporta el comentario reciente; sin red, el aviso de siempre', () async {
+      api.responder(_reporte10, {
+        'success': false,
+        'message': ApiService.mensajeSinConexion,
+      });
       final vm = FeedViewModel(repo: PublicacionesRepositoryRemote(api: api));
       addTearDown(vm.dispose);
       await vm.cargar();
-      final publicacion = vm.recientes.single;
+      final comentario = vm.recientes.single.comentariosRecientes.first;
 
-      final correo = await vm.correoParaReportar(
-        publicacion,
-        publicacion.comentariosRecientes.first,
+      await expectLater(
+        vm.reportarComentario(comentario, MotivoReporte.datosPersonales, 'x'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.message,
+            'message',
+            ApiService.mensajeSinConexion,
+          ),
+        ),
       );
-
-      expect(correo.path, BusinessInfo.email);
+      expect(api.ultima(_reporte10)!.body, {
+        'motivo': 'datos_personales',
+        'detalle': 'x',
+      });
     });
   });
 }

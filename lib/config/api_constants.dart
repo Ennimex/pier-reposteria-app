@@ -154,6 +154,8 @@ class ApiConstants {
   static String misUtiles(String productoId) =>
       '/resenas/mis-utiles?producto_id=$productoId';
   static String editarResena(String id)        => '/resenas/$id';
+  // Reportar la reseña de otro cliente (#407): POST {motivo, detalle?}
+  static String reportarResena(String id)      => '/resenas/$id/reportes';
   // Personal (#138): todas las reseñas; moderar {estado, motivo_rechazo?,
   // respuesta_negocio?} o solo responder {respuesta_negocio}
   static const String resenasPersonal = '/resenas';
@@ -233,6 +235,9 @@ class ApiConstants {
       '${despuesId == null ? '' : '&despues_id=$despuesId'}';
   static String publicacionComentar(int id) => '/publicaciones/$id/comentarios'; // POST {texto}
   static String comentarioPublicacion(int id) => '/publicaciones/comentarios/$id'; // DELETE (los propios)
+  // Reportar el comentario de otro cliente (#407): POST {motivo, detalle?}
+  static String reportarComentario(int id) =>
+      '/publicaciones/comentarios/$id/reportes';
 
   // ── DEMANDA NO ATENDIDA (público, registro silencioso) ────────────
   // Espejo de src/utils/demandaNoAtendida.ts de la web. Alimentan el reporte

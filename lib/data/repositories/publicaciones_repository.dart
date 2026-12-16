@@ -7,6 +7,7 @@
 // HTTP es PublicacionesRepositoryRemote, registrada en
 // lib/config/dependencies.dart.
 import 'package:pier_reposteria/domain/models/publicacion.dart';
+import 'package:pier_reposteria/domain/models/reporte_contenido.dart';
 
 abstract class PublicacionesRepository {
   /// GET /publicaciones/feed: de la más nueva a la más vieja; con [despues]
@@ -35,4 +36,13 @@ abstract class PublicacionesRepository {
 
   /// DELETE /publicaciones/comentarios/:id: el cliente oculta los suyos.
   Future<void> borrarComentario(int comentarioId);
+
+  /// POST /publicaciones/comentarios/:id/reportes {motivo, detalle?} (solo
+  /// clientes, #407). YaReportadoException si ya lo había reportado;
+  /// ApiException con el mensaje del backend si no se pudo.
+  Future<void> reportarComentario(
+    int comentarioId, {
+    required MotivoReporte motivo,
+    String? detalle,
+  });
 }

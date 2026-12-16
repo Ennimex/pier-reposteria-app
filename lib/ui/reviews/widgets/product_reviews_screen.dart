@@ -10,13 +10,13 @@
 // del producto y cambia de color junto con la píldora, y la cuenta rueda.
 // Recargar no repite las entradas, y la opinión que el cliente acaba de
 // publicar llega con un aro dorado. Bajo cada opinión va la respuesta de
-// Pier Repostería, si la hay (#138). En las de otros clientes va «Reportar»
-// junto a «útil» (#328).
+// Pier Repostería, si la hay (#138). En las de otros clientes van «Reportar»
+// (#328) y «Bloquear a este usuario» (#407) junto a «útil»; las de los
+// usuarios bloqueados no se muestran.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:pier_reposteria/data/repositories/configuracion_repository.dart';
 import 'package:pier_reposteria/data/repositories/resenas_repository.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
 import 'package:pier_reposteria/domain/models/resena_producto.dart';
@@ -24,11 +24,13 @@ import 'package:pier_reposteria/ui/auth/widgets/login_screen.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/ui/boton_bloquear.dart';
+import 'package:pier_reposteria/ui/core/ui/boton_reportar.dart';
+import 'package:pier_reposteria/ui/core/ui/hoja_reporte.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/public/widgets/movimiento_contenido.dart';
 import 'package:pier_reposteria/ui/reviews/view_model/product_reviews_view_model.dart';
 import 'package:pier_reposteria/ui/reviews/widgets/create_review_screen.dart';
-import 'package:pier_reposteria/ui/reviews/widgets/reportar_resena.dart';
 import 'package:pier_reposteria/ui/reviews/widgets/respuesta_de_pier.dart';
 import 'package:pier_reposteria/utils/logger.dart';
 import 'package:provider/provider.dart';
@@ -55,7 +57,7 @@ class _ProductReviewsScreenState extends State<ProductReviewsScreen> {
       ProductReviewsViewModel(
         repo: context.read<ResenasRepository>(),
         productoId: widget.product.id,
-        configRepo: context.read<ConfiguracionRepository>(),
+        bloqueosRepo: context.read(),
       );
 
   // El resumen y los filtros entran (y las barras se llenan) solo la
@@ -79,9 +81,14 @@ class _ProductReviewsScreenState extends State<ProductReviewsScreen> {
     unawaited(_cargar());
   }
 
-  /// Con sesión también trae los votos «útil» del cliente (#42).
-  Future<void> _cargar() => _vm.cargar(
-      conSesion: context.read<AuthProvider>().isAuthenticated);
+  /// Con sesión también trae los votos «útil» del cliente (#42) y su lista
+  /// de bloqueados (#407).
+  Future<void> _cargar() {
+    final auth = context.read<AuthProvider>();
+    return _vm.cargar(
+        conSesion: auth.isAuthenticated,
+        usuarioId: auth.currentUser?['id']?.toString());
+  }
 
   /// La opinión que no estaba la vez anterior. Solo una: una llegada se
   /// resalta; un cambio en bloque (la primera carga, recuperarse de un error)
@@ -126,6 +133,28 @@ class _ProductReviewsScreenState extends State<ProductReviewsScreen> {
         ));
       }
     }));
+  }
+
+  /// «Reportar» la reseña de otro cliente (#407); sin sesión pide iniciarla.
+  Future<void> _reportar(ResenaProducto resena) => abrirReporte(
+        context,
+        titulo: 'Reportar reseña',
+        conSesion: context.read<AuthProvider>().isAuthenticated,
+        enviar: (motivo, detalle) => _vm.reportar(resena, motivo, detalle),
+        alIniciarSesion: _irALogin,
+      );
+
+  /// «Bloquear a este usuario» (#407), con confirmación.
+  Future<void> _bloquear(ResenaProducto resena) async {
+    if (!await confirmarBloqueo(context, nombre: resena.autor)) return;
+    await _vm.bloquear(resena);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(avisoBloqueado(resena.autor)),
+        behavior: SnackBarBehavior.floating,
+      ));
   }
 
   String _formatFecha(DateTime? dt) {
@@ -871,13 +900,20 @@ class _ProductReviewsScreenState extends State<ProductReviewsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              // «Reportar» solo en las de otros clientes (#328).
-              if (_vm.puedeReportar(r.id))
-                ReportarResena(
-                  correo: () => _vm.correoParaReportar(r,
-                      productoNombre: widget.product.nombre),
+              // «Reportar» y «Bloquear» solo en las de otros clientes
+              // (#328, #407); con la letra grande, uno bajo el otro.
+              Expanded(
+                child: Wrap(
+                  children: [
+                    if (_vm.puedeReportar(r))
+                      BotonReportar(
+                          alTocar: () => unawaited(_reportar(r))),
+                    if (_vm.puedeBloquear(r))
+                      BotonBloquear(
+                          alTocar: () => unawaited(_bloquear(r))),
+                  ],
                 ),
-              const Spacer(),
+              ),
               PresionEscala(
                 escala: AppMovimiento.escalaPresionChica,
                 child: GestureDetector(

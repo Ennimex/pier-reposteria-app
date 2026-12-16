@@ -4,20 +4,24 @@
 // backend, corazón de favorito (optimista), "útil" de cada reseña
 // (optimista), recomendaciones por co-compra, tamaño y cantidad elegidos, y
 // "Avísame" de los agotados. Precios con descuento y carrito siguen en sus
-// providers globales; la vista decide si manda a iniciar sesión.
+// providers globales; la vista decide si manda a iniciar sesión. En las
+// reseñas de otros clientes, «Reportar» y «Bloquear a este usuario»; las de
+// los bloqueados por la cuenta no se muestran (#407).
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:pier_reposteria/config/business_info.dart';
 import 'package:pier_reposteria/data/api_exception.dart';
-import 'package:pier_reposteria/data/repositories/configuracion_repository.dart';
+import 'package:pier_reposteria/data/repositories/bloqueos_repository.dart';
 import 'package:pier_reposteria/data/repositories/demanda_repository.dart';
 import 'package:pier_reposteria/data/repositories/favoritos_repository.dart';
 import 'package:pier_reposteria/data/repositories/productos_repository.dart';
 import 'package:pier_reposteria/data/repositories/resenas_repository.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
+import 'package:pier_reposteria/domain/models/reporte_contenido.dart';
 import 'package:pier_reposteria/domain/models/resena_producto.dart';
 import 'package:pier_reposteria/domain/models/temperatura.dart';
+import 'package:pier_reposteria/domain/models/usuario_bloqueado.dart';
 import 'package:pier_reposteria/ui/reviews/view_model/reporte_resena.dart';
 import 'package:pier_reposteria/utils/logger.dart';
 
@@ -28,10 +32,10 @@ class ProductDetailViewModel extends ChangeNotifier {
     required FavoritosRepository favoritosRepo,
     required ResenasRepository resenasRepo,
     required DemandaRepository demandaRepo,
-    ConfiguracionRepository? configRepo,
+    BloqueosRepository? bloqueosRepo,
     bool esFavorito = false,
   })  : _productosRepo = productosRepo,
-        _configRepo = configRepo,
+        _bloqueosRepo = bloqueosRepo,
         _favoritosRepo = favoritosRepo,
         _resenasRepo = resenasRepo,
         _demandaRepo = demandaRepo,
@@ -45,6 +49,10 @@ class ProductDetailViewModel extends ChangeNotifier {
         _frioGrande = producto.precioFrioGrande,
         _esFavorito = esFavorito {
     _cambiosDeFavoritos = favoritosRepo.cambios.listen(_alCambiarFavorito);
+    // Otra pantalla (Opiniones, Usuarios bloqueados) cambió la lista
+    _cambiosDeBloqueos = bloqueosRepo?.cambios.listen((cuenta) {
+      if (cuenta == _usuarioSesion) unawaited(_cargarBloqueados());
+    });
   }
 
   /// Etiquetas del selector (el backend no tiene porciones por tamaño).
@@ -59,12 +67,15 @@ class ProductDetailViewModel extends ChangeNotifier {
   final ResenasRepository _resenasRepo;
   final DemandaRepository _demandaRepo;
 
-  /// De dónde sale la dirección de contacto para «Reportar» (#328); sin él,
-  /// la de BusinessInfo.
-  final ConfiguracionRepository? _configRepo;
+  /// Los usuarios que bloqueó la cuenta (#407); sin él no se ofrece
+  /// bloquear ni se oculta nada.
+  final BloqueosRepository? _bloqueosRepo;
+  StreamSubscription<String>? _cambiosDeBloqueos;
+  Set<String> _bloqueados = const {};
   bool _cerrado = false;
 
-  // Quién ve el detalle, para no ofrecerle reportar su propia reseña (#328).
+  // Quién ve el detalle, para no ofrecerle reportar ni bloquear su propia
+  // reseña (#328) y para leer su lista de bloqueados (#407).
   bool _conSesion = false;
   String? _usuarioSesion;
 
@@ -92,7 +103,10 @@ class ProductDetailViewModel extends ChangeNotifier {
   final Set<String> _utilesEnCurso = {};
 
   List<String> get imagenes => _imagenes;
-  List<ResenaProducto> get resenas => _resenas;
+  /// Las reseñas, sin las de los usuarios que bloqueó la cuenta (#407).
+  List<ResenaProducto> get resenas => _bloqueados.isEmpty
+      ? _resenas
+      : _resenas.where((r) => !_bloqueados.contains(r.usuarioId)).toList();
   bool get cargandoResenas => _cargandoResenas;
   int get totalResenas => _totalResenas;
   double get rating => _rating;
@@ -165,8 +179,12 @@ class ProductDetailViewModel extends ChangeNotifier {
       cargarDetalle(),
       cargarFavorito(autenticado: autenticado),
       cargarRecomendaciones(),
+      _cargarBloqueados(),
     ]);
   }
+
+  /// ¿Hay sesión? Sin ella, «Reportar» pide iniciarla.
+  bool get conSesion => _conSesion;
 
   /// ¿Se ofrece «Reportar»? Solo en las de otros clientes (#328).
   bool puedeReportar(ResenaProducto resena) => ReporteResena.esDeOtroCliente(
@@ -175,14 +193,54 @@ class ProductDetailViewModel extends ChangeNotifier {
         usuarioSesion: _usuarioSesion,
       );
 
-  /// El correo ya escrito para reportar [resena] (#328).
-  Future<Uri> correoParaReportar(ResenaProducto resena) =>
-      ReporteResena.correoConContacto(
-        _configRepo,
-        resena: resena,
-        productoId: producto.id,
-        productoNombre: producto.nombre,
+  /// Reporta [resena] (#407). Lanza YaReportadoException si ya la había
+  /// reportado y ApiException si no se pudo; la hoja lo muestra.
+  Future<void> reportar(
+    ResenaProducto resena,
+    MotivoReporte motivo,
+    String? detalle,
+  ) =>
+      _resenasRepo.reportar(resena.id, motivo: motivo, detalle: detalle);
+
+  /// ¿Se ofrece «Bloquear a este usuario»? Con sesión y solo en las de
+  /// otros clientes que dicen quién las escribió (#407).
+  bool puedeBloquear(ResenaProducto resena) =>
+      _bloqueosRepo != null &&
+      ReporteResena.sePuedeBloquear(
+        autorId: resena.usuarioId,
+        conSesion: _conSesion,
+        usuarioSesion: _usuarioSesion,
       );
+
+  /// Bloquea al autor de [resena]: sus reseñas dejan de verse aquí y en
+  /// las demás pantallas abiertas (#407).
+  Future<void> bloquear(ResenaProducto resena) async {
+    final repo = _bloqueosRepo;
+    final cuenta = _usuarioSesion;
+    if (repo == null || cuenta == null || !puedeBloquear(resena)) return;
+    _bloqueados = {..._bloqueados, resena.usuarioId};
+    notifyListeners();
+    await repo.bloquear(
+      cuenta,
+      UsuarioBloqueado(
+        id: resena.usuarioId,
+        nombre: resena.autor,
+        desde: DateTime.now(),
+      ),
+    );
+  }
+
+  /// La lista de bloqueados de la cuenta con sesión; vacía sin sesión.
+  Future<void> _cargarBloqueados() async {
+    final repo = _bloqueosRepo;
+    final cuenta = _usuarioSesion;
+    final ids = repo == null || !_conSesion || cuenta == null
+        ? const <String>{}
+        : {for (final u in await repo.bloqueados(cuenta)) u.id};
+    if (_cerrado) return;
+    _bloqueados = ids;
+    notifyListeners();
+  }
 
   /// Galería, reseñas, total y promedio. También al volver de escribir o de
   /// ver todas las reseñas.
@@ -333,6 +391,7 @@ class ProductDetailViewModel extends ChangeNotifier {
   void dispose() {
     _cerrado = true;
     unawaited(_cambiosDeFavoritos.cancel());
+    unawaited(_cambiosDeBloqueos?.cancel());
     super.dispose();
   }
 }

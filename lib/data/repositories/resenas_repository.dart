@@ -10,6 +10,7 @@
 // Fase 3: los métodos tipados (crearResena, listarMisResenas, editarResena,
 // listarDeProducto, alternarUtil) lanzan ApiException si el backend falla.
 import 'package:pier_reposteria/domain/models/mi_resena.dart';
+import 'package:pier_reposteria/domain/models/reporte_contenido.dart';
 import 'package:pier_reposteria/domain/models/resena_producto.dart';
 
 abstract class ResenasRepository {
@@ -61,6 +62,16 @@ abstract class ResenasRepository {
   /// GET /resenas/mis-utiles?producto_id=… (con sesión): ids de las reseñas
   /// del producto que el cliente ya marcó «útil» (#42).
   Future<Set<String>> misUtiles(String productoId);
+
+  /// POST /resenas/:id/reportes {motivo, detalle?} (solo clientes, #407).
+  /// YaReportadoException si ya la había reportado; ApiException con el
+  /// mensaje del backend si no se pudo (la propia, ya no publicada, muchos
+  /// reportes seguidos, sin conexión).
+  Future<void> reportar(
+    String resenaId, {
+    required MotivoReporte motivo,
+    String? detalle,
+  });
 
   /// GET /resenas/destacadas tipado a la lista (cada reseña como la manda
   /// el backend: autor, producto, rating, comentario). Lanza ApiException si

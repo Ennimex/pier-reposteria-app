@@ -3,14 +3,19 @@
 // Estado de «Opiniones» de un producto (MVVM, Fase 3): las reseñas, el
 // resumen (promedio y distribución), el filtro por estrellas, el orden y
 // «útil». Si la carga falla la lista se queda como estaba (la pantalla no
-// muestra error, como antes). La sesión la revisa la vista. «Reportar» solo
-// va en las de otros clientes (#328): la lista no dice quién escribió cada
-// una, así que con sesión se piden las del cliente (GET /resenas/mis-resenas).
+// muestra error, como antes). La sesión la revisa la vista. «Reportar» y
+// «Bloquear a este usuario» solo van en las de otros clientes (#328, #407):
+// cada reseña dice quién la escribió (`usuario_id`). Las de los usuarios
+// que bloqueó la cuenta no se cuentan ni se muestran, tampoco en el resumen.
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:pier_reposteria/data/api_exception.dart';
-import 'package:pier_reposteria/data/repositories/configuracion_repository.dart';
+import 'package:pier_reposteria/data/repositories/bloqueos_repository.dart';
 import 'package:pier_reposteria/data/repositories/resenas_repository.dart';
+import 'package:pier_reposteria/domain/models/reporte_contenido.dart';
 import 'package:pier_reposteria/domain/models/resena_producto.dart';
+import 'package:pier_reposteria/domain/models/usuario_bloqueado.dart';
 import 'package:pier_reposteria/ui/reviews/view_model/reporte_resena.dart';
 import 'package:pier_reposteria/utils/logger.dart';
 
@@ -21,17 +26,24 @@ class ProductReviewsViewModel extends ChangeNotifier {
   ProductReviewsViewModel({
     required ResenasRepository repo,
     required String productoId,
-    ConfiguracionRepository? configRepo,
+    BloqueosRepository? bloqueosRepo,
   })  : _repo = repo,
         _productoId = productoId,
-        _configRepo = configRepo;
+        _bloqueosRepo = bloqueosRepo {
+    // Otra pantalla (el detalle, Usuarios bloqueados) cambió la lista
+    _cambiosDeBloqueos = bloqueosRepo?.cambios.listen((cuenta) {
+      if (cuenta == _usuarioSesion) unawaited(_cargarBloqueados());
+    });
+  }
 
   final ResenasRepository _repo;
   final String _productoId;
 
-  /// De dónde sale la dirección de contacto para «Reportar» (#328); sin él,
-  /// la de BusinessInfo.
-  final ConfiguracionRepository? _configRepo;
+  /// Los usuarios que bloqueó la cuenta (#407); sin él no se ofrece
+  /// bloquear ni se oculta nada.
+  final BloqueosRepository? _bloqueosRepo;
+  StreamSubscription<String>? _cambiosDeBloqueos;
+  Set<String> _bloqueados = const {};
   bool _cerrado = false;
 
   List<ResenaProducto> _resenas = const [];
@@ -40,11 +52,14 @@ class ProductReviewsViewModel extends ChangeNotifier {
   OrdenResenas _orden = OrdenResenas.recientes;
   final Set<String> _utiles = {};
 
-  // Con sesión, los ids de las reseñas del cliente; null si no se supo.
+  // Quién las ve: no se le ofrece reportar ni bloquear las suyas.
   bool _conSesion = false;
-  Set<String>? _mias;
+  String? _usuarioSesion;
 
-  List<ResenaProducto> get resenas => _resenas;
+  /// Las reseñas, sin las de los usuarios que bloqueó la cuenta (#407).
+  List<ResenaProducto> get resenas => _bloqueados.isEmpty
+      ? _resenas
+      : _resenas.where((r) => !_bloqueados.contains(r.usuarioId)).toList();
   bool get cargando => _cargando;
 
   /// 0 = todas.
@@ -55,35 +70,78 @@ class ProductReviewsViewModel extends ChangeNotifier {
   /// anteriores (#42).
   bool esUtil(String id) => _utiles.contains(id);
 
+  /// ¿Hay sesión? Sin ella, «Reportar» pide iniciarla.
+  bool get conSesion => _conSesion;
+
   /// ¿Se ofrece «Reportar»? Solo en las de otros clientes (#328): sin
   /// sesión, todas; con sesión, las que no son suyas, y ninguna si no se
-  /// pudo saber cuáles son.
-  bool puedeReportar(String id) {
-    if (!_conSesion) return true;
-    final mias = _mias;
-    return mias != null && !mias.contains(id);
-  }
-
-  /// El correo ya escrito para reportar [resena] (#328).
-  Future<Uri> correoParaReportar(
-    ResenaProducto resena, {
-    required String productoNombre,
-  }) =>
-      ReporteResena.correoConContacto(
-        _configRepo,
-        resena: resena,
-        productoId: _productoId,
-        productoNombre: productoNombre,
+  /// sabe quién la escribió.
+  bool puedeReportar(ResenaProducto resena) => ReporteResena.esDeOtroCliente(
+        autorId: resena.usuarioId,
+        conSesion: _conSesion,
+        usuarioSesion: _usuarioSesion,
       );
 
-  double get promedio => _resenas.isEmpty
-      ? 0
-      : _resenas.fold<double>(0, (s, r) => s + r.rating) / _resenas.length;
+  /// Reporta [resena] (#407). Lanza YaReportadoException si ya la había
+  /// reportado y ApiException si no se pudo; la hoja lo muestra.
+  Future<void> reportar(
+    ResenaProducto resena,
+    MotivoReporte motivo,
+    String? detalle,
+  ) =>
+      _repo.reportar(resena.id, motivo: motivo, detalle: detalle);
+
+  /// ¿Se ofrece «Bloquear a este usuario»? Con sesión y solo en las de
+  /// otros clientes que dicen quién las escribió (#407).
+  bool puedeBloquear(ResenaProducto resena) =>
+      _bloqueosRepo != null &&
+      ReporteResena.sePuedeBloquear(
+        autorId: resena.usuarioId,
+        conSesion: _conSesion,
+        usuarioSesion: _usuarioSesion,
+      );
+
+  /// Bloquea al autor de [resena]: sus reseñas dejan de verse aquí y en
+  /// las demás pantallas abiertas (#407).
+  Future<void> bloquear(ResenaProducto resena) async {
+    final repo = _bloqueosRepo;
+    final cuenta = _usuarioSesion;
+    if (repo == null || cuenta == null || !puedeBloquear(resena)) return;
+    _bloqueados = {..._bloqueados, resena.usuarioId};
+    notifyListeners();
+    await repo.bloquear(
+      cuenta,
+      UsuarioBloqueado(
+        id: resena.usuarioId,
+        nombre: resena.autor,
+        desde: DateTime.now(),
+      ),
+    );
+  }
+
+  /// La lista de bloqueados de la cuenta con sesión; vacía sin sesión.
+  Future<void> _cargarBloqueados() async {
+    final repo = _bloqueosRepo;
+    final cuenta = _usuarioSesion;
+    final ids = repo == null || !_conSesion || cuenta == null
+        ? const <String>{}
+        : {for (final u in await repo.bloqueados(cuenta)) u.id};
+    if (_cerrado) return;
+    _bloqueados = ids;
+    notifyListeners();
+  }
+
+  double get promedio {
+    final visibles = resenas;
+    return visibles.isEmpty
+        ? 0
+        : visibles.fold<double>(0, (s, r) => s + r.rating) / visibles.length;
+  }
 
   /// Cuántas reseñas hay de 5, 4, 3, 2 y 1 estrellas.
   Map<int, int> get distribucion {
     final dist = {5: 0, 4: 0, 3: 0, 2: 0, 1: 0};
-    for (final r in _resenas) {
+    for (final r in resenas) {
       final e = r.estrellas;
       if (dist.containsKey(e)) dist[e] = dist[e]! + 1;
     }
@@ -92,9 +150,10 @@ class ProductReviewsViewModel extends ChangeNotifier {
 
   /// Las del filtro, en el orden elegido.
   List<ResenaProducto> get filtradas {
+    final visibles = resenas;
     final lista = _filtroEstrellas == 0
-        ? [..._resenas]
-        : _resenas.where((r) => r.estrellas == _filtroEstrellas).toList();
+        ? [...visibles]
+        : visibles.where((r) => r.estrellas == _filtroEstrellas).toList();
     switch (_orden) {
       case OrdenResenas.mejor:
         lista.sort((a, b) => b.rating.compareTo(a.rating));
@@ -107,8 +166,10 @@ class ProductReviewsViewModel extends ChangeNotifier {
   }
 
   /// Carga las reseñas y, con sesión, cuáles ya marcó «útil» el cliente
-  /// (#42): sin eso el voto se veía apagado al volver a abrir.
-  Future<void> cargar({bool conSesion = false}) async {
+  /// (#42): sin eso el voto se veía apagado al volver a abrir. [usuarioId]
+  /// es el del cliente con sesión: con él se sabe cuáles son suyas y qué
+  /// usuarios bloqueó (#407).
+  Future<void> cargar({bool conSesion = false, String? usuarioId}) async {
     _cargando = true;
     notifyListeners();
     try {
@@ -118,7 +179,11 @@ class ProductReviewsViewModel extends ChangeNotifier {
       PierLog.error('Error al cargar reseñas: ${e.message}');
     }
     _conSesion = conSesion;
-    if (conSesion) await Future.wait([_cargarUtiles(), _cargarMias()]);
+    _usuarioSesion = conSesion ? usuarioId : null;
+    await Future.wait([
+      if (conSesion) _cargarUtiles(),
+      _cargarBloqueados(),
+    ]);
     if (_cerrado) return;
     _cargando = false;
     notifyListeners();
@@ -132,17 +197,6 @@ class ProductReviewsViewModel extends ChangeNotifier {
         ..addAll(marcadas);
     } on ApiException catch (e) {
       PierLog.error('Error al cargar tus reseñas útiles: ${e.message}');
-    }
-  }
-
-  /// Las reseñas del cliente, para no ofrecerle reportar las suyas (#328).
-  Future<void> _cargarMias() async {
-    try {
-      final mias = await _repo.listarMisResenas();
-      _mias = {for (final r in mias) r.id};
-    } on ApiException catch (e) {
-      PierLog.error('Error al cargar tus reseñas: ${e.message}');
-      _mias = null;
     }
   }
 
@@ -201,6 +255,7 @@ class ProductReviewsViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _cerrado = true;
+    unawaited(_cambiosDeBloqueos?.cancel());
     super.dispose();
   }
 }

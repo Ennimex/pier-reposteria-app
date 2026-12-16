@@ -20,6 +20,7 @@ import 'package:pier_reposteria/ui/favorites/widgets/favorites_screen.dart';
 import 'package:pier_reposteria/ui/more/view_model/profile_view_model.dart';
 import 'package:pier_reposteria/ui/more/widgets/edit_profile_screen.dart';
 import 'package:pier_reposteria/ui/more/widgets/foto_perfil_editable.dart';
+import 'package:pier_reposteria/ui/more/widgets/usuarios_bloqueados_screen.dart';
 import 'package:pier_reposteria/ui/orders/widgets/orders_screen.dart';
 import 'package:pier_reposteria/ui/products/widgets/product_detail_screen.dart';
 import 'package:pier_reposteria/utils/logger.dart';
@@ -148,26 +149,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   /// «Editar perfil ›» bajo el saludo: nombre y teléfono (el avatar ahora
-  /// cambia la foto). Con relleno, para que se pueda tocar con el dedo.
-  Widget _enlaceEditarPerfil() => PresionEscala(
+  /// cambia la foto).
+  Widget _enlaceEditarPerfil() => _enlace(
+        'Editar perfil',
+        nav: 'EditProfileScreen',
+        destino: (_) => const EditProfileScreen(),
+      );
+
+  /// «Usuarios bloqueados ›» (#407): para desbloquear a quien se bloqueó
+  /// desde una reseña.
+  Widget _enlaceUsuariosBloqueados() => _enlace(
+        UsuariosBloqueadosScreen.titulo,
+        nav: 'UsuariosBloqueadosScreen',
+        destino: (_) => const UsuariosBloqueadosScreen(),
+      );
+
+  /// Un enlace verde con «›» bajo el saludo. Con relleno, para que se pueda
+  /// tocar con el dedo.
+  Widget _enlace(String texto,
+          {required String nav, required WidgetBuilder destino}) =>
+      PresionEscala(
         escala: AppMovimiento.escalaPresionChica,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () {
-            PierLog.nav('→ EditProfileScreen');
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const EditProfileScreen()),
-            );
+            PierLog.nav('→ $nav');
+            Navigator.push(context, MaterialPageRoute(builder: destino));
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text('Editar perfil',
-                  style: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.pierVerde,
-                      fontWeight: FontWeight.w600)),
+              // Flexible: con la letra grande, junto al avatar, se parte en
+              // dos renglones en vez de desbordar.
+              Flexible(
+                child: Text(texto,
+                    style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.pierVerde,
+                        fontWeight: FontWeight.w600)),
+              ),
               Icon(LucideIcons.chevronRight,
                   size: 16, color: AppColors.pierVerde),
             ]),
@@ -223,6 +243,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     fontSize: 14,
                                     color: AppColors.textSecondary)),
                             _enlaceEditarPerfil(),
+                            _enlaceUsuariosBloqueados(),
                           ],
                         ),
                       ),

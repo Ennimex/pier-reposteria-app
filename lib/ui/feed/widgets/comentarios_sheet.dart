@@ -3,7 +3,8 @@
 // Hoja de comentarios de una publicación (#133): los comentarios visibles
 // (la respuesta de Pier resaltada), «Ver más comentarios», comentar (hasta
 // 1000 caracteres; el aviso del backend si se comenta de más), borrar los
-// propios con confirmación y reportar los de otros clientes (#328). Al
+// propios con confirmación y reportar los de otros clientes (#328; desde
+// #407 con la hoja «Reportar» de la app, encima de esta). Al
 // cerrarse, el inicio actualiza su contador o quita la publicación si ya no
 // está.
 import 'dart:async';
@@ -11,8 +12,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/data/api_exception.dart';
-import 'package:pier_reposteria/data/repositories/configuracion_repository.dart';
+import 'package:pier_reposteria/domain/models/publicacion.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/ui/hoja_reporte.dart';
 import 'package:pier_reposteria/ui/feed/view_model/comentarios_view_model.dart';
 import 'package:pier_reposteria/ui/feed/view_model/feed_view_model.dart';
 import 'package:pier_reposteria/ui/feed/widgets/tarjeta_publicacion.dart';
@@ -21,19 +23,15 @@ import 'package:provider/provider.dart';
 const _maxComentario = 1000;
 
 /// Abre la hoja de comentarios de [publicacionId] y, al cerrarla, refleja
-/// en [feed] lo que se comentó o borró. [publicacionTexto] va en el correo
-/// de «Reportar» (#328).
+/// en [feed] lo que se comentó o borró.
 Future<void> abrirComentarios(
   BuildContext context, {
   required int publicacionId,
   required FeedViewModel feed,
-  String? publicacionTexto,
 }) async {
   final vm = ComentariosViewModel(
     repo: context.read(),
     publicacionId: publicacionId,
-    publicacionTexto: publicacionTexto,
-    configRepo: context.read<ConfiguracionRepository>(),
   );
   await showModalBottomSheet<void>(
     context: context,
@@ -131,9 +129,9 @@ class _ComentariosSheetState extends State<ComentariosSheet> {
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
     child: SizedBox(
       height: MediaQuery.sizeOf(context).height * 0.75,
-      // Sus propios avisos: el de «Reportar» sin app de correo (#328) sale
-      // dentro de la hoja; en la pantalla de abajo lo taparía la hoja. El
-      // teclado ya lo resuelve el Padding de arriba.
+      // Sus propios avisos: los de «Reportar» (#407) salen dentro de la
+      // hoja; en la pantalla de abajo los taparía la hoja. El teclado ya lo
+      // resuelve el Padding de arriba.
       child: ScaffoldMessenger(
         child: Scaffold(
           backgroundColor: Colors.transparent,
@@ -170,7 +168,7 @@ class _ComentariosSheetState extends State<ComentariosSheet> {
           ),
         ),
         const Divider(height: 1),
-        Expanded(child: _lista()),
+        Expanded(child: _lista(context)),
         const Divider(height: 1),
         _Escribir(
           texto: _texto,
@@ -183,7 +181,20 @@ class _ComentariosSheetState extends State<ComentariosSheet> {
     ),
   );
 
-  Widget _lista() {
+  /// «Reportar» [comentario] (#407): la hoja se abre encima de esta y su
+  /// aviso sale aquí dentro ([contexto] está bajo el ScaffoldMessenger
+  /// propio). Siempre hay sesión: sin ella no hay comentarios que ver.
+  Future<void> _reportar(
+    BuildContext contexto,
+    ComentarioPublicacion comentario,
+  ) => abrirReporte(
+    contexto,
+    titulo: 'Reportar comentario',
+    enviar: (motivo, detalle) => _vm.reportar(comentario, motivo, detalle),
+  );
+
+  /// [contexto] es el de dentro de la hoja: ahí salen los avisos.
+  Widget _lista(BuildContext contexto) {
     if (_vm.cargando) return const Center(child: CircularProgressIndicator());
     if (_vm.comentarios.isEmpty) {
       return Center(
@@ -205,8 +216,8 @@ class _ComentariosSheetState extends State<ComentariosSheet> {
             c,
             alBorrar: c.puedeBorrar ? () => _confirmarBorrar(c.id) : null,
             // «Reportar» solo en los de otros clientes (#328)
-            correoReporte: _vm.puedeReportar(c)
-                ? () => _vm.correoParaReportar(c)
+            alReportar: _vm.puedeReportar(c)
+                ? () => unawaited(_reportar(contexto, c))
                 : null,
           ),
         if (_vm.hayMas)

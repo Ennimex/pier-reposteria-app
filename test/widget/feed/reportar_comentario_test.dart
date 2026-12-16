@@ -1,52 +1,34 @@
 // test/widget/feed/reportar_comentario_test.dart — «Reportar» en los
-// comentarios de otros clientes de Novedades (#328): en la hoja de
-// comentarios y en los recientes de la tarjeta (también en el Inicio), no en
-// el propio ni en la respuesta de Pier; abre el correo ya escrito y, sin app
-// de correo, dice a dónde escribir dentro de la hoja.
-import 'dart:convert';
-
+// comentarios de otros clientes de Novedades (#328, dentro de la app desde
+// #407): en la hoja de comentarios y en los recientes de la tarjeta, no en
+// el propio ni en la respuesta de Pier. Abre la hoja «Reportar» encima y el
+// aviso sale donde se ve: dentro de la hoja de comentarios, o sobre el
+// feed. Aquí no hay «Bloquear»: los comentarios no dicen quién los escribió
+// (#408).
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
-import 'package:pier_reposteria/config/business_info.dart';
-import 'package:pier_reposteria/data/repositories/configuracion_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/publicaciones_repository_remote.dart';
+import 'package:pier_reposteria/ui/core/ui/boton_bloquear.dart';
 import 'package:pier_reposteria/ui/core/ui/boton_reportar.dart';
+import 'package:pier_reposteria/ui/core/ui/hoja_reporte.dart';
+import 'package:pier_reposteria/ui/core/view_model/reportar_view_model.dart';
 import 'package:pier_reposteria/ui/feed/view_model/feed_view_model.dart';
-import 'package:pier_reposteria/ui/feed/view_model/reporte_comentario.dart';
 import 'package:pier_reposteria/ui/feed/widgets/comentarios_sheet.dart';
 import 'package:pier_reposteria/ui/feed/widgets/feed_sliver.dart';
 import 'package:pier_reposteria/ui/feed/widgets/tarjeta_publicacion.dart';
-import 'package:pier_reposteria/ui/home/widgets/home_screen.dart';
 
 import '../../fakes/fake_api_client.dart';
 import '../../fakes/publicaciones_json.dart';
-import '../../helpers/montar_comandas.dart' show capturarUrls;
 import '../../helpers/pump_app.dart';
 
 const _feed = '/publicaciones/feed?limite=8';
 const _deOtro = '¡Se ve delicioso!';
-const _textoPublicacion = 'Pastel de chocolate recién salido del horno';
-
-/// La dirección de contacto que ya llegó del servidor, guardada.
-final _contactoGuardado = <String, Object>{
-  'pierreposteria_contacto_v1': jsonEncode({'email': 'hola@pier.mx'}),
-};
+final String _reporte10 = ApiConstants.reportarComentario(10);
 
 /// Una publicación con dos comentarios recientes: el 10 de otro cliente y el
 /// 11 del cliente con sesión. En la hoja, además, la respuesta de Pier.
 FakeApiClient _backend() => FakeApiClient()
-  ..responder(ApiConstants.login, {
-    'success': true,
-    'token': 'jwt',
-    'user': {
-      'id': 1,
-      'nombre': 'Ana',
-      'email': 'ana@pier.mx',
-      'rol': 'cliente',
-    },
-  })
   ..responder(ApiConstants.carrito, {'success': true, 'items': <dynamic>[]})
   ..responder('/publicaciones/promociones', promocionesFeedJson(const []))
   ..responder(
@@ -77,21 +59,14 @@ FakeApiClient _backend() => FakeApiClient()
     'hay_mas': false,
   });
 
-/// Monta solo el feed (como interaccion_screen_test), con [preferencias]
-/// guardadas en el teléfono.
-Future<void> _montar(
-  WidgetTester tester, {
-  Map<String, Object> preferencias = const {},
-}) async {
+/// Monta solo el feed (como interaccion_screen_test).
+Future<FakeApiClient> _montar(WidgetTester tester) async {
   tester.view
     ..physicalSize = const Size(1080, 2400)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final api = _backend();
-  final vm = FeedViewModel(
-    repo: PublicacionesRepositoryRemote(api: api),
-    configRepo: ConfiguracionRepositoryRemote(api: api),
-  );
+  final vm = FeedViewModel(repo: PublicacionesRepositoryRemote(api: api));
   addTearDown(vm.dispose);
   await vm.cargar();
   await tester.pumpApp(
@@ -101,9 +76,9 @@ Future<void> _montar(
       ),
     ),
     api: api,
-    preferencias: preferencias,
   );
   await tester.pumpAndSettle();
+  return api;
 }
 
 Future<void> _abrirComentarios(WidgetTester tester) async {
@@ -127,26 +102,26 @@ Future<void> _tocar(WidgetTester tester, Finder boton) async {
   await tester.pumpAndSettle();
 }
 
-Uri _correoAbierto(List<Object?> urls) => Uri.parse(urls.single! as String);
+/// En la hoja «Reportar»: elige «Contenido ofensivo» y envía.
+Future<void> _enviarReporte(WidgetTester tester) async {
+  expect(find.text('Reportar comentario'), findsOneWidget);
+  await _tocar(tester, find.text('Contenido ofensivo'));
+  await _tocar(tester, find.text(HojaReporte.textoEnviar));
+}
 
 void main() {
   group('En la hoja de comentarios', () {
     testWidgets('solo en los de otros clientes: no en el propio ni en la '
-        'respuesta de Pier', (tester) async {
+        'respuesta de Pier; sin «Bloquear»', (tester) async {
       await _montar(tester);
 
       await _abrirComentarios(tester);
 
       expect(_enLaHoja(find.text(BotonReportar.etiqueta)), findsOneWidget);
-      expect(
-        _reportarDe(_enLaHoja(find.text(_deOtro))),
-        findsOneWidget,
-      );
+      expect(_reportarDe(_enLaHoja(find.text(_deOtro))), findsOneWidget);
       expect(_reportarDe(_enLaHoja(find.text('Mío'))), findsNothing);
-      expect(
-        _reportarDe(_enLaHoja(find.text('¡Gracias!'))),
-        findsNothing,
-      );
+      expect(_reportarDe(_enLaHoja(find.text('¡Gracias!'))), findsNothing);
+      expect(find.text(BotonBloquear.etiqueta), findsNothing);
       expect(
         _enLaHoja(find.byTooltip('Eliminar comentario')),
         findsOneWidget,
@@ -154,47 +129,59 @@ void main() {
       );
     });
 
-    testWidgets('al tocarlo abre el correo ya escrito, al contacto '
-        'guardado', (tester) async {
-      final urls = capturarUrls(tester);
-      await _montar(tester, preferencias: _contactoGuardado);
+    testWidgets('enviado: las gracias salen dentro de la hoja de '
+        'comentarios, que sigue abierta', (tester) async {
+      final api = await _montar(tester);
+      api.responder(_reporte10, {'success': true});
       await _abrirComentarios(tester);
 
       await _tocar(tester, _reportarDe(_enLaHoja(find.text(_deOtro))));
+      await _enviarReporte(tester);
 
-      final correo = _correoAbierto(urls);
-      expect(correo.scheme, 'mailto');
-      expect(correo.path, 'hola@pier.mx');
+      expect(api.ultima(_reporte10)!.metodo, 'POST-Auth');
+      expect(api.ultima(_reporte10)!.body, {'motivo': 'ofensivo'});
+      expect(find.byType(HojaReporte), findsNothing);
+      expect(find.byType(ComentariosSheet), findsOneWidget);
+      // Se puede tocar: no quedó tapado por la hoja
       expect(
-        correo.queryParameters['subject'],
-        'Reportar comentario #10 de la publicación #1',
-      );
-      final cuerpo = correo.queryParameters['body'];
-      expect(cuerpo, contains('Publicación: #1 «$_textoPublicacion»'));
-      expect(cuerpo, contains('Comentario: #10'));
-      expect(cuerpo, contains('Texto: $_deOtro'));
-      expect(
-        find.text(ReporteComentario.sinAppDeCorreo('hola@pier.mx')),
-        findsNothing,
+        _enLaHoja(find.text(ReportarViewModel.gracias)).hitTestable(),
+        findsOneWidget,
       );
     });
 
-    testWidgets('sin app de correo dice a dónde escribir, dentro de la '
-        'hoja', (tester) async {
-      const canal = MethodChannel('plugins.flutter.io/url_launcher');
-      final mensajero = tester.binding.defaultBinaryMessenger
-        ..setMockMethodCallHandler(canal, (_) async => false);
-      addTearDown(() => mensajero.setMockMethodCallHandler(canal, null));
-      await _montar(tester);
+    testWidgets('ya reportado: lo dice dentro de la hoja', (tester) async {
+      final api = await _montar(tester);
+      api.responder(_reporte10, {
+        'success': false,
+        'codigo': 'YA_REPORTADO',
+        'message': 'Ya reportaste este comentario; lo estamos revisando.',
+      });
       await _abrirComentarios(tester);
 
       await _tocar(tester, _reportarDe(_enLaHoja(find.text(_deOtro))));
+      await _enviarReporte(tester);
 
-      // Se puede tocar: no quedó tapado por la hoja
       expect(
-        find
-            .text(ReporteComentario.sinAppDeCorreo(BusinessInfo.email))
-            .hitTestable(),
+        _enLaHoja(find.text(ReportarViewModel.yaReportado)).hitTestable(),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('el comentario ya no está: el aviso queda en la hoja '
+        '«Reportar»', (tester) async {
+      const aviso = 'El comentario no existe o ya no está publicado';
+      final api = await _montar(tester);
+      api.fallar(_reporte10, aviso);
+      await _abrirComentarios(tester);
+
+      await _tocar(tester, _reportarDe(_enLaHoja(find.text(_deOtro))));
+      await _enviarReporte(tester);
+
+      expect(
+        find.descendant(
+          of: find.byType(HojaReporte),
+          matching: find.text(aviso),
+        ),
         findsOneWidget,
       );
     });
@@ -211,59 +198,15 @@ void main() {
       expect(_reportarDe(find.text('Mío')), findsNothing);
     });
 
-    testWidgets('al tocarlo abre el correo con la publicación', (
-      tester,
-    ) async {
-      final urls = capturarUrls(tester);
-      await _montar(tester, preferencias: _contactoGuardado);
+    testWidgets('enviado: da las gracias sobre el feed', (tester) async {
+      final api = await _montar(tester);
+      api.responder(_reporte10, {'success': true});
 
       await _tocar(tester, find.text(BotonReportar.etiqueta));
+      await _enviarReporte(tester);
 
-      final correo = _correoAbierto(urls);
-      expect(correo.path, 'hola@pier.mx');
-      expect(
-        correo.queryParameters['subject'],
-        'Reportar comentario #10 de la publicación #1',
-      );
-      expect(
-        correo.queryParameters['body'],
-        contains('Publicación: #1 «$_textoPublicacion»'),
-      );
+      expect(api.llamo(_reporte10, metodo: 'POST-Auth'), isTrue);
+      expect(find.text(ReportarViewModel.gracias), findsOneWidget);
     });
-  });
-
-  testWidgets('en el Inicio también, al contacto guardado', (tester) async {
-    final urls = capturarUrls(tester);
-    // Ancha como las demás pruebas del Inicio (feed_inicio_test)
-    tester.view
-      ..physicalSize = const Size(1080, 2400)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpApp(
-      const HomeScreen(),
-      api: _backend(),
-      preferencias: _contactoGuardado,
-    );
-    await tester.iniciarSesion(find.byType(HomeScreen));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-
-    final reportar = find.text(BotonReportar.etiqueta);
-    await tester.scrollUntilVisible(
-      reportar,
-      600,
-      scrollable: find.byType(Scrollable).first,
-      maxScrolls: 80,
-    );
-    await tester.tap(reportar);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-
-    expect(reportar, findsOneWidget);
-    expect(_correoAbierto(urls).path, 'hola@pier.mx');
-
-    // Desmonta para cancelar el carrusel y el sondeo de notificaciones
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 1));
   });
 }

@@ -5,15 +5,18 @@
 // se pinta y se avisa el toque. Las opiniones reemplazan al indicador de
 // carga con un fundido y el "útil" responde con un pop y su cuenta rueda.
 // Bajo cada opinión va la respuesta de Pier Repostería, si la hay (#138), y
-// en las de otros clientes, «Reportar» (#328).
+// en las de otros clientes, «Reportar» (#328) y «Bloquear a este usuario»
+// (#407). Las de los usuarios bloqueados ya no llegan (el ViewModel las
+// quita).
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/domain/models/resena_producto.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/ui/boton_bloquear.dart';
+import 'package:pier_reposteria/ui/core/ui/boton_reportar.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/products/view_model/product_detail_view_model.dart';
 import 'package:pier_reposteria/ui/products/widgets/movimiento_catalogo.dart';
-import 'package:pier_reposteria/ui/reviews/widgets/reportar_resena.dart';
 import 'package:pier_reposteria/ui/reviews/widgets/respuesta_de_pier.dart';
 
 /// "Hoy", "Ayer", "Hace 3 días", "Hace 2 sem.", "Hace 4 mes"; vacío sin fecha.
@@ -34,12 +37,20 @@ class DetalleResenas extends StatelessWidget {
     required this.onVerTodas,
     required this.onUtil,
     super.key,
+    this.onReportar,
+    this.onBloquear,
   });
 
   final ProductDetailViewModel viewModel;
   final VoidCallback onEscribir;
   final VoidCallback onVerTodas;
   final ValueChanged<String> onUtil;
+
+  /// Abre «Reportar» de una reseña de otro cliente (#407).
+  final ValueChanged<ResenaProducto>? onReportar;
+
+  /// Bloquea al autor de una reseña de otro cliente (#407).
+  final ValueChanged<ResenaProducto>? onBloquear;
 
   @override
   Widget build(BuildContext context) {
@@ -117,6 +128,8 @@ class DetalleResenas extends StatelessWidget {
 
   /// Cargando, sin opiniones o las 2 primeras.
   Widget _contenido(ProductDetailViewModel vm) {
+    final reportar = onReportar;
+    final bloquear = onBloquear;
     if (vm.cargandoResenas) {
       return Center(
           child: CircularProgressIndicator(color: AppColors.pierVerde));
@@ -136,8 +149,11 @@ class DetalleResenas extends StatelessWidget {
                 child: ResenaDestacadaItem(
                   resena: r,
                   onUtil: () => onUtil(r.id),
-                  correoReporte: vm.puedeReportar(r)
-                      ? () => vm.correoParaReportar(r)
+                  alReportar: reportar != null && vm.puedeReportar(r)
+                      ? () => reportar(r)
+                      : null,
+                  alBloquear: bloquear != null && vm.puedeBloquear(r)
+                      ? () => bloquear(r)
                       : null,
                 ),
               ))
@@ -152,14 +168,18 @@ class ResenaDestacadaItem extends StatelessWidget {
     required this.resena,
     required this.onUtil,
     super.key,
-    this.correoReporte,
+    this.alReportar,
+    this.alBloquear,
   });
 
   final ResenaProducto resena;
   final VoidCallback onUtil;
 
-  /// Arma el correo de «Reportar»; null en la reseña propia (#328).
-  final Future<Uri> Function()? correoReporte;
+  /// «Reportar»; null en la reseña propia (#328, #407).
+  final VoidCallback? alReportar;
+
+  /// «Bloquear a este usuario»; null en la propia y sin sesión (#407).
+  final VoidCallback? alBloquear;
 
   @override
   Widget build(BuildContext context) {
@@ -268,10 +288,19 @@ class ResenaDestacadaItem extends StatelessWidget {
       Text(resena.comentario,
           style: const TextStyle(
               fontSize: 13, color: AppColors.textSecondary, height: 1.5)),
-      if (correoReporte case final correo?)
+      if (alReportar != null || alBloquear != null)
         Align(
           alignment: AlignmentDirectional.centerEnd,
-          child: ReportarResena(correo: correo),
+          // Con la letra grande, uno bajo el otro
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            children: [
+              if (alReportar case final reportar?)
+                BotonReportar(alTocar: reportar),
+              if (alBloquear case final bloquear?)
+                BotonBloquear(alTocar: bloquear),
+            ],
+          ),
         ),
       if (resena.respuestaNegocio case final respuesta?)
         RespuestaDePier(respuesta),

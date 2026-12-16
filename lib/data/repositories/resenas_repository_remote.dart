@@ -6,8 +6,10 @@
 import 'package:pier_reposteria/config/api_constants.dart';
 import 'package:pier_reposteria/data/api_exception.dart';
 import 'package:pier_reposteria/data/repositories/resenas_repository.dart';
+import 'package:pier_reposteria/data/repositories/respuesta_api.dart';
 import 'package:pier_reposteria/data/services/api_client.dart';
 import 'package:pier_reposteria/domain/models/mi_resena.dart';
+import 'package:pier_reposteria/domain/models/reporte_contenido.dart';
 import 'package:pier_reposteria/domain/models/resena_producto.dart';
 
 /// Implementación de [ResenasRepository] contra el backend vía [ApiClient].
@@ -119,6 +121,18 @@ class ResenasRepositoryRemote implements ResenasRepository {
     }
     return {for (final id in ids) id.toString()};
   }
+
+  @override
+  Future<void> reportar(
+    String resenaId, {
+    required MotivoReporte motivo,
+    String? detalle,
+  }) async => exigirReporte(
+    await _api.postAuth(
+      ApiConstants.reportarResena(resenaId),
+      cuerpoReporte(motivo, detalle),
+    ),
+  );
 
   @override
   Future<List<Map<String, dynamic>>> listarDestacadas(

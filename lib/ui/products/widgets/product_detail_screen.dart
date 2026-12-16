@@ -12,8 +12,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:pier_reposteria/data/repositories/configuracion_repository.dart';
 import 'package:pier_reposteria/domain/models/product_model.dart';
+import 'package:pier_reposteria/domain/models/resena_producto.dart';
 import 'package:pier_reposteria/domain/models/temperatura.dart';
 import 'package:pier_reposteria/ui/auth/widgets/login_screen.dart';
 import 'package:pier_reposteria/ui/core/state/auth_provider.dart';
@@ -23,6 +23,8 @@ import 'package:pier_reposteria/ui/core/state/product_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/aviso_pago.dart';
+import 'package:pier_reposteria/ui/core/ui/boton_bloquear.dart';
+import 'package:pier_reposteria/ui/core/ui/hoja_reporte.dart';
 import 'package:pier_reposteria/ui/core/ui/hoja_temperatura.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/products/view_model/product_detail_view_model.dart';
@@ -81,7 +83,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
         favoritosRepo: context.read(),
         resenasRepo: context.read(),
         demandaRepo: context.read(),
-        configRepo: context.read<ConfiguracionRepository>(),
+        bloqueosRepo: context.read(),
         esFavorito: widget.esFavorito,
       );
   late final AnimationController _cartAnimController;
@@ -173,6 +175,28 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     }
     final error = await _vm.alternarUtil(resenaId);
     if (error != null && mounted) _error(error);
+  }
+
+  /// «Reportar» la reseña de otro cliente (#407); sin sesión pide iniciarla.
+  Future<void> _reportarResena(ResenaProducto resena) => abrirReporte(
+        context,
+        titulo: 'Reportar reseña',
+        conSesion: _autenticado,
+        enviar: (motivo, detalle) => _vm.reportar(resena, motivo, detalle),
+        alIniciarSesion: _irALogin,
+      );
+
+  /// «Bloquear a este usuario» (#407), con confirmación.
+  Future<void> _bloquearAutor(ResenaProducto resena) async {
+    if (!await confirmarBloqueo(context, nombre: resena.autor)) return;
+    await _vm.bloquear(resena);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(avisoBloqueado(resena.autor)),
+        behavior: SnackBarBehavior.floating,
+      ));
   }
 
   /// "Avísame" para producto agotado: registra el interés (demanda no
@@ -490,6 +514,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                         onVerTodas: () => _abrirYRecargar(
                             ProductReviewsScreen(product: _producto)),
                         onUtil: _toggleUtil,
+                        onReportar: (r) => unawaited(_reportarResena(r)),
+                        onBloquear: (r) => unawaited(_bloquearAutor(r)),
                       ),
                       DetalleRecomendaciones(
                         recomendaciones: _vm.recomendaciones,

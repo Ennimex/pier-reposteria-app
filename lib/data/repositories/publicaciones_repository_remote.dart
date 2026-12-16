@@ -9,6 +9,7 @@ import 'package:pier_reposteria/data/repositories/publicaciones_repository.dart'
 import 'package:pier_reposteria/data/repositories/respuesta_api.dart';
 import 'package:pier_reposteria/data/services/api_client.dart';
 import 'package:pier_reposteria/domain/models/publicacion.dart';
+import 'package:pier_reposteria/domain/models/reporte_contenido.dart';
 
 /// Implementación de [PublicacionesRepository] contra el backend vía
 /// [ApiClient].
@@ -101,6 +102,18 @@ class PublicacionesRepositoryRemote implements PublicacionesRepository {
       'No se pudo eliminar el comentario',
     );
   }
+
+  @override
+  Future<void> reportarComentario(
+    int comentarioId, {
+    required MotivoReporte motivo,
+    String? detalle,
+  }) async => exigirReporte(
+    await _api.postAuth(
+      ApiConstants.reportarComentario(comentarioId),
+      cuerpoReporte(motivo, detalle),
+    ),
+  );
 
   /// Como [exigirExito], pero el 404 de una publicación eliminada se vuelve
   /// PublicacionNoDisponibleException (la vista la quita del inicio).
