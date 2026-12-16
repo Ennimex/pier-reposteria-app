@@ -127,6 +127,11 @@ void main() {
 
       expect(find.text(ReportarViewModel.pideSesion), findsOneWidget);
       expect(find.byType(HojaReporte), findsNothing);
+
+      // Y al decir «Ahora no» no queda nada encima del detalle
+      await _tocar(tester, find.text('Ahora no'));
+      expect(find.text(ReportarViewModel.pideSesion), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
     });
 
     // Escenario: bloquear al autor de una reseña

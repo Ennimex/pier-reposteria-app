@@ -4,7 +4,10 @@
 // de Novedades: una hoja con los cinco motivos del backend y un detalle
 // opcional. Al enviarlo se cierra y dice «Gracias, el equipo lo revisará.»;
 // si ya lo había reportado, lo dice; si falla, el aviso queda en la hoja
-// para intentarlo de nuevo. Sin sesión no se abre: pide iniciar sesión.
+// para intentarlo de nuevo. Sin sesión no se abre: un diálogo pide iniciar
+// sesión. Es un diálogo y no un aviso con botón porque desde Flutter 3.38 un
+// SnackBar con acción no se cierra solo: se quedaba en pantalla aun con la
+// sesión ya iniciada y, tocado una vez, su botón quedaba deshabilitado.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -15,8 +18,8 @@ import 'package:pier_reposteria/ui/core/view_model/reportar_view_model.dart';
 
 /// Abre la hoja «Reportar» con [titulo] («Reportar reseña») y, al cerrarla,
 /// avisa cómo quedó en el ScaffoldMessenger de [context]. Sin sesión
-/// ([conSesion] en false) solo pide iniciarla, con [alIniciarSesion] en el
-/// aviso.
+/// ([conSesion] en false) solo pide iniciarla y, si acepta, llama a
+/// [alIniciarSesion].
 Future<void> abrirReporte(
   BuildContext context, {
   required String titulo,
@@ -24,24 +27,15 @@ Future<void> abrirReporte(
   bool conSesion = true,
   VoidCallback? alIniciarSesion,
 }) async {
-  final avisos = ScaffoldMessenger.of(context);
   if (!conSesion) {
-    avisos
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: const Text(ReportarViewModel.pideSesion),
-          behavior: SnackBarBehavior.floating,
-          action: alIniciarSesion == null
-              ? null
-              : SnackBarAction(
-                  label: 'Iniciar sesión',
-                  onPressed: alIniciarSesion,
-                ),
-        ),
-      );
+    final iniciar = await pedirSesionParaReportar(
+      context,
+      conBoton: alIniciarSesion != null,
+    );
+    if (iniciar && context.mounted) alIniciarSesion?.call();
     return;
   }
+  final avisos = ScaffoldMessenger.of(context);
   final resultado = await showModalBottomSheet<ResultadoReporte>(
     context: context,
     isScrollControlled: true,
@@ -62,6 +56,36 @@ Future<void> abrirReporte(
         behavior: SnackBarBehavior.floating,
       ),
     );
+}
+
+/// El diálogo que pide iniciar sesión para reportar; true si eligió
+/// «Iniciar sesión». Sin [conBoton] solo informa.
+Future<bool> pedirSesionParaReportar(
+  BuildContext context, {
+  bool conBoton = true,
+}) async {
+  final iniciar = await showDialog<bool>(
+    context: context,
+    builder: (contexto) => AlertDialog(
+      title: const Text(ReportarViewModel.tituloSesion),
+      content: const Text(ReportarViewModel.pideSesion),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(contexto, false),
+          child: Text(conBoton ? 'Ahora no' : 'Entendido'),
+        ),
+        if (conBoton)
+          FilledButton(
+            onPressed: () => Navigator.pop(contexto, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.pierVerdeRelleno,
+            ),
+            child: const Text(ReportarViewModel.iniciarSesion),
+          ),
+      ],
+    ),
+  );
+  return iniciar ?? false;
 }
 
 class HojaReporte extends StatefulWidget {

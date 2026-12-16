@@ -156,12 +156,31 @@ void main() {
       await _reportarLaDeLuis(tester);
 
       expect(find.byType(HojaReporte), findsNothing);
+      expect(find.text(ReportarViewModel.tituloSesion), findsOneWidget);
       expect(find.text(ReportarViewModel.pideSesion), findsOneWidget);
       expect(api.llamo(_reporteDeLuis), isFalse);
 
-      await tester.tap(find.text('Iniciar sesión'));
-      await tester.pumpAndSettle();
+      await _tocar(tester, find.text(ReportarViewModel.iniciarSesion));
       expect(find.byType(LoginScreen), findsOneWidget);
+      // Nada queda pegado encima del login (antes era un SnackBar con
+      // botón, que desde Flutter 3.38 no se cierra solo)
+      expect(find.text(ReportarViewModel.pideSesion), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('«Ahora no» cierra el diálogo sin abrir el login ni dejar '
+        'avisos', (tester) async {
+      await _montar(tester);
+
+      await _reportarLaDeLuis(tester);
+      await _tocar(tester, find.text('Ahora no'));
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+
+      expect(find.text(ReportarViewModel.pideSesion), findsNothing);
+      expect(find.byType(LoginScreen), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byType(ProductReviewsScreen), findsOneWidget);
     });
   });
 

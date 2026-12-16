@@ -28,7 +28,10 @@ class ReportarViewModel extends ChangeNotifier {
       'Ya lo habías reportado. El equipo lo está revisando.';
 
   /// Sin sesión no se puede reportar: el backend solo acepta clientes.
-  static const pideSesion = 'Inicia sesión para reportar.';
+  static const tituloSesion = 'Inicia sesión';
+  static const pideSesion =
+      'Para reportar necesitas iniciar sesión con tu cuenta.';
+  static const iniciarSesion = 'Iniciar sesión';
 
   /// Si el envío falla por algo que no es una respuesta del backend.
   static const errorGenerico =
