@@ -20,7 +20,11 @@ void avisarAtencion(BuildContext context, ResultadoAtencion resultado) {
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(resultado.mensaje),
+        content: Text(resultado.mensaje,
+            style: TextStyle(
+                color: AppColors.textoSobreRelleno(resultado.ok
+                    ? AppColors.pierVerdeRelleno
+                    : AppColors.error))),
         backgroundColor:
             resultado.ok ? AppColors.pierVerdeRelleno : AppColors.error,
         behavior: SnackBarBehavior.floating,

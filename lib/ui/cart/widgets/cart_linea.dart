@@ -158,7 +158,7 @@ class _CartLineaState extends State<CartLinea> {
             etiquetaTemperatura(null, sinElegir: true)!,
             style: TextStyle(
                 fontSize: 11,
-                color: AppColors.pierDoradoOscuro,
+                color: AppColors.textoSobre(AppColors.pierDoradoOscuro, Colors.white),
                 fontWeight: FontWeight.w600),
           ),
         const SizedBox(height: 4),
@@ -177,7 +177,10 @@ class _CartLineaState extends State<CartLinea> {
               linea.promoNombre!,
               style: TextStyle(
                   fontSize: 10,
-                  color: AppColors.pierVerdeOscuro,
+                  color: AppColors.textoSobre(AppColors.pierVerdeOscuro,
+                      Color.alphaBlend(
+                          AppColors.pierVerde.withValues(alpha: 0.08),
+                          AppColors.pierArena)),
                   fontWeight: FontWeight.w600),
             ),
           ),
@@ -236,7 +239,7 @@ class _CartLineaState extends State<CartLinea> {
             style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
-                color: AppColors.pierDoradoOscuro),
+                color: AppColors.textoSobre(AppColors.pierDoradoOscuro, Colors.white)),
           ),
         ),
         if (linea.tieneDescuento)
@@ -249,7 +252,7 @@ class _CartLineaState extends State<CartLinea> {
               key: ValueKey(ahorro),
               style: TextStyle(
                   fontSize: 11,
-                  color: AppColors.pierVerde,
+                  color: AppColors.textoVerdeSobre(Colors.white),
                   fontWeight: FontWeight.w600),
             ),
           ),

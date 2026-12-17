@@ -140,9 +140,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Row(children: [
-          Icon(icono, color: Colors.white, size: 18),
+          Icon(icono, color: AppColors.textoSobreRelleno(color), size: 18),
           const SizedBox(width: 8),
-          Expanded(child: Text(texto)),
+          Expanded(child: Text(texto, style: TextStyle(color: AppColors.textoSobreRelleno(color)))),
         ]),
         backgroundColor: color,
         duration: Duration(seconds: segundos ?? 4),
@@ -625,9 +625,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                 color: Colors.red.shade600)),
         const SizedBox(width: 10),
         Text('\$${_producto.precio.toStringAsFixed(0)}',
-            style: TextStyle(
+            style: const TextStyle(
                 fontSize: 16,
-                color: AppColors.textSecondary.withValues(alpha: 0.5),
+                color: AppColors.textSecondary,
                 decoration: TextDecoration.lineThrough)),
       ]),
       const SizedBox(height: 8),
@@ -667,7 +667,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                   child: Text(ing,
                       style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.pierVerde,
+                          color: AppColors.textoSobreTinte(AppColors.pierVerde,
+                              alfa: 0.08),
                           fontWeight: FontWeight.w600)),
                 ))
             .toList(),
@@ -701,7 +702,8 @@ class _Etiqueta extends StatelessWidget {
       child: Text(texto,
           style: TextStyle(
               fontSize: 10,
-              color: color,
+              color: AppColors.textoSobre(
+                  color, Color.alphaBlend(fondo, AppColors.pierArena)),
               fontWeight: grosor,
               letterSpacing: grosor == FontWeight.w800 ? 0.5 : null)),
     );

@@ -135,7 +135,11 @@ class NotaPedidosEspeciales extends StatelessWidget {
                         fontFamily: AppTextStyles.sans,
                         fontSize: 13,
                         height: 1.4,
-                        color: AppColors.pierDoradoOscuro),
+                        color: AppColors.textoSobre(
+                            AppColors.pierDoradoOscuro,
+                            Color.alphaBlend(
+                                AppColors.pierDorado.withValues(alpha: 0.10),
+                                AppColors.pierArena))),
                     children: [
                       const TextSpan(
                           text: 'Nota importante: ',

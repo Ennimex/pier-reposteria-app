@@ -68,7 +68,10 @@ void mostrarAviso(
       reintentar != null && MediaQuery.accessibleNavigationOf(context);
   (avisos ?? ScaffoldMessenger.of(context)).showSnackBar(
     SnackBar(
-      content: Text(mensaje),
+      content: Text(mensaje,
+          style: TextStyle(
+              color: AppColors.textoSobreRelleno(
+                  ok ? AppColors.pierVerdeRelleno : AppColors.error))),
       backgroundColor: ok ? AppColors.pierVerdeRelleno : AppColors.error,
       behavior: SnackBarBehavior.floating,
       duration: reintentar == null

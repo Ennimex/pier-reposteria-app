@@ -105,7 +105,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final resultado = await _vm.cancelar();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(resultado.mensaje),
+      content: Text(resultado.mensaje,
+          style: TextStyle(
+              color: AppColors.textoSobreRelleno(resultado.cancelado
+                  ? AppColors.pierVerdeRelleno
+                  : AppColors.error))),
       backgroundColor:
           resultado.cancelado ? AppColors.pierVerdeRelleno : AppColors.error,
       behavior: SnackBarBehavior.floating,
@@ -186,7 +190,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis),
                 Text(fechaCorta(pedido.createdAt),
-                    style: TextStyle(fontSize: 12, color: Colors.grey[500])),
+                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
               ],
             ),
           ),
@@ -414,14 +418,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               child: Text(pedido.statusText,
                   key: ValueKey<String>(pedido.statusText),
                   style: TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.bold, color: color)),
+                      fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textoSobreTinte(color, alfa: 0.08))),
             ),
             const SizedBox(height: 6),
             CambioAnimado(
               alineacion: Alignment.center,
               child: Text(mensaje,
                   key: ValueKey<String>(mensaje),
-                  style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+                  style: TextStyle(fontSize: 13, color: AppColors.textoSobre(AppColors.textSecondary,
+                          Color.alphaBlend(color.withValues(alpha: 0.08),
+                              AppColors.pierArena))),
                   textAlign: TextAlign.center),
             ),
           ],

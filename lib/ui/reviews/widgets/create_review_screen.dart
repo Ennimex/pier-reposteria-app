@@ -127,7 +127,7 @@ class _CreateReviewScreenState extends State<CreateReviewScreen> {
 
   void _showSnack(String msg, Color color) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
+      content: Text(msg, style: TextStyle(color: AppColors.textoSobreRelleno(color))),
       backgroundColor: color,
       behavior: SnackBarBehavior.floating,
       margin: const EdgeInsets.all(16),

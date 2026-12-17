@@ -99,7 +99,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   void _aviso(String mensaje, {bool error = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(mensaje),
+      content: Text(mensaje,
+          style: TextStyle(
+              color: AppColors.textoSobreRelleno(
+                  error ? AppColors.error : AppColors.pierVerdeRelleno))),
       backgroundColor: error ? AppColors.error : AppColors.pierVerdeRelleno,
       behavior: SnackBarBehavior.floating,
       margin: const EdgeInsets.all(16),

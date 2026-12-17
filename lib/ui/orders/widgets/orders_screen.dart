@@ -171,8 +171,8 @@ class _OrdersScreenState extends State<OrdersScreen>
                 ),
                 child: TabBar(
                   controller: _tabController,
-                  labelColor: Colors.white,
-                  unselectedLabelColor: Colors.grey[600],
+                  labelColor: AppColors.textoSobreRelleno(AppColors.pierVerdeRelleno),
+                  unselectedLabelColor: AppColors.textSecondary,
                   indicator: BoxDecoration(
                     color: AppColors.pierVerdeRelleno,
                     borderRadius: BorderRadius.circular(50),
@@ -344,8 +344,8 @@ class _OrdersScreenState extends State<OrdersScreen>
                       retraso: espera,
                       child: Text(subtitle,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                              fontSize: 14, color: Colors.grey[500])),
+                          style: const TextStyle(
+                              fontSize: 14, color: AppColors.textSecondary)),
                     ),
                     if (conLogin) ...[
                       const SizedBox(height: 24),
@@ -459,9 +459,9 @@ class _OrdersScreenState extends State<OrdersScreen>
                                   fontSize: 15,
                                   color: AppColors.textPrimary)),
                           Text(fechaCorta(order.createdAt),
-                              style: TextStyle(
+                              style: const TextStyle(
                                   fontSize: 11,
-                                  color: Colors.grey[500])),
+                                  color: AppColors.textSecondary)),
                         ],
                       ),
                     ),
@@ -486,8 +486,8 @@ class _OrdersScreenState extends State<OrdersScreen>
                             : order.items.length == 1
                                 ? order.items.first.nombre
                                 : '${order.items.first.nombre} +${order.items.length - 1} más',
-                        style: TextStyle(
-                            fontSize: 13, color: Colors.grey[600]),
+                        style: const TextStyle(
+                            fontSize: 13, color: AppColors.textSecondary),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -497,7 +497,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                         style: TextStyle(
                             fontWeight: FontWeight.w900,
                             fontSize: 16,
-                            color: AppColors.pierDoradoOscuro)),
+                            color: AppColors.textoSobre(AppColors.pierDoradoOscuro, Colors.white))),
                     const SizedBox(width: 6),
                     const Icon(LucideIcons.chevronRight,
                         color: Colors.grey, size: 18),

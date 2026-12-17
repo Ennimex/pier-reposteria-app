@@ -94,12 +94,12 @@ class CartResumen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Align(
+          const Align(
             alignment: Alignment.centerRight,
             child: Text('IVA incluido',
                 style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textSecondary.withValues(alpha: 0.5))),
+                    color: AppColors.textSecondary)),
           ),
           if (pagoBloqueado) ...[
             const SizedBox(height: 16),

@@ -268,9 +268,9 @@ class _ProductsScreenState extends State<ProductsScreen>
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Row(children: [
-          Icon(icono, color: Colors.white, size: 18),
+          Icon(icono, color: AppColors.textoSobreRelleno(color), size: 18),
           const SizedBox(width: 8),
-          Expanded(child: Text(texto)),
+          Expanded(child: Text(texto, style: TextStyle(color: AppColors.textoSobreRelleno(color)))),
         ]),
         backgroundColor: color,
         duration: Duration(seconds: segundos),
@@ -651,10 +651,10 @@ class _ProductsScreenState extends State<ProductsScreen>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(LucideIcons.filterX, size: 14, color: Colors.red.shade400),
+                Icon(LucideIcons.filterX, size: 14, color: AppColors.textoSobre(Colors.red.shade400, Colors.red.shade50)),
                 const SizedBox(width: 6),
                 Text('Quitar filtros',
-                    style: TextStyle(fontSize: 12, color: Colors.red.shade400, fontWeight: FontWeight.w600)),
+                    style: TextStyle(fontSize: 12, color: AppColors.textoSobre(Colors.red.shade400, Colors.red.shade50), fontWeight: FontWeight.w600)),
               ],
             ),
           ),

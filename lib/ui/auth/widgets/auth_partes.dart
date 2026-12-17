@@ -34,7 +34,7 @@ void mostrarAvisoAuth(
   Color color = AppColors.error,
 }) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-    content: Text(mensaje),
+    content: Text(mensaje, style: TextStyle(color: AppColors.textoSobreRelleno(color))),
     backgroundColor: color,
     behavior: SnackBarBehavior.floating,
     margin: const EdgeInsets.all(16),

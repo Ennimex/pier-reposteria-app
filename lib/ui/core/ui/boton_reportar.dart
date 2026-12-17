@@ -36,11 +36,11 @@ class BotonDiscreto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = AppColors.textSecondary.withValues(alpha: 0.7);
+    const color = AppColors.textSecondary;
     return TextButton.icon(
       onPressed: alTocar,
       icon: Icon(icono, size: 13, color: color),
-      label: Text(etiqueta, style: TextStyle(fontSize: 12, color: color)),
+      label: Text(etiqueta, style: const TextStyle(fontSize: 12, color: color)),
       style: TextButton.styleFrom(
         foregroundColor: AppColors.textSecondary,
         padding: const EdgeInsets.symmetric(horizontal: 6),

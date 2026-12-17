@@ -67,6 +67,13 @@ class AppColors {
       textoSobreRelleno(
           Color.alphaBlend(Colors.white.withValues(alpha: velo), fondo));
 
+  /// [color] como texto sobre su propio tinte (el chip de un estado, una
+  /// etiqueta de categoría): [color] al [alfa] encima del arena de la
+  /// temporada, el fondo más oscuro donde van; sobre una tarjeta blanca
+  /// también cumple. El tinte no cambia (#400).
+  static Color textoSobreTinte(Color color, {double alfa = 0.1}) => textoSobre(
+      color, Color.alphaBlend(color.withValues(alpha: alfa), pierArena));
+
   // Colores de texto de apoyo (fijos: no cambian con el tema)
   static const Color textPrimary = Color(0xFF222222);
   // #757575 daba 4.10:1 sobre el arena de la temporada: #666666 da 5.1 o

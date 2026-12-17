@@ -76,7 +76,7 @@ class DetalleResenas extends StatelessWidget {
                   Text('Escribir',
                       style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.pierVerde,
+                          color: AppColors.textoVerdeSobre(AppColors.pierArena),
                           fontWeight: FontWeight.w600)),
                 ]),
               ),
@@ -203,7 +203,11 @@ class ResenaDestacadaItem extends StatelessWidget {
                 child: Text(
                   iniciales,
                   style: TextStyle(
-                      color: AppColors.pierDoradoOscuro,
+                      color: AppColors.textoSobre(
+                          AppColors.pierDoradoOscuro,
+                          Color.alphaBlend(
+                              AppColors.pierDorado.withValues(alpha: 0.15),
+                              AppColors.pierArena)),
                       fontWeight: FontWeight.bold,
                       fontSize: 13),
                 ),
@@ -221,9 +225,9 @@ class ResenaDestacadaItem extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis),
                     Text(fechaRelativa(resena.creadaEn),
-                        style: TextStyle(
+                        style: const TextStyle(
                             fontSize: 11,
-                            color: AppColors.textSecondary.withValues(alpha: 0.5))),
+                            color: AppColors.textSecondary)),
                   ],
                 ),
               ),

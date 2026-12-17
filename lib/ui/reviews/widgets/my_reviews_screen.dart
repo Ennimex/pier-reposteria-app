@@ -229,7 +229,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
                             valor: resenas.length,
                             estilo: TextStyle(
                                 fontSize: 13,
-                                color: AppColors.pierVerde,
+                                color: AppColors.textoSobreTinte(AppColors.pierVerde),
                                 fontWeight: FontWeight.bold)),
                       ),
                     ),
@@ -329,8 +329,8 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
                           overflow: TextOverflow.ellipsis),
                       const SizedBox(height: 3),
                       Text(_formatFecha(r.creadaEn),
-                          style: TextStyle(
-                              fontSize: 11, color: Colors.grey[500])),
+                          style: const TextStyle(
+                              fontSize: 11, color: AppColors.textSecondary)),
                     ],
                   ),
                 ),
@@ -353,12 +353,12 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
                           key: ValueKey(r.estado),
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(estadoIcon, size: 12, color: estadoColor),
+                            Icon(estadoIcon, size: 12, color: AppColors.textoSobreTinte(estadoColor)),
                             const SizedBox(width: 4),
                             Text(estadoLabel,
                                 style: TextStyle(
                                     fontSize: 11,
-                                    color: estadoColor,
+                                    color: AppColors.textoSobreTinte(estadoColor),
                                     fontWeight: FontWeight.w600)),
                           ]),
                     ),
@@ -442,13 +442,19 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
                           Row(children: [
                             Text('✦ ',
                                 style: TextStyle(
-                                    color: AppColors.pierDorado,
+                                    color: AppColors.textoSobre(AppColors.pierDorado,
+                                        Color.alphaBlend(
+                                        AppColors.pierDorado.withValues(alpha: 0.1),
+                                        AppColors.pierArena)),
                                     fontSize: 12)),
                             Text('Respuesta de Pier',
                                 style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
-                                    color: AppColors.pierDoradoOscuro)),
+                                    color: AppColors.textoSobre(AppColors.pierDoradoOscuro,
+                                        Color.alphaBlend(
+                                        AppColors.pierDorado.withValues(alpha: 0.1),
+                                        AppColors.pierArena)))),
                           ]),
                           const SizedBox(height: 4),
                           Text(respuesta,
@@ -483,7 +489,11 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
                             child: Text(motivo,
                                 style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.red.shade400,
+                                    color: AppColors.textoSobre(
+                                        Colors.red.shade400,
+                                        Color.alphaBlend(
+                                            Colors.red.withValues(alpha: 0.05),
+                                            AppColors.pierArena)),
                                     height: 1.4)),
                           ),
                         ],

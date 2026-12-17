@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/domain/models/order_model.dart';
+import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/orders/widgets/movimiento_pedidos.dart';
 
@@ -37,7 +38,7 @@ class EstadoPedidoChip extends StatelessWidget {
           pedido.estadoCorto,
           alineacion: AlignmentDirectional.centerEnd,
           estilo: TextStyle(
-              fontSize: 11, color: color, fontWeight: FontWeight.bold),
+              fontSize: 11, color: AppColors.textoSobreTinte(color), fontWeight: FontWeight.bold),
         ),
       ),
     );

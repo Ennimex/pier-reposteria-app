@@ -115,8 +115,9 @@ class DetallePedidoTimeline extends StatelessWidget {
               color: AppColors.error, size: 18),
           const SizedBox(width: 8),
           Text(esFallo ? 'No pudimos entregar el pedido' : 'Pedido cancelado',
-              style: const TextStyle(
-                  color: AppColors.error, fontWeight: FontWeight.bold)),
+              style: TextStyle(
+                  color: AppColors.textoSobreTinte(AppColors.error, alfa: 0.06),
+                  fontWeight: FontWeight.bold)),
         ],
       ),
     );
@@ -184,7 +185,8 @@ class _Paso extends StatelessWidget {
             style: TextStyle(
                 fontSize: 9,
                 fontWeight: esActual ? FontWeight.bold : FontWeight.normal,
-                color: Color.lerp(Colors.grey[400], AppColors.pierVerde,
+                color: Color.lerp(AppColors.textSecondary,
+                    AppColors.textoSobre(AppColors.pierVerde, Colors.white),
                     clampDouble(lleno, 0, 1))),
             textAlign: TextAlign.center),
       ]),

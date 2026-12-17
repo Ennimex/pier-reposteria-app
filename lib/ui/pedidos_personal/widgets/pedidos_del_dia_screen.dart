@@ -58,7 +58,10 @@ class _PedidosDelDiaScreenState extends State<PedidosDelDiaScreen>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text(r.mensaje),
+        content: Text(r.mensaje,
+            style: TextStyle(
+                color: AppColors.textoSobreRelleno(
+                    r.ok ? AppColors.pierVerdeRelleno : AppColors.error))),
         backgroundColor: r.ok ? AppColors.pierVerdeRelleno : AppColors.error,
         behavior: SnackBarBehavior.floating,
       ));

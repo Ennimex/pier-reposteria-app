@@ -163,7 +163,12 @@ class _NuevaComandaScreenState extends State<NuevaComandaScreen> {
       );
     }
     avisos.showSnackBar(SnackBar(
-      content: Text([creada.mensaje, ...creada.advertencias].join('\n')),
+      content: Text([creada.mensaje, ...creada.advertencias].join('\n'),
+          style: TextStyle(
+              color: AppColors.textoSobreRelleno(
+                  creada.advertencias.isEmpty
+                  ? AppColors.pierVerdeRelleno
+                  : AppColors.aviso))),
       backgroundColor: creada.advertencias.isEmpty
           ? AppColors.pierVerdeRelleno
           : AppColors.aviso,

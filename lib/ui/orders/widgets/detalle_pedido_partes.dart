@@ -81,7 +81,7 @@ class FilaInfo extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(etiqueta,
-                  style: TextStyle(fontSize: 11, color: Colors.grey[500])),
+                  style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
               const SizedBox(height: 2),
               Text(valor,
                   style: const TextStyle(
@@ -146,7 +146,7 @@ class RenglonProducto extends StatelessWidget {
               '${item.cantidad}× '
               '\$${item.precioUnitario.toStringAsFixed(0)} c/u$tamano'
               '$temperatura',
-              style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
           ],
         ),
@@ -156,7 +156,7 @@ class RenglonProducto extends StatelessWidget {
         style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 15,
-            color: AppColors.pierDoradoOscuro),
+            color: AppColors.textoSobre(AppColors.pierDoradoOscuro, Colors.white)),
       ),
     ]);
   }
@@ -201,8 +201,9 @@ class BotonCancelarPedido extends StatelessWidget {
               alineacion: Alignment.center,
               child: Text(cancelando ? 'Cancelando…' : 'Cancelar pedido',
                   key: ValueKey<bool>(cancelando),
-                  style: const TextStyle(
-                      color: AppColors.error, fontWeight: FontWeight.bold)),
+                  style: TextStyle(
+                      color: AppColors.textoSobre(AppColors.error, AppColors.pierArena),
+                       fontWeight: FontWeight.bold)),
             ),
           ),
           style: OutlinedButton.styleFrom(
@@ -214,8 +215,8 @@ class BotonCancelarPedido extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 6),
-      Text('Disponible mientras tu pedido no haya sido tomado',
-          style: TextStyle(fontSize: 11, color: Colors.grey[500])),
+      const Text('Disponible mientras tu pedido no haya sido tomado',
+          style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
     ]);
   }
 }

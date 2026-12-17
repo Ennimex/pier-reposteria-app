@@ -167,20 +167,21 @@ class _TarjetaOpcion extends StatelessWidget {
                       estilo: TextStyle(
                           fontSize: 11,
                           color: sel
-                              ? Colors.white.withValues(alpha: 0.6)
-                              : AppColors.textSecondary.withValues(alpha: 0.5),
+                              ? AppColors.tenueSobreRelleno(AppColors.pierVerdeRelleno,
+                                  alfa: 0.6)
+                              : AppColors.textSecondary,
                           decoration: TextDecoration.lineThrough)),
                   TextoEstiloAnimado('\$${precioFinal.toStringAsFixed(0)}',
                       estilo: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w900,
-                          color: sel ? Colors.white : Colors.red.shade600)),
+                          color: sel ? Colors.white : AppColors.textoSobre(Colors.red.shade600, Colors.white))),
                 ] else
                   TextoEstiloAnimado('\$${precio.toStringAsFixed(0)}',
                       estilo: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w900,
-                          color: sel ? Colors.white : AppColors.pierVerde)),
+                          color: sel ? Colors.white : AppColors.textoVerdeSobre(Colors.white))),
               ],
             ),
           ),

@@ -50,4 +50,42 @@ void main() {
           'AppColors.textoSobreError.',
     );
   });
+
+  // Los avisos que reciben su relleno (un parámetro `color`, o verde si
+  // salió bien y terracota si no) dejaban el texto blanco del tema: sobre la
+  // terracota da 3.95 y sobre el dorado oscuro, menos de 3. Solo el verde de
+  // relleno está hecho para el texto blanco.
+  test('cada aviso con relleno propio pide el texto de ese relleno', () {
+    final sinArreglar = <String>[];
+    final aviso = RegExp(r'(?<!show)SnackBar\(');
+    final relleno = RegExp(r'backgroundColor:\s*([^,\n]+)');
+    for (final archivo in Directory('lib').listSync(recursive: true)) {
+      if (archivo is! File || !archivo.path.endsWith('.dart')) continue;
+      final codigo = archivo.readAsStringSync();
+      for (final m in aviso.allMatches(codigo)) {
+        // Solo lo que va dentro de los paréntesis de este SnackBar(...)
+        var abiertos = 1;
+        var fin = m.end;
+        while (fin < codigo.length && abiertos > 0) {
+          if (codigo[fin] == '(') abiertos++;
+          if (codigo[fin] == ')') abiertos--;
+          fin++;
+        }
+        final cuerpo = codigo.substring(m.end, fin);
+        final fondo = relleno.firstMatch(cuerpo)?.group(1)?.trim();
+        if (fondo == null || fondo == 'AppColors.pierVerdeRelleno') continue;
+        if (cuerpo.contains('textoSobre')) continue;
+        final renglon = '\n'.allMatches(codigo.substring(0, m.start)).length + 1;
+        sinArreglar.add('${archivo.path}:$renglon ($fondo)');
+      }
+    }
+
+    expect(
+      sinArreglar,
+      isEmpty,
+      reason:
+          'Aviso con relleno propio y texto blanco del tema: ponle '
+          'AppColors.textoSobreRelleno(<su relleno>) al texto.',
+    );
+  });
 }

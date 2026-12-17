@@ -124,7 +124,7 @@ class TarjetaProductoAngosta extends StatelessWidget {
                           child: Text(p.categoria,
                               style: TextStyle(
                                   fontSize: 9,
-                                  color: AppColors.pierVerde,
+                                  color: AppColors.textoSobreTinte(AppColors.pierVerde),
                                   fontWeight: FontWeight.w700)),
                         ),
                         const SizedBox(height: 4),
@@ -146,9 +146,9 @@ class TarjetaProductoAngosta extends StatelessWidget {
                         if (tachado != null) ...[
                           const SizedBox(height: 3),
                           Text('\$${tachado.toStringAsFixed(0)}',
-                              style: TextStyle(
+                              style: const TextStyle(
                                   fontSize: 10,
-                                  color: AppColors.textSecondary.withValues(alpha: 0.5),
+                                  color: AppColors.textSecondary,
                                   decoration: TextDecoration.lineThrough)),
                         ],
                       ],
@@ -167,9 +167,9 @@ class TarjetaProductoAngosta extends StatelessWidget {
                       if (p.totalResenas > 0) ...[
                         const SizedBox(width: 3),
                         Text('(${p.totalResenas})',
-                            style: TextStyle(
+                            style: const TextStyle(
                                 fontSize: 9,
-                                color: AppColors.textSecondary.withValues(alpha: 0.5))),
+                                color: AppColors.textSecondary)),
                       ],
                     ]),
                   ],

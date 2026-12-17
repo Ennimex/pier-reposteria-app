@@ -25,16 +25,16 @@ class PrecioUnitario extends StatelessWidget {
           '\$${linea.precio.toStringAsFixed(0)} c/u',
           style: TextStyle(
               fontSize: 12,
-              color: AppColors.pierVerde,
+              color: AppColors.textoVerdeSobre(Colors.white),
               fontWeight: FontWeight.w600),
         ),
         if (linea.tieneDescuento) ...[
           const SizedBox(width: 6),
           Text(
             '\$${linea.precioOriginal.toStringAsFixed(0)}',
-            style: TextStyle(
+            style: const TextStyle(
                 fontSize: 11,
-                color: AppColors.textSecondary.withValues(alpha: 0.5),
+                color: AppColors.textSecondary,
                 decoration: TextDecoration.lineThrough),
           ),
         ],
@@ -71,9 +71,9 @@ class ResumenDescuentos extends StatelessWidget {
             MontoAnimado(
               valor: subtotal,
               formato: (v) => '\$${v.toStringAsFixed(0)}$sufijo',
-              estilo: TextStyle(
+              estilo: const TextStyle(
                   fontSize: 14,
-                  color: AppColors.textSecondary.withValues(alpha: 0.5),
+                  color: AppColors.textSecondary,
                   decoration: TextDecoration.lineThrough),
             ),
           ],
@@ -88,7 +88,7 @@ class ResumenDescuentos extends StatelessWidget {
               Text(etiqueta,
                   style: TextStyle(
                       fontSize: 14,
-                      color: AppColors.pierVerde,
+                      color: AppColors.textoVerdeSobre(Colors.white),
                       fontWeight: FontWeight.w600)),
             ]),
             MontoAnimado(
@@ -96,7 +96,7 @@ class ResumenDescuentos extends StatelessWidget {
               formato: (v) => '-\$${v.toStringAsFixed(0)}$sufijo',
               estilo: TextStyle(
                   fontSize: 14,
-                  color: AppColors.pierVerde,
+                  color: AppColors.textoVerdeSobre(Colors.white),
                   fontWeight: FontWeight.bold),
             ),
           ],

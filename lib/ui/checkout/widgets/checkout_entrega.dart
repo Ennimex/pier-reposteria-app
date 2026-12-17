@@ -168,7 +168,7 @@ class _ModalidadCardState extends State<_ModalidadCard>
                 TweenAnimationBuilder<Color?>(
                   tween: ColorTween(
                     end: seleccionada
-                        ? AppColors.pierVerde
+                        ? AppColors.textoSobreTinte(AppColors.pierVerde, alfa: 0.08)
                         : AppColors.textPrimary,
                   ),
                   duration: duracion,
@@ -501,7 +501,8 @@ class _AgregarDireccion extends StatelessWidget {
               const SizedBox(width: 10),
               Text('Agregar dirección',
                   style: TextStyle(
-                      color: AppColors.pierVerde, fontWeight: FontWeight.w600)),
+                      color: AppColors.textoSobreTinte(AppColors.pierVerde, alfa: 0.06),
+                       fontWeight: FontWeight.w600)),
             ]),
           ),
         ),
@@ -552,17 +553,17 @@ class _TarjetaDireccion extends StatelessWidget {
                     color: AppColors.error.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Text('Sin cobertura',
+                  child: Text('Sin cobertura',
                       style: TextStyle(
                           fontSize: 10,
-                          color: AppColors.error,
+                          color: AppColors.textoSobreTinte(AppColors.error),
                           fontWeight: FontWeight.w600)),
                 )
               else
                 Text('\$${d.tarifa!.toStringAsFixed(0)} envío',
                     style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.pierVerde,
+                        color: AppColors.textoVerdeSobre(Colors.white),
                         fontWeight: FontWeight.w600)),
             ],
           ),
@@ -574,9 +575,9 @@ class _TarjetaDireccion extends StatelessWidget {
               overflow: TextOverflow.ellipsis),
           if (d.referencias != null)
             Text('Ref: ${d.referencias}',
-                style: TextStyle(
+                style: const TextStyle(
                     fontSize: 12,
-                    color: AppColors.textSecondary.withValues(alpha: 0.8)),
+                    color: AppColors.textSecondary),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis),
         ],

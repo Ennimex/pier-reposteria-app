@@ -76,9 +76,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final ok = await _vm.quitar(product);
     if (!mounted || ok) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-          content: Text('Error al quitar de favoritos'),
-          backgroundColor: Colors.red),
+      SnackBar(
+          content: Text('Error al quitar de favoritos',
+              style: TextStyle(color: AppColors.textoSobreError)),
+          backgroundColor: AppColors.error),
     );
   }
 
@@ -90,11 +91,16 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Row(children: [
-          const Icon(LucideIcons.bellRing, color: Colors.white, size: 18),
+          Icon(LucideIcons.bellRing,
+              color: AppColors.textoSobreRelleno(AppColors.pierDoradoOscuro),
+              size: 18),
           const SizedBox(width: 8),
           Expanded(
               child: Text(
-                  'Anotamos tu interés en "${p.nombre}".')),
+                  'Anotamos tu interés en "${p.nombre}".',
+                  style: TextStyle(
+                      color: AppColors.textoSobreRelleno(
+                          AppColors.pierDoradoOscuro)))),
         ]),
         backgroundColor: AppColors.pierDoradoOscuro,
         behavior: SnackBarBehavior.floating,
@@ -273,8 +279,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                                 onChanged: _vm.buscar,
                                 decoration: InputDecoration(
                                   hintText: 'Buscar en favoritos...',
-                                  hintStyle: TextStyle(
-                                      color: Colors.grey[400], fontSize: 14),
+                                  hintStyle: const TextStyle(
+                                      color: AppColors.textSecondary, fontSize: 14),
                                   prefixIcon: Icon(LucideIcons.search,
                                       color: AppColors.pierVerde, size: 22),
                                   suffixIcon: searchQuery.isNotEmpty
@@ -313,9 +319,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                                   texto: searchQuery.isEmpty
                                       ? '${favoritos.length} producto${favoritos.length == 1 ? '' : 's'} guardado${favoritos.length == 1 ? '' : 's'}'
                                       : '${filtered.length} resultado${filtered.length == 1 ? '' : 's'}',
-                                  estilo: TextStyle(
+                                  estilo: const TextStyle(
                                       fontSize: 12,
-                                      color: Colors.grey[600],
+                                      color: AppColors.textSecondary,
                                       fontWeight: FontWeight.w500),
                                 ),
                               ]),
@@ -357,8 +363,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                                   EntradaSuave(
                                     orden: 1,
                                     child: Text('Sin resultados para "$searchQuery"',
-                                        style: TextStyle(
-                                            color: Colors.grey[500], fontSize: 15)),
+                                        style: const TextStyle(
+                                            color: AppColors.textSecondary, fontSize: 15)),
                                   ),
                                 ],
                               ),
@@ -565,7 +571,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                           child: Text(p.categoria,
                               style: TextStyle(
                                   fontSize: 10,
-                                  color: AppColors.pierVerde,
+                                  color: AppColors.textoSobreTinte(AppColors.pierVerde),
                                   fontWeight: FontWeight.w600)),
                         ),
                         Text(p.nombre,
@@ -746,13 +752,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         EntradaSuave(
           orden: 4,
           retraso: espera,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 40),
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 40),
             child: Text(
               'Explora nuestro menú y guarda tus postres preferidos para pedirlos después.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                  fontSize: 14, color: Colors.grey[500], height: 1.5),
+                  fontSize: 14, color: AppColors.textSecondary, height: 1.5),
             ),
           ),
         ),

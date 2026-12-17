@@ -194,10 +194,11 @@ class _CartScreenState extends State<CartScreen> {
                           border: Border.all(
                               color: AppColors.error.withValues(alpha: 0.2)),
                         ),
-                        child: const Text('Vaciar',
+                        child: Text('Vaciar',
                             style: TextStyle(
                                 fontSize: 12,
-                                color: AppColors.error,
+                                color: AppColors.textoSobreTinte(AppColors.error,
+                                    alfa: 0.08),
                                 fontWeight: FontWeight.w600)),
                       ),
                     ),
@@ -356,7 +357,10 @@ class _CartScreenState extends State<CartScreen> {
                                 'Ahorras \$${v.toStringAsFixed(0)}',
                             estilo: TextStyle(
                                 fontSize: 11,
-                                color: AppColors.pierVerdeOscuro,
+                                color: AppColors.textoSobre(AppColors.pierVerdeOscuro,
+                                    Color.alphaBlend(
+                                    AppColors.pierVerde.withValues(alpha: 0.08),
+                                    AppColors.pierArena)),
                                 fontWeight: FontWeight.w600),
                           ),
                         ],
@@ -514,7 +518,7 @@ class _CartScreenState extends State<CartScreen> {
               style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.error, foregroundColor: AppColors.textoSobreError, elevation: 0),
               child:
-                  const Text('Vaciar', style: TextStyle(color: Colors.white)),
+                  const Text('Vaciar'),
             ),
           ],
         ),

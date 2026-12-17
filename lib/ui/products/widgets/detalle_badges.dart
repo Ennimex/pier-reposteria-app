@@ -4,6 +4,7 @@
 // tarjetas de recomendados), igual que el PromoBadge de la web.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/products/widgets/movimiento_catalogo.dart';
 
@@ -43,11 +44,11 @@ class DetalleBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: Colors.white, size: compacto ? 9 : 13),
+          Icon(icon, color: AppColors.textoSobreRelleno(color), size: compacto ? 9 : 13),
           const SizedBox(width: 4),
           Text(label,
               style: TextStyle(
-                  color: Colors.white,
+                  color: AppColors.textoSobreRelleno(color),
                   fontSize: compacto ? 8 : 11,
                   fontWeight: FontWeight.bold)),
         ],

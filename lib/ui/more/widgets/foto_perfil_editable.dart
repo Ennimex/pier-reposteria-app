@@ -179,7 +179,10 @@ class _FotoPerfilEditableState extends State<FotoPerfilEditable> {
 
   void _snack(String mensaje, {bool error = false}) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(mensaje),
+      content: Text(mensaje,
+          style: TextStyle(
+              color: AppColors.textoSobreRelleno(
+                  error ? AppColors.error : AppColors.pierVerdeRelleno))),
       backgroundColor: error ? AppColors.error : AppColors.pierVerdeRelleno,
       behavior: SnackBarBehavior.floating,
       margin: const EdgeInsets.all(16),

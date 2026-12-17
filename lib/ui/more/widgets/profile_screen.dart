@@ -108,7 +108,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _snack(String msg, {bool success = false}) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
+      content: Text(msg,
+          style: TextStyle(
+              color: AppColors.textoSobreRelleno(
+                  success ? AppColors.pierVerdeRelleno : AppColors.error))),
       backgroundColor: success ? AppColors.pierVerdeRelleno : AppColors.error,
       behavior: SnackBarBehavior.floating,
       margin: const EdgeInsets.all(16),

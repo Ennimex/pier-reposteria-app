@@ -77,7 +77,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text(texto),
+        content: Text(texto,
+            style: TextStyle(
+                color: AppColors.textoSobreRelleno(
+                    motivo == null ? AppColors.pierVerdeRelleno : AppColors.error))),
         backgroundColor: motivo == null ? AppColors.pierVerdeRelleno : AppColors.error,
         behavior: SnackBarBehavior.floating,
       ));
