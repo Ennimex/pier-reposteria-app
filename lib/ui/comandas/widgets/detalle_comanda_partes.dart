@@ -499,7 +499,7 @@ Future<bool> confirmarEnterado(
           child: const Text('Volver'),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: AppColors.textoSobreError),
           onPressed: () => Navigator.pop(context, true),
           child: const Text('Sí, enterado'),
         ),

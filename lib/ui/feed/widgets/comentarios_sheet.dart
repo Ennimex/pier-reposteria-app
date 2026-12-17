@@ -115,7 +115,7 @@ class _ComentariosSheetState extends State<ComentariosSheet> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: AppColors.textoSobreError),
             child: const Text('Eliminar'),
           ),
         ],

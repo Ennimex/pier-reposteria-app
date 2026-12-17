@@ -33,16 +33,45 @@ class AppColors {
   /// repartidor (#397).
   static bool get colorDeRol => paletasDeRol.contains(_paleta);
 
-  /// [pierVerde] como texto sobre [fondo]: con la paleta de un rol se
-  /// oscurece lo justo para dar 4.5:1 (el rosa de decoración y el naranja
-  /// de hornos sobre sus tintes, #397); si ya cumple, o con la temporada,
-  /// queda igual.
-  static Color textoVerdeSobre(Color fondo) =>
-      colorDeRol ? oscurecerHasta(pierVerde, fondo) : pierVerde;
+  /// [pierVerde] como texto sobre [fondo], oscurecido lo justo para dar
+  /// 4.5:1: el rosa de decoración y el naranja de hornos sobre sus tintes
+  /// (#397) y, desde #400, también el verde de Primavera y Verano. Si ya
+  /// cumple, queda igual.
+  static Color textoVerdeSobre(Color fondo) => textoSobre(pierVerde, fondo);
+
+  /// [color] como texto sobre [fondo], oscurecido lo justo para dar 4.5:1
+  /// (#400); si ya cumple, queda igual. El fondo no cambia.
+  static Color textoSobre(Color color, Color fondo) =>
+      oscurecerHasta(color, fondo);
+
+  /// El texto sobre el relleno [relleno], que no cambia (las paletas de
+  /// temporada son espejo de la web): blanco si da 4.5:1; si no, oscuro
+  /// (#400).
+  static Color textoSobreRelleno(Color relleno) => textoLegibleSobre(relleno);
+
+  /// El texto de los avisos de error y los botones de peligro, sobre
+  /// [error]: el blanco da 3.95, así que va oscuro y la terracota no
+  /// cambia (#400).
+  static Color get textoSobreError => textoSobreRelleno(error);
+
+  /// El texto tenue sobre [relleno] (dirección, horario): el de
+  /// [textoSobreRelleno] con [alfa], o más opaco si así no da 4.5:1 (#400).
+  static Color tenueSobreRelleno(Color relleno, {double alfa = 0.85}) =>
+      tenueLegibleSobre(relleno, alfa: alfa);
+
+  /// El texto sobre una píldora blanca al [velo] encima de [fondo] (el
+  /// contador de «Mis Quejas», «Enviar mensaje» de «Más»): blanco si da
+  /// 4.5:1 y, si no (Primavera, Verano), oscuro. La píldora no cambia
+  /// (#400).
+  static Color textoSobreVelo(Color fondo, {double velo = 0.15}) =>
+      textoSobreRelleno(
+          Color.alphaBlend(Colors.white.withValues(alpha: velo), fondo));
 
   // Colores de texto de apoyo (fijos: no cambian con el tema)
   static const Color textPrimary = Color(0xFF222222);
-  static const Color textSecondary = Color(0xFF757575);
+  // #757575 daba 4.10:1 sobre el arena de la temporada: #666666 da 5.1 o
+  // más sobre cualquier arena y 5.7 sobre blanco (#400).
+  static const Color textSecondary = Color(0xFF666666);
 
   // Semánticos derivados (estado de pedido / feedback): los que apuntan a la
   // paleta siguen al tema activo; error/cancelado son terracota fija.

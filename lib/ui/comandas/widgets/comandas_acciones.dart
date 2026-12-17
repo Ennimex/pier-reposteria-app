@@ -249,7 +249,7 @@ class _DialogoCancelarState extends State<_DialogoCancelar> {
         ),
         FilledButton(
           onPressed: valido ? () => Navigator.pop(context, motivo) : null,
-          style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: AppColors.textoSobreError),
           child: const Text('Sí, cancelar'),
         ),
       ],

@@ -147,7 +147,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     if (!mounted || altaSilenciosa(error)) return false;
     if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error), backgroundColor: AppColors.error));
+          SnackBar(content: Text(error, style: TextStyle(color: AppColors.textoSobreError)), backgroundColor: AppColors.error));
       return false;
     }
     ScaffoldMessenger.of(context)

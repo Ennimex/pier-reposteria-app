@@ -157,7 +157,7 @@ class _MoreScreenState extends State<MoreScreen> {
               notifs.stopPolling(); // detiene polling y limpia lista/badge
             },
             style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.error, elevation: 0),
+                backgroundColor: AppColors.error, foregroundColor: AppColors.textoSobreError, elevation: 0),
             child: const Text('Salir',
                 style: TextStyle(color: Colors.white)),
           ),
@@ -460,11 +460,14 @@ class _MoreScreenState extends State<MoreScreen> {
                               color: AppColors.error, size: 18),
                         ),
                         const SizedBox(width: 14),
-                        const Text('Cerrar sesión',
+                        // La terracota, oscurecida lo justo sobre el
+                        // blanco de la tarjeta (#400)
+                        Text('Cerrar sesión',
                             style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w500,
-                                color: AppColors.error)),
+                                color: AppColors.textoSobre(
+                                    AppColors.error, Colors.white))),
                       ]),
                     ),
                   ),
@@ -612,7 +615,7 @@ class _MoreScreenState extends State<MoreScreen> {
                   const SizedBox(height: 2),
                   Text(direccion,
                       style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.75),
+                          color: _tenue75,
                           fontSize: 12)),
                 ],
               ),
@@ -648,7 +651,7 @@ class _MoreScreenState extends State<MoreScreen> {
                   const SizedBox(height: 2),
                   Text(horario,
                       style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.75),
+                          color: _tenue75,
                           fontSize: 12)),
                 ],
               ),
@@ -684,7 +687,7 @@ class _MoreScreenState extends State<MoreScreen> {
                     const SizedBox(height: 2),
                     Text(telefono,
                         style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.75),
+                            color: _tenue75,
                             fontSize: 12)),
                   ],
                 ),
@@ -721,7 +724,7 @@ class _MoreScreenState extends State<MoreScreen> {
                     const SizedBox(height: 2),
                     Text(emailContacto,
                         style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.75),
+                            color: _tenue75,
                             fontSize: 12)),
                   ],
                 ),
@@ -746,15 +749,20 @@ class _MoreScreenState extends State<MoreScreen> {
                     border: Border.all(
                         color: Colors.white.withValues(alpha: 0.25)),
                   ),
-                  child: const Row(
+                  // Blanco sobre la píldora si da 4.5:1; con Primavera y
+                  // Verano, oscuro (#400)
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(LucideIcons.messageCircle,
-                          color: Colors.white, size: 16),
-                      SizedBox(width: 8),
+                          color: AppColors.textoSobreVelo(
+                              AppColors.pierVerdeOscuro),
+                          size: 16),
+                      const SizedBox(width: 8),
                       Text('Enviar mensaje',
                           style: TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textoSobreVelo(
+                                  AppColors.pierVerdeOscuro),
                               fontSize: 13,
                               fontWeight: FontWeight.w600)),
                     ],
@@ -767,6 +775,13 @@ class _MoreScreenState extends State<MoreScreen> {
       ),
     );
   }
+
+  /// El texto tenue sobre el verde oscuro de la temporada (encabezado y
+  /// «Encuéntranos»): al 75 y al 85 % si dan 4.5:1; con Primavera y Verano,
+  /// más opaco (#400).
+  Color get _tenue75 =>
+      AppColors.tenueSobreRelleno(AppColors.pierVerdeOscuro, alfa: 0.75);
+  Color get _tenue85 => AppColors.tenueSobreRelleno(AppColors.pierVerdeOscuro);
 
   // ── HERO HEADER ──────────────────────────────────────────────────
   /// Cabecera de «Más» (#345): fondo liso de la marca (antes una foto de pan
@@ -813,7 +828,7 @@ class _MoreScreenState extends State<MoreScreen> {
             'Ingresa a tu cuenta para ver tus pedidos, favoritos y más.',
             style: TextStyle(
                 fontSize: 13,
-                color: Colors.white.withValues(alpha: 0.85))),
+                color: _tenue85)),
         const SizedBox(height: 14),
         SizedBox(
           width: double.infinity,
@@ -842,7 +857,7 @@ class _MoreScreenState extends State<MoreScreen> {
   /// Avatar (foto o iniciales), nombre y «Mi perfil ›»: un solo botón, como
   /// la cabecera de otras tiendas. La foto se cambia dentro de «Mi perfil».
   Widget _heroAuthContent(String nombre, Map<String, dynamic>? usuario) {
-    final suave = Colors.white.withValues(alpha: 0.85);
+    final suave = _tenue85;
     return MergeSemantics(
       child: Semantics(
         button: true,
@@ -860,7 +875,8 @@ class _MoreScreenState extends State<MoreScreen> {
                 iniciales: inicialesDe(usuario),
                 fotoUrl: fotoDePerfil(usuario),
                 fondo: const Color(0xFFF5E6D3),
-                colorIniciales: AppColors.pierDoradoOscuro,
+                colorIniciales: AppColors.textoSobre(
+                    AppColors.pierDoradoOscuro, const Color(0xFFF5E6D3)),
               ),
               const SizedBox(width: 16),
               Expanded(

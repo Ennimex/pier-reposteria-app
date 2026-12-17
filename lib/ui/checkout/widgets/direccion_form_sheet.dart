@@ -101,7 +101,7 @@ class _DireccionFormSheetState extends State<DireccionFormSheet> {
     }
     setState(() => _errores++);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(error ?? 'No se pudo guardar la dirección'),
+      content: Text(error ?? 'No se pudo guardar la dirección', style: TextStyle(color: AppColors.textoSobreError)),
       backgroundColor: AppColors.error,
       behavior: SnackBarBehavior.floating,
     ));

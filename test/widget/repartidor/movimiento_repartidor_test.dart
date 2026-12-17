@@ -16,6 +16,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
 import 'package:pier_reposteria/domain/models/entrega_model.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
+import 'package:pier_reposteria/ui/core/themes/contraste.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/repartidor/widgets/confirmar_entrega_screen.dart';
 import 'package:pier_reposteria/ui/repartidor/widgets/entrega_detail_screen.dart';
@@ -497,11 +498,19 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 80));
       // A medio cambio el texto ya tiene el color de destino (nunca uno a
-      // medio camino).
+      // medio camino): el azul de «En camino», oscurecido lo justo sobre su
+      // tinte para dar 4.5:1 (#400).
+      final tinte = Color.alphaBlend(
+        AppColors.estadoEnCamino.withValues(alpha: 0.12),
+        AppColors.pierArenaOscuro,
+      );
+      final destino = oscurecerHasta(AppColors.estadoEnCamino, tinte);
       expect(
         tester.widget<Text>(find.text('En camino')).style!.color,
-        AppColors.estadoEnCamino,
+        destino,
       );
+      expect(contraste(destino, tinte),
+          greaterThanOrEqualTo(contrasteMinimoTexto));
       expect(find.text('Asignada'), findsOneWidget);
       await tester.pumpAndSettle();
       expect(find.text('Asignada'), findsNothing);

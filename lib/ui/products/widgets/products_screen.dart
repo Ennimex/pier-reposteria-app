@@ -338,7 +338,7 @@ class _ProductsScreenState extends State<ProductsScreen>
 
   void _error(String mensaje) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(mensaje),
+      content: Text(mensaje, style: TextStyle(color: AppColors.textoSobreError)),
       backgroundColor: AppColors.error,
     ));
   }
@@ -570,7 +570,7 @@ class _ProductsScreenState extends State<ProductsScreen>
                       alineacion: Alignment.center,
                       child: Icon(_isGridView ? LucideIcons.grid2x2 : LucideIcons.list,
                           key: ValueKey<bool>(_isGridView),
-                          color: AppColors.pierVerde, size: 16),
+                          color: _verdeDeLaPildora, size: 16),
                     ),
                     const SizedBox(width: 5),
                     ClipRect(
@@ -580,7 +580,7 @@ class _ProductsScreenState extends State<ProductsScreen>
                         soloEntrada: true,
                         child: Text(_isGridView ? 'Cuadrícula' : 'Lista',
                             key: ValueKey<bool>(_isGridView),
-                            style: TextStyle(fontSize: 12, color: AppColors.pierVerde,
+                            style: TextStyle(fontSize: 12, color: _verdeDeLaPildora,
                                 fontWeight: FontWeight.w600)),
                       ),
                     ),
@@ -663,6 +663,12 @@ class _ProductsScreenState extends State<ProductsScreen>
     );
   }
 }
+
+/// El verde de «Cuadrícula» / «Lista» sobre su píldora (el verde al 8 %
+/// sobre el arena), oscurecido lo justo para dar 4.5:1 con Primavera y
+/// Verano (#400).
+Color get _verdeDeLaPildora => AppColors.textoVerdeSobre(Color.alphaBlend(
+    AppColors.pierVerde.withValues(alpha: 0.08), AppColors.pierArena));
 
 /// La cuadrícula del catálogo, que se vuelve a acomodar cuando cambia la
 /// [cantidad] de tarjetas. Flutter lo hace por su cuenta solo si ya se veía

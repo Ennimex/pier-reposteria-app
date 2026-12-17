@@ -309,7 +309,13 @@ class CatalogoOrdenSheet extends StatelessWidget {
                         const SizedBox(width: 14),
                         Expanded(child: Text(t.$1,
                             style: TextStyle(fontWeight: sel ? FontWeight.bold : FontWeight.normal,
-                                color: sel ? AppColors.pierVerde : AppColors.textPrimary, fontSize: 15))),
+                                // Oscurecido lo justo sobre su tinte (#400)
+                                color: sel
+                                    ? AppColors.textoVerdeSobre(Color.alphaBlend(
+                                        AppColors.pierVerde.withValues(alpha: 0.08),
+                                        Colors.white))
+                                    : AppColors.textPrimary,
+                                fontSize: 15))),
                         if (sel) Icon(Icons.check_circle_rounded, color: AppColors.pierVerde, size: 20),
                       ]),
                     ),

@@ -21,10 +21,15 @@ const pendientesVisibles = 3;
 
 /// Aviso flotante (rojo por defecto).
 void avisoComandas(BuildContext context, String mensaje, {Color? color}) {
+  final fondo = color ?? AppColors.error;
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
-      content: Text(mensaje),
-      backgroundColor: color ?? AppColors.error,
+      // El texto que le toca a su relleno: sobre la terracota, oscuro (#400)
+      content: Text(
+        mensaje,
+        style: TextStyle(color: AppColors.textoSobreRelleno(fondo)),
+      ),
+      backgroundColor: fondo,
       behavior: SnackBarBehavior.floating,
     ),
   );
@@ -42,7 +47,10 @@ Future<void> salirDeComandas(BuildContext context, {String? mensaje}) async {
   if (mensaje != null) {
     avisos.showSnackBar(
       SnackBar(
-        content: Text(mensaje),
+        content: Text(
+          mensaje,
+          style: TextStyle(color: AppColors.textoSobreRelleno(AppColors.error)),
+        ),
         backgroundColor: AppColors.error,
         behavior: SnackBarBehavior.floating,
       ),

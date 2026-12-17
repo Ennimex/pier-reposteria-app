@@ -83,7 +83,7 @@ class PublicacionDelFeed extends StatelessWidget {
     if (aviso == null) return;
     avisos.showSnackBar(
       SnackBar(
-        content: Text(aviso),
+        content: Text(aviso, style: TextStyle(color: AppColors.textoSobreError)),
         backgroundColor: AppColors.error,
         behavior: SnackBarBehavior.floating,
       ),

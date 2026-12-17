@@ -215,12 +215,18 @@ class DireccionCard extends StatelessWidget {
               width: double.infinity,
               child: ElevatedButton.icon(
                 onPressed: onComoLlegar,
-                icon: const Icon(LucideIcons.navigation,
-                    color: Colors.white, size: 18),
+                // Sobre el azul de «En camino» el blanco da 4.36: el
+                // texto va oscuro y el azul no cambia (#400)
+                icon: Icon(LucideIcons.navigation,
+                    color: AppColors.textoSobreRelleno(
+                        AppColors.estadoEnCamino),
+                    size: 18),
                 label: Text(
                     d.tieneCoordenadas ? 'Cómo llegar (GPS)' : 'Cómo llegar',
-                    style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.bold)),
+                    style: TextStyle(
+                        color: AppColors.textoSobreRelleno(
+                            AppColors.estadoEnCamino),
+                        fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.estadoEnCamino,
                   elevation: 0,

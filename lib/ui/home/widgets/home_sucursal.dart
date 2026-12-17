@@ -54,6 +54,7 @@ class HomeSucursal extends StatelessWidget {
               child: _TarjetaSucursal(
                 color: AppColors.pierVerdeOscuro,
                 encabezado: _FilaIcono(
+                  relleno: AppColors.pierVerdeOscuro,
                   icono: LucideIcons.store,
                   titulo: BusinessInfo.sucursal,
                   texto: direccion,
@@ -61,7 +62,10 @@ class HomeSucursal extends StatelessWidget {
                 ),
                 detalle: [
                   _FilaIcono(
-                      icono: LucideIcons.clock, titulo: 'Horario', texto: horario),
+                      relleno: AppColors.pierVerdeOscuro,
+                      icono: LucideIcons.clock,
+                      titulo: 'Horario',
+                      texto: horario),
                 ],
               ),
             )
@@ -88,11 +92,18 @@ class HomeSucursal extends StatelessWidget {
     final horario = s['horario']?.toString() ?? '';
     final lower = nombre.toLowerCase();
     final esCafe = lower.contains('café') || lower.contains('cafe');
-    final suave = Colors.white.withValues(alpha: 0.75);
+    final relleno =
+        indice == 0 ? AppColors.pierVerdeOscuro : AppColors.pierDoradoOscuro;
+    // El relleno es el de la temporada y no cambia: el texto va blanco si da
+    // 4.5:1 y, si no (el dorado oscuro), oscuro; el tenue, con la opacidad
+    // que haga falta (#400)
+    final suave = AppColors.tenueSobreRelleno(relleno, alfa: 0.75);
+    final fuerte = AppColors.textoSobreRelleno(relleno);
 
     return _TarjetaSucursal(
-      color: indice == 0 ? AppColors.pierVerdeOscuro : AppColors.pierDoradoOscuro,
+      color: relleno,
       encabezado: _FilaIcono(
+        relleno: relleno,
         icono: esCafe ? LucideIcons.coffee : LucideIcons.cake,
         titulo: nombre,
         texto: descripcion,
@@ -119,8 +130,8 @@ class HomeSucursal extends StatelessWidget {
               child: Text(horario,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      color: Colors.white,
+                  style: TextStyle(
+                      color: fuerte,
                       fontWeight: FontWeight.w600,
                       fontSize: 12)),
             ),
@@ -181,6 +192,7 @@ class _TarjetaSucursal extends StatelessWidget {
 /// flecha de "abrir" a la derecha.
 class _FilaIcono extends StatelessWidget {
   const _FilaIcono({
+    required this.relleno,
     required this.icono,
     required this.titulo,
     required this.texto,
@@ -188,6 +200,8 @@ class _FilaIcono extends StatelessWidget {
     this.conFlecha = false,
   });
 
+  /// El color de la tarjeta: de él sale el del texto (#400).
+  final Color relleno;
   final IconData icono;
   final String titulo;
 
@@ -198,6 +212,7 @@ class _FilaIcono extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fuerte = AppColors.textoSobreRelleno(relleno);
     return Row(children: [
       Container(
         width: 44, height: 44,
@@ -205,7 +220,7 @@ class _FilaIcono extends StatelessWidget {
           color: Colors.white.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(icono, color: Colors.white, size: 22),
+        child: Icon(icono, color: fuerte, size: 22),
       ),
       const SizedBox(width: 14),
       Expanded(
@@ -213,8 +228,8 @@ class _FilaIcono extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(titulo,
-                style: const TextStyle(
-                    color: Colors.white,
+                style: TextStyle(
+                    color: fuerte,
                     fontWeight: FontWeight.w800,
                     fontSize: 14)),
             if (texto.isNotEmpty) ...[
@@ -223,7 +238,7 @@ class _FilaIcono extends StatelessWidget {
                   maxLines: unaLinea ? 1 : null,
                   overflow: unaLinea ? TextOverflow.ellipsis : null,
                   style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.75),
+                      color: AppColors.tenueSobreRelleno(relleno, alfa: 0.75),
                       fontSize: 12)),
             ],
           ],
@@ -236,8 +251,7 @@ class _FilaIcono extends StatelessWidget {
             color: Colors.white.withValues(alpha: 0.15),
             shape: BoxShape.circle,
           ),
-          child: const Icon(LucideIcons.chevronRight,
-              color: Colors.white, size: 20),
+          child: Icon(LucideIcons.chevronRight, color: fuerte, size: 20),
         ),
     ]);
   }

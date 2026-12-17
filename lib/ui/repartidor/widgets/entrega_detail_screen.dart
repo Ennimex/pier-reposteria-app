@@ -246,7 +246,9 @@ class _EntregaDetailScreenState extends State<EntregaDetailScreen> {
                       ? 'Avisando…'
                       : 'Llegué al domicilio (avisar al cliente)'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.estadoEnCamino,
+                    // Oscurecido lo justo sobre el fondo (#400)
+                    foregroundColor: AppColors.textoSobre(
+                        AppColors.estadoEnCamino, AppColors.pierArena),
                     side: const BorderSide(color: AppColors.estadoEnCamino),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
@@ -262,7 +264,9 @@ class _EntregaDetailScreenState extends State<EntregaDetailScreen> {
                     icon: const Icon(LucideIcons.triangleAlert, size: 18),
                     label: const Text('Reportar'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.error,
+                      // Oscurecido lo justo sobre el fondo (#400)
+                      foregroundColor: AppColors.textoSobre(
+                          AppColors.error, AppColors.pierArena),
                       side: const BorderSide(color: AppColors.error),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
@@ -277,12 +281,17 @@ class _EntregaDetailScreenState extends State<EntregaDetailScreen> {
                           icon: IconoCargando(
                             icono: LucideIcons.truck,
                             cargando: saliendo,
-                            color: Colors.white,
+                            color: AppColors.textoSobreRelleno(
+                                AppColors.estadoEnCamino),
                           ),
                           label: Text(
                               saliendo ? 'Actualizando…' : 'Salir en camino'),
+                          // Sobre el azul el blanco da 4.36: texto oscuro
+                          // y el azul igual (#400)
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.estadoEnCamino,
+                            foregroundColor: AppColors.textoSobreRelleno(
+                                AppColors.estadoEnCamino),
                             padding: const EdgeInsets.symmetric(vertical: 16),
                           ),
                         )

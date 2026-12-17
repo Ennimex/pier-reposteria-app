@@ -38,6 +38,14 @@ class AppTheme {
 
     final textTheme = AppTextStyles.textTheme(base.textTheme);
 
+    // El verde como texto de los botones sin relleno, oscurecido lo justo
+    // para dar 4.5:1 sobre el arena de la pantalla y sobre la superficie de
+    // los diálogos (#400). La paleta no cambia.
+    final verdeDeBoton = AppColors.textoSobre(
+      AppColors.textoSobre(AppColors.pierVerde, AppColors.pierArena),
+      colorScheme.surfaceContainerHigh,
+    );
+
     return base.copyWith(
       textTheme: textTheme,
 
@@ -117,8 +125,10 @@ class AppTheme {
           horizontal: AppDimensions.space16,
           vertical: AppDimensions.space16,
         ),
-        hintStyle: TextStyle(
-          color: AppColors.textSecondary.withValues(alpha: 0.7),
+        // El texto de ayuda en el gris secundario: al 70 % daba 2.90 sobre
+        // el arena (#400)
+        hintStyle: const TextStyle(
+          color: AppColors.textSecondary,
           fontSize: 14,
         ),
         border: OutlineInputBorder(
@@ -165,9 +175,14 @@ class AppTheme {
         ),
       ),
 
+      // Los TextButton sin color propio (el «Volver» de los diálogos)
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: verdeDeBoton),
+      ),
+
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.pierVerde,
+          foregroundColor: verdeDeBoton,
           side: BorderSide(color: AppColors.pierVerde),
           textStyle: etiquetaBoton,
           padding: const EdgeInsets.symmetric(

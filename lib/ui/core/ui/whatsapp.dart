@@ -25,8 +25,8 @@ Future<void> abrirWhatsApp(
   final uri = enlaceWhatsApp(numero: numero, mensaje: mensaje);
   if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
       context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      content: Text('No se pudo abrir WhatsApp'),
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text('No se pudo abrir WhatsApp', style: TextStyle(color: AppColors.textoSobreError)),
       backgroundColor: AppColors.error,
       behavior: SnackBarBehavior.floating,
     ));

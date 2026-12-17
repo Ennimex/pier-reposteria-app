@@ -327,8 +327,11 @@ class _AgendaComandasScreenState extends State<AgendaComandasScreen>
                 grupo.titulo,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
+                  // La terracota del día vencido, oscurecida lo justo
+                  // sobre el fondo de la agenda (#400)
                   color: grupo.dias < 0 && !_vm.vista.esHistorica
-                      ? AppColors.error
+                      ? AppColors.textoSobre(
+                          AppColors.error, AppColors.pierArenaOscuro)
                       : AppColors.textPrimary,
                 ),
               ),
@@ -394,7 +397,15 @@ class _AvisoError extends StatelessWidget {
     ),
     child: Text(
       'No se pudo actualizar: $mensaje',
-      style: const TextStyle(color: AppColors.error),
+      style: TextStyle(
+        color: AppColors.textoSobre(
+          AppColors.error,
+          Color.alphaBlend(
+            AppColors.error.withValues(alpha: 0.1),
+            AppColors.pierArenaOscuro,
+          ),
+        ),
+      ),
     ),
   );
 }

@@ -104,7 +104,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     } else if (_vm.error != null) {
       PierLog.error('Error al guardar perfil: ${_vm.error}');
       messenger.showSnackBar(SnackBar(
-        content: Text(_vm.error!),
+        content: Text(_vm.error!, style: TextStyle(color: AppColors.textoSobreError)),
         backgroundColor: AppColors.error,
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.all(16),

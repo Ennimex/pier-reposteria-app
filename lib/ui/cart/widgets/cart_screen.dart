@@ -94,7 +94,7 @@ class _CartScreenState extends State<CartScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text(motivo),
+        content: Text(motivo, style: TextStyle(color: AppColors.textoSobreError)),
         backgroundColor: AppColors.error,
         behavior: SnackBarBehavior.floating,
       ));
@@ -512,7 +512,7 @@ class _CartScreenState extends State<CartScreen> {
                 unawaited(_hacer(_vm.vaciar));
               },
               style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.error, elevation: 0),
+                  backgroundColor: AppColors.error, foregroundColor: AppColors.textoSobreError, elevation: 0),
               child:
                   const Text('Vaciar', style: TextStyle(color: Colors.white)),
             ),

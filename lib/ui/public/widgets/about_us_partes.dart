@@ -154,9 +154,11 @@ class _Etapa extends StatelessWidget {
                         color: color,
                         borderRadius: BorderRadius.circular(20),
                       ),
+                      // Blanco si da 4.5:1 con su relleno; sobre el dorado
+                      // de la temporada, oscuro (#400)
                       child: Text(etapa.anio,
-                          style: const TextStyle(
-                              color: Colors.white,
+                          style: TextStyle(
+                              color: AppColors.textoSobreRelleno(color),
                               fontSize: 13,
                               fontWeight: FontWeight.bold)),
                     ),

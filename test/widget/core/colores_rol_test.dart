@@ -239,10 +239,20 @@ void main() {
       expect(AppColors.textoVerdeSobre(Colors.white), paletaHornos.verde);
     });
 
-    test('con la temporada no cambia: lo que ya fallaba va en su issue', () {
+    // #397 lo dejaba igual con la temporada; desde #400 también se
+    // oscurece lo justo (el verde de Primavera daba 3.30 sobre blanco).
+    test('con la temporada se oscurece lo justo si no da 4.5:1 (#400)', () {
       final primavera = temaPorId('primavera')!.colores;
       AppColors.aplicarPaleta(primavera);
-      expect(AppColors.textoVerdeSobre(Colors.white), primavera.verde);
+      final texto = AppColors.textoVerdeSobre(Colors.white);
+      expect(contraste(primavera.verde, Colors.white),
+          lessThan(contrasteMinimoTexto));
+      expect(contraste(texto, Colors.white),
+          greaterThanOrEqualTo(contrasteMinimoTexto));
+
+      AppColors.aplicarPaleta(temaNormal.colores);
+      expect(AppColors.textoVerdeSobre(Colors.white), temaNormal.colores.verde,
+          reason: 'el que ya cumple no cambia');
     });
   });
 

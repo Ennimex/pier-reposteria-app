@@ -236,7 +236,7 @@ class _ReportarFalloSheetState extends State<ReportarFalloSheet> {
                 child: ElevatedButton.icon(
                   onPressed: enviando ? null : _reportar,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.error,
+                    backgroundColor: AppColors.error, foregroundColor: AppColors.textoSobreError,
                   ),
                   icon: IconoCargando(
                     icono: LucideIcons.triangleAlert,

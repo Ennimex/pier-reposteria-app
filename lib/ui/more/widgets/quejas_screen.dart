@@ -132,22 +132,24 @@ class _QuejasScreenState extends State<QuejasScreen> {
                         ),
                       ),
                       const SizedBox(width: 14),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Mis Quejas',
+                            const Text('Mis Quejas',
                                 style: TextStyle(
                                     fontFamily: 'Playfair Display',
                                     fontSize: 26,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white)),
                             // Blanco al 85 %: 4.5:1 sobre el verdeOscuro
-                            // de «Pier Clásico» (#397).
+                            // de «Pier Clásico» (#397); con Primavera y
+                            // Verano, más opaco (#400).
                             Text('Quejas, sugerencias y comentarios',
                                 style: TextStyle(
                                     fontSize: 12,
-                                    color: Color(0xD9FFFFFF))),
+                                    color: AppColors.tenueSobreRelleno(
+                                        AppColors.pierVerdeOscuro))),
                           ],
                         ),
                       ),
@@ -204,10 +206,12 @@ class _QuejasScreenState extends State<QuejasScreen> {
                               '${quejas.length} registro${quejas.length == 1 ? '' : 's'}',
                               key: ValueKey<int>(quejas.length),
                               // En blanco: la píldora aclara el verde y con
-                              // menos no da 4.5:1 (#397).
-                              style: const TextStyle(
+                              // menos no da 4.5:1 (#397). Con Primavera y
+                              // Verano ni el blanco llega: va oscuro (#400).
+                              style: TextStyle(
                                   fontSize: 13,
-                                  color: Colors.white,
+                                  color: AppColors.textoSobreVelo(
+                                      AppColors.pierVerdeOscuro),
                                   fontWeight: FontWeight.w500),
                             ),
                           ),
@@ -625,7 +629,7 @@ class _FormularioQuejaState extends State<_FormularioQueja> {
   void _showSnack(String msg) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
+      content: Text(msg, style: TextStyle(color: AppColors.textoSobreError)),
       backgroundColor: AppColors.error,
       behavior: SnackBarBehavior.floating,
       margin: const EdgeInsets.all(16),

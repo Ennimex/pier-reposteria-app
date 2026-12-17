@@ -155,11 +155,11 @@ class ProductoCatalogoCard extends StatelessWidget {
                         style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
-                            color: tienePromo ? Colors.red.shade600 : AppColors.pierDoradoOscuro)),
+                            color: _colorDelPrecio(tienePromo))),
                     if (tienePromo) ...[
                       const SizedBox(width: 5),
                       Text('\$${p.precio.toStringAsFixed(0)}',
-                          style: TextStyle(fontSize: 11, color: AppColors.textSecondary.withValues(alpha: 0.5), decoration: TextDecoration.lineThrough)),
+                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary, decoration: TextDecoration.lineThrough)),
                     ],
                   ],
                 ),
@@ -171,7 +171,12 @@ class ProductoCatalogoCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(p.categoria,
-                        style: TextStyle(fontSize: 9, color: AppColors.pierVerde, fontWeight: FontWeight.w700)),
+                        style: TextStyle(
+                            fontSize: 9,
+                            color: AppColors.textoVerdeSobre(Color.alphaBlend(
+                                AppColors.pierVerde.withValues(alpha: 0.1),
+                                Colors.white)),
+                            fontWeight: FontWeight.w700)),
                   ),
                 const SizedBox(height: 3),
                 Text(p.nombre,
@@ -279,11 +284,11 @@ class ProductoCatalogoCard extends StatelessWidget {
                           Text('\$${precioFinal.toStringAsFixed(0)}',
                               style: TextStyle(
                                   fontSize: 17, fontWeight: FontWeight.w800,
-                                  color: tienePromo ? Colors.red.shade600 : AppColors.pierDoradoOscuro)),
+                                  color: _colorDelPrecio(tienePromo))),
                           if (tienePromo) ...[
                             const SizedBox(width: 6),
                             Text('\$${p.precio.toStringAsFixed(0)}',
-                                style: TextStyle(fontSize: 12, color: AppColors.textSecondary.withValues(alpha: 0.5),
+                                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary,
                                     decoration: TextDecoration.lineThrough)),
                           ],
                         ]),
@@ -331,6 +336,13 @@ class ProductoCatalogoCard extends StatelessWidget {
         Text(producto.rating > 0 ? producto.rating.toStringAsFixed(1) : '—',
             style: const TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
       ]);
+
+  /// El precio: rojo con descuento y, sin él, el dorado oscuro de la
+  /// temporada, oscurecidos lo justo para dar 4.5:1 sobre el blanco de la
+  /// tarjeta (#400).
+  static Color _colorDelPrecio(bool conDescuento) => AppColors.textoSobre(
+      conDescuento ? Colors.red.shade600 : AppColors.pierDoradoOscuro,
+      Colors.white);
 
   /// Agotado, Popular y los de la promoción activa. En cuadrícula "Popular"
   /// solo sale si no hay promo; en lista ([compacto]) sale siempre.
@@ -520,11 +532,16 @@ class _BotonAgregarState extends State<_BotonAgregar>
                 ? Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _conVaiven(const Icon(LucideIcons.bellRing, color: Colors.white, size: 18)),
+                      _conVaiven(Icon(LucideIcons.bellRing,
+                          color: AppColors.textoSobreRelleno(AppColors.pierDorado),
+                          size: 18)),
                       const SizedBox(width: 6),
-                      const Text('Avísame',
+                      // Sobre el dorado de la temporada, el blanco no llega
+                      // a 4.5:1: va oscuro (#400)
+                      Text('Avísame',
                           style: TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textoSobreRelleno(
+                                  AppColors.pierDorado),
                               fontSize: 12,
                               fontWeight: FontWeight.bold)),
                     ])
@@ -538,8 +555,12 @@ class _BotonAgregarState extends State<_BotonAgregar>
                           )
                         : KeyedSubtree(
                             key: ValueKey<IconData>(icono),
-                            child: _conVaiven(
-                                Icon(icono, color: Colors.white, size: 20)),
+                            child: _conVaiven(Icon(icono,
+                                color: agotado
+                                    ? AppColors.textoSobreRelleno(
+                                        AppColors.pierDorado)
+                                    : Colors.white,
+                                size: 20)),
                           ),
                   ),
           ),
@@ -565,6 +586,9 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Blanco si da 4.5:1 con su relleno y, si no, oscuro: el relleno no
+    // cambia (el dorado de «Popular» es el de la temporada, #400)
+    final tinta = AppColors.textoSobreRelleno(color);
     return Container(
       margin: const EdgeInsets.only(bottom: 3),
       padding: EdgeInsets.symmetric(
@@ -576,11 +600,11 @@ class _Badge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: Colors.white, size: compacto ? 8 : 9),
+          Icon(icon, color: tinta, size: compacto ? 8 : 9),
           const SizedBox(width: 3),
           Text(label,
               style: TextStyle(
-                  color: Colors.white,
+                  color: tinta,
                   fontSize: compacto ? 7 : 8,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.2)),

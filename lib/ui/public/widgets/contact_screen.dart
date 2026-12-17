@@ -113,7 +113,7 @@ class _ContactScreenState extends State<ContactScreen> {
       _showSuccessDialog();
     } else if (_vm.error != null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(_vm.error!),
+        content: Text(_vm.error!, style: TextStyle(color: AppColors.textoSobreError)),
         backgroundColor: AppColors.error,
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.all(16),

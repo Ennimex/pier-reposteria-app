@@ -31,3 +31,35 @@ Color oscurecerHasta(
   }
   return resultado;
 }
+
+/// El texto sobre un relleno de color que no cambia (el dorado de la
+/// temporada, la terracota de los avisos de error, #400): blanco si da
+/// [minimo] o más; si no, el texto oscuro de la app (#222222) y, si
+/// tampoco, negro. Si ninguno llega, el que más se acerque.
+Color textoLegibleSobre(Color relleno, {double minimo = contrasteMinimoTexto}) {
+  const opciones = [Color(0xFFFFFFFF), Color(0xFF222222), Color(0xFF000000)];
+  for (final opcion in opciones) {
+    if (contraste(opcion, relleno) >= minimo) return opcion;
+  }
+  return opciones.reduce(
+    (a, b) => contraste(a, relleno) >= contraste(b, relleno) ? a : b,
+  );
+}
+
+/// El texto tenue (dirección, horario) sobre un relleno que no cambia: el
+/// color de [textoLegibleSobre] con [alfa] o, si así no da [minimo], con la
+/// opacidad que haga falta, de 5 en 5 % (#400).
+Color tenueLegibleSobre(
+  Color relleno, {
+  double alfa = 0.85,
+  double minimo = contrasteMinimoTexto,
+}) {
+  final base = textoLegibleSobre(relleno, minimo: minimo);
+  for (var a = alfa; a < 1; a += 0.05) {
+    final tenue = base.withValues(alpha: a);
+    if (contraste(Color.alphaBlend(tenue, relleno), relleno) >= minimo) {
+      return tenue;
+    }
+  }
+  return base;
+}

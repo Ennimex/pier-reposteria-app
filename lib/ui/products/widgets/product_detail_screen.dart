@@ -154,7 +154,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
 
   void _error(String mensaje) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(mensaje),
+      content: Text(mensaje, style: TextStyle(color: AppColors.textoSobreError)),
       backgroundColor: AppColors.error,
     ));
   }

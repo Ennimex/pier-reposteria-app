@@ -134,10 +134,9 @@ class EstadoEntregaChip extends StatelessWidget {
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                     // Del estado de destino, nunca de un color a medio
-                    // camino: el azul de «En camino» se compara tal cual.
-                    color: color == const Color(0xFF5B7BA5)
-                        ? color
-                        : _legible(color),
+                    // camino. El azul de «En camino» también se oscurece:
+                    // daba 3.29 sobre su tinte (#400).
+                    color: _legible(color),
                   ),
                 ),
               ),

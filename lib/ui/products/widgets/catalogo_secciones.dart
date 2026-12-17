@@ -44,15 +44,21 @@ class CatalogoHeader extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Pier Repostería',
+                  const Text('Pier Repostería',
                       style: TextStyle(fontFamily: 'Playfair Display', fontSize: 28,
                           fontWeight: FontWeight.bold, color: Colors.white)),
+                  // Blanco tenue, con la opacidad que haga falta para
+                  // dar 4.5:1 sobre el verde de la temporada (#400)
                   Text('Artesanal & Gourmet',
-                      style: TextStyle(fontSize: 13, color: Colors.white70)),
+                      style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.tenueSobreRelleno(
+                              AppColors.pierVerdeRelleno,
+                              alfa: 0.7))),
                 ],
               ),
               PresionEscala(
@@ -107,7 +113,8 @@ class CatalogoHeader extends StatelessWidget {
         onChanged: vm.buscar,
         decoration: InputDecoration(
           hintText: 'Busca tu antojo...',
-          hintStyle: TextStyle(color: AppColors.textSecondary.withValues(alpha: 0.5), fontSize: 15),
+          // El gris del texto secundario: al 50 % daba 2.11 (#400)
+          hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 15),
           prefixIcon: const Icon(LucideIcons.search, color: AppColors.textSecondary, size: 22),
           // Ordenar/filtrar ↔ borrar: el que llega crece con un rebote y el
           // que se va se apaga, pegados al borde derecho del buscador.

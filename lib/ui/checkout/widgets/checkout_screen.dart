@@ -221,7 +221,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ElevatedButton(
               onPressed: () => Navigator.pop(dialogContext, true),
               style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.error, elevation: 0),
+                  backgroundColor: AppColors.error, foregroundColor: AppColors.textoSobreError, elevation: 0),
               child:
                   const Text('Eliminar', style: TextStyle(color: Colors.white)),
             ),
@@ -233,7 +233,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final error = await _vm.eliminarDireccion(d);
     if (error == null || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(error),
+      content: Text(error, style: TextStyle(color: AppColors.textoSobreError)),
       backgroundColor: AppColors.error,
       behavior: SnackBarBehavior.floating,
     ));

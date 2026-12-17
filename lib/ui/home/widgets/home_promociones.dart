@@ -462,6 +462,16 @@ class HomeOfertasRelampago extends StatelessWidget {
 }
 
 /// Ofertas de temporada.
+/// La terracota del chip «Temporada» sobre su crema, oscurecida lo justo
+/// para dar 4.5:1 (#400).
+final Color _terracotaDelChip =
+    AppColors.textoSobre(AppColors.estadoCancelado, const Color(0xFFFAE3D0));
+
+/// [color] como texto sobre su propio tinte al 10 % (el «Ver» de las
+/// ofertas), oscurecido lo justo (#400).
+Color _sobreSuTinte(Color color) => AppColors.textoSobre(
+    color, Color.alphaBlend(color.withValues(alpha: 0.10), Colors.white));
+
 class HomeOfertasTemporada extends StatelessWidget {
   const HomeOfertasTemporada({
     required this.promociones,
@@ -494,18 +504,19 @@ class HomeOfertasTemporada extends StatelessWidget {
                   color: const Color(0xFFFAE3D0),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Row(children: [
+                // La terracota, oscurecida lo justo sobre su crema (#400)
+                child: Row(children: [
                   GestoIcono(
                     tipo: TipoGesto.destello,
                     child: Icon(LucideIcons.sparkles,
-                        size: 13, color: AppColors.estadoCancelado),
+                        size: 13, color: _terracotaDelChip),
                   ),
-                  SizedBox(width: 4),
+                  const SizedBox(width: 4),
                   Text('Temporada',
                       style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.estadoCancelado)),
+                          color: _terracotaDelChip)),
                 ]),
               ),
               const SizedBox(width: 10),
@@ -664,17 +675,20 @@ class HomeOfertasTemporada extends StatelessWidget {
                         color: accent,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Row(
+                      // Blanco si da 4.5:1 con el color de la tarjeta;
+                      // si no (los dorados), oscuro (#400)
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(LucideIcons.sparkles,
-                              size: 8, color: Colors.white),
-                          SizedBox(width: 3),
+                              size: 8,
+                              color: AppColors.textoSobreRelleno(accent)),
+                          const SizedBox(width: 3),
                           Text('Temporada',
                               style: TextStyle(
                                   fontSize: 8,
                                   fontWeight: FontWeight.w800,
-                                  color: Colors.white)),
+                                  color: AppColors.textoSobreRelleno(accent))),
                         ],
                       ),
                     ),
@@ -722,13 +736,14 @@ class HomeOfertasTemporada extends StatelessWidget {
                                     style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w900,
-                                        color: accent)),
+                                        color: AppColors.textoSobre(
+                                            accent, Colors.white))),
                               // ✅ Precio tachado si hay descuento
                               if (precioOriginal != null)
                                 Text(precioOriginal,
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                         fontSize: 10,
-                                        color: AppColors.textSecondary.withValues(alpha: 0.5),
+                                        color: AppColors.textSecondary,
                                         decoration:
                                             TextDecoration.lineThrough)),
                             ],
@@ -747,10 +762,10 @@ class HomeOfertasTemporada extends StatelessWidget {
                                     style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w700,
-                                        color: accent)),
+                                        color: _sobreSuTinte(accent))),
                                 const SizedBox(width: 2),
                                 Icon(LucideIcons.chevronRight,
-                                    size: 8, color: accent),
+                                    size: 8, color: _sobreSuTinte(accent)),
                               ],
                             ),
                           ),

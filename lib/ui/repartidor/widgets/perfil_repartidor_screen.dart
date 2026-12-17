@@ -295,8 +295,11 @@ class PerfilRepartidorScreen extends StatelessWidget {
                   height: 52,
                   child: ElevatedButton.icon(
                     onPressed: () => _logout(context),
+                    // Sobre la terracota el blanco da 3.95: texto
+                    // oscuro y la terracota igual (#400)
                     style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.error),
+                        backgroundColor: AppColors.error,
+                        foregroundColor: AppColors.textoSobreError),
                     icon: const Icon(LucideIcons.logOut, size: 18),
                     label: const Text('Cerrar sesión'),
                   ),

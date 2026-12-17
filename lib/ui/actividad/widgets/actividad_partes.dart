@@ -13,7 +13,7 @@ void avisarActividad(BuildContext context, String motivo) {
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(motivo),
+        content: Text(motivo, style: TextStyle(color: AppColors.textoSobreError)),
         backgroundColor: AppColors.error,
         behavior: SnackBarBehavior.floating,
       ),

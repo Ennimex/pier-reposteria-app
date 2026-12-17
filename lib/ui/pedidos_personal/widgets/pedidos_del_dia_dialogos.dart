@@ -157,7 +157,7 @@ class _DialogoMotivoState extends State<_DialogoMotivo> {
           child: const Text('Volver'),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: AppColors.textoSobreError),
           onPressed: _aceptar,
           child: Text(widget.m.boton),
         ),
