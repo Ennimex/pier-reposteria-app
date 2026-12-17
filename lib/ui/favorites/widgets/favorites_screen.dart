@@ -762,9 +762,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           retraso: espera,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
+            // 52 de alto como mínimo, no fijo: con la letra grande el botón
+            // crece y «Ver Menú» se lee completo (#403).
             child: SizedBox(
               width: double.infinity,
-              height: 52,
               child: ElevatedButton.icon(
                 onPressed: _irAlMenu,
                 icon: const Icon(LucideIcons.utensilsCrossed,
@@ -776,6 +777,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.pierVerdeRelleno,
+                  minimumSize: const Size.fromHeight(52),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14)),
                   elevation: 0,

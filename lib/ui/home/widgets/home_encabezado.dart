@@ -528,8 +528,13 @@ class HomeBuscador extends StatelessWidget {
               children: [
                 Icon(LucideIcons.search, color: AppColors.textSecondary.withValues(alpha: 0.5), size: 20),
                 const SizedBox(width: 10),
+                // Un renglón, con «…» si no cabe: con la letra grande se
+                // partía en tres y el buscador crecía de 62 a 145 (#403).
                 Expanded(
                   child: Text('Busca tu pastel favorit...',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: AppColors.textSecondary.withValues(alpha: 0.5), fontSize: 14)),
                 ),
                 Container(

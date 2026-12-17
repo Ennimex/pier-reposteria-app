@@ -29,7 +29,14 @@
 // copia del primero y, al quedar quieto en ella, salta al primero de verdad
 // (se ven igual, así que no se nota). Antes regresaba barriendo hacia atrás
 // por todos los slides, como un rebobinado.
+//
+// Alto: 220 con la letra normal. Con la letra del sistema grande, la tarjeta
+// crece hasta lo que pida el texto del slide más alto (se mide con los
+// mismos estilos), y el título y el subtítulo ganan renglones. Antes medía
+// 220 fijos y, al 200 %, el título perdía su última palabra y el botón
+// quedaba fuera de la tarjeta (#402).
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -70,6 +77,9 @@ class HomeCarrusel extends StatefulWidget {
   /// Lo que dura el deslizamiento de un slide al siguiente cuando avanza
   /// solo.
   static const Duration deslizamiento = Duration(milliseconds: 500);
+
+  /// El alto de la tarjeta con la letra normal; con la grande, crece.
+  static const double altoMinimo = 220;
 
   final List<SlideHero> slides;
 
@@ -247,7 +257,6 @@ class _HomeCarruselState extends State<HomeCarrusel>
     return RepaintBoundary(
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16),
-        height: 220,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
           boxShadow: [BoxShadow(
@@ -256,7 +265,18 @@ class _HomeCarruselState extends State<HomeCarrusel>
             offset: const Offset(0, 8),
           )],
         ),
-        child: ClipRRect(
+        child: LayoutBuilder(
+          builder: (context, limites) => SizedBox(
+            height: altoDeLaTarjeta(context, slides, limites.maxWidth),
+            child: _tarjeta(slides),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// La foto y el texto de cada slide, deslizables, con los puntos encima.
+  Widget _tarjeta(List<SlideHero> slides) => ClipRRect(
           borderRadius: BorderRadius.circular(20),
           child: Stack(
             fit: StackFit.expand,
@@ -316,10 +336,7 @@ class _HomeCarruselState extends State<HomeCarrusel>
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
+        );
 }
 
 /// Una página del carrusel. Recorta lo suyo (la foto del paralaje no se
@@ -426,53 +443,39 @@ class _ContenidoSlide extends StatelessWidget {
         ),
       ),
     );
+    final escala = MediaQuery.textScalerOf(context);
     // Los slides del panel no traen etiqueta: sin badge
     final etiqueta = slide.etiqueta.isEmpty
         ? null
         : Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: _rellenoEtiqueta,
             decoration: BoxDecoration(
               color: AppColors.pierDorado,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Text(slide.etiqueta,
-                style: const TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    letterSpacing: 1)),
+            child: Text(slide.etiqueta, style: _estiloEtiqueta),
           );
-    // maxLines: los textos del panel pueden ser largos
+    // maxLines: los textos del panel pueden ser largos; con la letra grande
+    // ganan renglones en vez de cortarse
     final titulo = Text(slide.titulo,
-        maxLines: 2,
+        maxLines: _renglones(escala, _estiloTitulo),
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            height: 1.15,
-            letterSpacing: -0.3));
+        style: _estiloTitulo);
     final subtitulo = Text(slide.subtitulo,
-        maxLines: 2,
+        maxLines: _renglones(escala, _estiloSubtitulo),
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-            fontSize: 12,
-            color: Colors.white.withValues(alpha: 0.85)));
+        style: _estiloSubtitulo);
     final boton = PresionEscala(
       escala: AppMovimiento.escalaPresionChica,
       child: GestureDetector(
         onTap: alAbrir,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: _rellenoBoton,
           decoration: BoxDecoration(
             color: AppColors.pierVerdeRelleno,
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Text(slide.cta,
-              style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white)),
+          child: Text(slide.cta, style: _estiloBoton),
         ),
       ),
     );
@@ -492,7 +495,7 @@ class _ContenidoSlide extends StatelessWidget {
         ),
         degradado,
         Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(_relleno),
           child: Opacity(
             opacity: clampDouble(1 - 1.6 * desfase.abs(), 0, 1),
             alwaysIncludeSemantics: true,
@@ -502,12 +505,12 @@ class _ContenidoSlide extends StatelessWidget {
               children: [
                 if (etiqueta != null) ...[
                   _abanico(desfase, 0, etiqueta),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: _trasEtiqueta),
                 ],
                 _abanico(desfase, 1, titulo),
-                const SizedBox(height: 5),
+                const SizedBox(height: _trasTitulo),
                 _abanico(desfase, 2, subtitulo),
-                const SizedBox(height: 14),
+                const SizedBox(height: _trasSubtitulo),
                 _abanico(desfase, 3, boton),
               ],
             ),
@@ -527,4 +530,92 @@ class _ContenidoSlide extends StatelessWidget {
       },
     );
   }
+}
+
+// ── El texto de un slide y su alto ────────────────────────────────────────
+
+/// El relleno del texto dentro de la tarjeta.
+const double _relleno = 20;
+const EdgeInsets _rellenoEtiqueta =
+    EdgeInsets.symmetric(horizontal: 10, vertical: 4);
+const EdgeInsets _rellenoBoton =
+    EdgeInsets.symmetric(horizontal: 14, vertical: 8);
+
+/// Espacios entre la etiqueta, el título, el subtítulo y el botón.
+const double _trasEtiqueta = 8;
+const double _trasTitulo = 5;
+const double _trasSubtitulo = 14;
+
+const TextStyle _estiloEtiqueta = TextStyle(
+    fontSize: 9,
+    fontWeight: FontWeight.w800,
+    color: Colors.white,
+    letterSpacing: 1);
+const TextStyle _estiloTitulo = TextStyle(
+    fontSize: 24,
+    fontWeight: FontWeight.w900,
+    color: Colors.white,
+    height: 1.15,
+    letterSpacing: -0.3);
+final TextStyle _estiloSubtitulo =
+    TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.85));
+const TextStyle _estiloBoton = TextStyle(
+    fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white);
+
+/// Renglones del título o del subtítulo: 2 con la letra normal; con la
+/// grande, los que le tocan a su tamaño (4 al 200 %).
+int _renglones(TextScaler escala, TextStyle estilo) {
+  final tamano = estilo.fontSize!;
+  return math.max(2, (2 * escala.scale(tamano) / tamano - 0.01).ceil());
+}
+
+/// El alto de la tarjeta con [slides] en [ancho]: 220 con la letra normal;
+/// con la grande, lo que pida el texto del slide más alto, medido como lo
+/// pinta la tarjeta (los mismos estilos, renglones y escala).
+@visibleForTesting
+double altoDeLaTarjeta(
+  BuildContext context,
+  List<SlideHero> slides,
+  double ancho,
+) {
+  final escala = MediaQuery.textScalerOf(context);
+  final base = DefaultTextStyle.of(context).style;
+  final direccion = Directionality.of(context);
+  final alturas = DefaultTextHeightBehavior.maybeOf(context);
+  final disponible = ancho - 2 * _relleno;
+
+  double medir(String texto, TextStyle estilo, double maximo, {int? lineas}) {
+    final pintor = TextPainter(
+      text: TextSpan(text: texto, style: base.merge(estilo)),
+      textDirection: direccion,
+      textScaler: escala,
+      textHeightBehavior: alturas,
+      maxLines: lineas,
+      ellipsis: lineas == null ? null : '\u2026',
+    )..layout(maxWidth: math.max(0, maximo));
+    final alto = pintor.height;
+    pintor.dispose();
+    return alto;
+  }
+
+  var alto = HomeCarrusel.altoMinimo;
+  for (final slide in slides) {
+    var texto = 0.0;
+    if (slide.etiqueta.isNotEmpty) {
+      texto += _rellenoEtiqueta.vertical +
+          medir(slide.etiqueta, _estiloEtiqueta,
+              disponible - _rellenoEtiqueta.horizontal) +
+          _trasEtiqueta;
+    }
+    texto += medir(slide.titulo, _estiloTitulo, disponible,
+            lineas: _renglones(escala, _estiloTitulo)) +
+        _trasTitulo +
+        medir(slide.subtitulo, _estiloSubtitulo, disponible,
+            lineas: _renglones(escala, _estiloSubtitulo)) +
+        _trasSubtitulo +
+        _rellenoBoton.vertical +
+        medir(slide.cta, _estiloBoton, disponible - _rellenoBoton.horizontal);
+    alto = math.max(alto, (texto + 2 * _relleno).ceilToDouble());
+  }
+  return alto;
 }
