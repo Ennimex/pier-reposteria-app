@@ -15,6 +15,10 @@ import '../../fakes/fake_api_client.dart';
 final String _contacto = ApiConstants.configuracionSeccion('contacto');
 const String _pedidos = ApiConstants.misPedidos;
 const String _favIds = ApiConstants.favoritosIds;
+const String _favoritos = ApiConstants.favoritos;
+
+Map<String, dynamic> _favorito(int id, String nombre) =>
+    {'id': id, 'nombre': nombre, 'categoria': 'Pasteles'};
 const String _resenas = ApiConstants.misResenas;
 
 Map<String, dynamic> _conDatos() => {
@@ -35,6 +39,14 @@ Map<String, dynamic> _conDatos() => {
       _favIds: {
         'success': true,
         'ids': [36, 40, 41],
+      },
+      _favoritos: {
+        'success': true,
+        'favoritos': [
+          _favorito(36, 'Fresa Matcha Bliss'),
+          _favorito(40, 'Pay de queso'),
+          _favorito(41, 'Chocoflan'),
+        ],
       },
       _resenas: {
         'success': true,
@@ -145,7 +157,7 @@ void main() {
     test('un contador que falla queda en 0 sin afectar a los demás',
         () async {
       final api = FakeApiClient(respuestas: _conDatos())
-        ..fallar(_favIds, 'Token expirado');
+        ..fallar(_favoritos, 'Token expirado');
       final vm = _vm(api);
 
       await vm.actualizarSesion(autenticado: true, email: 'ana@pier.mx');
@@ -195,6 +207,84 @@ void main() {
 
       expect(vm.cargandoStats, isFalse);
       expect(api.llamadas, isEmpty);
+    });
+  });
+
+  // #410: el favorito de un producto (o de una categoría) dado de baja sigue
+  // en GET /favoritos/ids, pero GET /favoritos ya no lo manda y «Mis
+  // Favoritos» no lo muestra. El contador cuenta lo que se ve.
+  group('Favoritos (#410)', () {
+    test('no cuenta el favorito de un producto dado de baja', () async {
+      final api = FakeApiClient(respuestas: _conDatos())
+        ..responder(_favoritos, {
+          'success': true,
+          'favoritos': [
+            _favorito(36, 'Americano'),
+            _favorito(40, 'Chocoflan'),
+          ],
+        });
+      final vm = _vm(api);
+
+      await vm.actualizarSesion(autenticado: true, email: 'ana@pier.mx');
+
+      expect(vm.totalFavoritos, 2, reason: 'los 2 de la lista, no los 3 ids');
+      expect(api.llamo(_favIds, metodo: 'GET-Auth'), isFalse);
+    });
+
+    test('quitar un favorito en otra pantalla actualiza el contador',
+        () async {
+      final api = FakeApiClient(respuestas: {
+        ..._conDatos(),
+        ApiConstants.favoritoById('36'): {'success': true},
+      });
+      final favoritos = FavoritosRepositoryRemote(api: api);
+      final vm = MoreViewModel(
+        configRepo: ConfiguracionRepositoryRemote(api: api),
+        pedidosRepo: PedidosRepositoryRemote(api: api),
+        favoritosRepo: favoritos,
+        resenasRepo: ResenasRepositoryRemote(api: api),
+      );
+      addTearDown(vm.dispose);
+      await vm.actualizarSesion(autenticado: true, email: 'ana@pier.mx');
+      expect(vm.totalFavoritos, 3);
+
+      // «Mis Favoritos» quita uno: el servidor ya manda 2
+      api.responder(_favoritos, {
+        'success': true,
+        'favoritos': [
+          _favorito(40, 'Pay de queso'),
+          _favorito(41, 'Chocoflan'),
+        ],
+      });
+      var avisos = 0;
+      vm.addListener(() => avisos++);
+      await favoritos.quitar('36');
+      await pumpEventQueue();
+
+      expect(vm.totalFavoritos, 2);
+      expect(avisos, 1);
+    });
+
+    test('sin sesión, un cambio de favoritos no pide nada', () async {
+      final api = FakeApiClient(respuestas: {
+        ..._conDatos(),
+        ApiConstants.favoritoById('36'): {'success': true},
+      });
+      final favoritos = FavoritosRepositoryRemote(api: api);
+      final vm = MoreViewModel(
+        configRepo: ConfiguracionRepositoryRemote(api: api),
+        pedidosRepo: PedidosRepositoryRemote(api: api),
+        favoritosRepo: favoritos,
+        resenasRepo: ResenasRepositoryRemote(api: api),
+      );
+      addTearDown(vm.dispose);
+      await vm.actualizarSesion(autenticado: false, email: null);
+
+      await favoritos.quitar('36');
+      await pumpEventQueue();
+
+      expect(api.llamo(_favoritos, metodo: 'GET-Auth'), isFalse);
+      expect(vm.totalFavoritos, 0);
     });
   });
 }

@@ -5,6 +5,8 @@
 // llega se muestra el último que llegó (#312) o lo de BusinessInfo; si falla
 // un contador, 0, como antes. La sesión, la navegación y el
 // cierre de sesión siguen en la vista (usan los providers globales).
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:pier_reposteria/data/api_exception.dart';
 import 'package:pier_reposteria/data/repositories/configuracion_repository.dart';
@@ -22,12 +24,18 @@ class MoreViewModel extends ChangeNotifier {
   })  : _configRepo = configRepo,
         _pedidosRepo = pedidosRepo,
         _favoritosRepo = favoritosRepo,
-        _resenasRepo = resenasRepo;
+        _resenasRepo = resenasRepo {
+    // Un favorito agregado o quitado en otra pantalla cambia el contador
+    // (#410): antes seguía igual hasta abrir otra sesión.
+    _cambiosDeFavoritos = favoritosRepo.cambios
+        .listen((_) => unawaited(_recontarFavoritos()));
+  }
 
   final ConfiguracionRepository _configRepo;
   final PedidosRepository _pedidosRepo;
   final FavoritosRepository _favoritosRepo;
   final ResenasRepository _resenasRepo;
+  late final StreamSubscription<CambioFavorito> _cambiosDeFavoritos;
   bool _cerrado = false;
 
   InfoContacto _contacto = const InfoContacto();
@@ -107,7 +115,7 @@ class MoreViewModel extends ChangeNotifier {
     notifyListeners();
     final conteos = await Future.wait([
       _contar(() async => (await _pedidosRepo.listarMisPedidos()).length),
-      _contar(() async => (await _favoritosRepo.listarIds()).length),
+      _contar(_contarFavoritos),
       _contar(() async => (await _resenasRepo.listarMisResenas()).length),
     ]);
     // Si mientras tanto cambió la sesión, estos números ya no aplican.
@@ -116,6 +124,23 @@ class MoreViewModel extends ChangeNotifier {
     _totalFavoritos = conteos[1];
     _totalResenas = conteos[2];
     _cargandoStats = false;
+    notifyListeners();
+  }
+
+  /// Los favoritos que se ven en «Mis Favoritos». GET /favoritos esconde el
+  /// de un producto o una categoría dados de baja, que siguen en la tabla y
+  /// en GET /favoritos/ids: contar los ids daba uno que no se ve (#410).
+  Future<int> _contarFavoritos() async =>
+      (await _favoritosRepo.listarProductos()).length;
+
+  /// Tras un cambio de favoritos, solo con sesión y con los contadores ya
+  /// pedidos; si mientras tanto cambió la sesión, el número ya no aplica.
+  Future<void> _recontarFavoritos() async {
+    final email = _emailStats;
+    if (!_statsIniciados || email == null) return;
+    final total = await _contar(_contarFavoritos);
+    if (_cerrado || email != _emailStats) return;
+    _totalFavoritos = total;
     notifyListeners();
   }
 
@@ -131,6 +156,7 @@ class MoreViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _cerrado = true;
+    unawaited(_cambiosDeFavoritos.cancel());
     super.dispose();
   }
 }
