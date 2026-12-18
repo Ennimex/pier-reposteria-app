@@ -929,7 +929,7 @@ class HomePromoDestacado extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 5, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: Colors.red.shade500,
+                                  color: AppColors.rojoInsignia,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(

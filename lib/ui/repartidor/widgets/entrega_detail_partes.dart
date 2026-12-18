@@ -215,8 +215,8 @@ class DireccionCard extends StatelessWidget {
               width: double.infinity,
               child: ElevatedButton.icon(
                 onPressed: onComoLlegar,
-                // Sobre el azul de «En camino» el blanco da 4.36: el
-                // texto va oscuro y el azul no cambia (#400)
+                // Sobre el azul de «En camino», blanco (el azul se
+                // oscureció lo justo para dar 4.5:1, #400)
                 icon: Icon(LucideIcons.navigation,
                     color: AppColors.textoSobreRelleno(
                         AppColors.estadoEnCamino),

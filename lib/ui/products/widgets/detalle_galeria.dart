@@ -142,7 +142,7 @@ class _DetalleGaleriaState extends State<DetalleGaleria> {
                           icon: Icons.star_rounded, label: 'Popular'),
                     if (tienePromo) ...[
                       if (porcentaje != null)
-                        DetalleBadge(color: Colors.red.shade500,
+                        DetalleBadge(color: AppColors.rojoInsignia,
                             icon: LucideIcons.tag, label: '-$porcentaje%'),
                       ...badgeDeTipoPromo(promo, largo: true),
                     ],

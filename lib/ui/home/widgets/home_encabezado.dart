@@ -265,7 +265,7 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones>
                 child: Container(
                   width: 16, height: 16,
                   decoration: const BoxDecoration(
-                      color: Colors.red, shape: BoxShape.circle),
+                      color: AppColors.rojoInsignia, shape: BoxShape.circle),
                   child: Center(
                     child: Text(
                       _numero > 9 ? '9+' : '$_numero',

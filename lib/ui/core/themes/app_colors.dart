@@ -50,8 +50,8 @@ class AppColors {
   static Color textoSobreRelleno(Color relleno) => textoLegibleSobre(relleno);
 
   /// El texto de los avisos de error y los botones de peligro, sobre
-  /// [error]: el blanco da 3.95, así que va oscuro y la terracota no
-  /// cambia (#400).
+  /// [error]: blanco. La terracota se oscureció lo justo para que el
+  /// blanco dé 4.5:1 (#400).
   static Color get textoSobreError => textoSobreRelleno(error);
 
   /// El texto tenue sobre [relleno] (dirección, horario): el de
@@ -89,12 +89,21 @@ class AppColors {
   static const Color estadoCancelado = Color(0xFFC1665A); // terracota Pier
   static Color get exito => _paleta.verdePositivo;
   static Color get aviso => pierDoradoOscuro;
-  static const Color error = Color(0xFFC1665A);
+  // Terracota de error: la de Pier (#C1665A, 3.95 con el blanco) oscurecida
+  // lo justo para que el texto blanco dé 4.5:1 (#400).
+  static const Color error = Color(0xFFBB584B);
+
+  // Rojo de las insignias de descuento y de los contadores (notificaciones,
+  // carrito): el rojo 500 de Material (#F44336, 3.68 con el blanco)
+  // oscurecido lo justo para que el texto blanco dé 4.5:1 (#400).
+  static const Color rojoInsignia = Color(0xFFE91C0D);
 
   // Estados de entrega a domicilio (repartidor). Azul apizarrado fijo para
   // "en camino" (tránsito), distinguible del verde de "entregada".
   static Color get estadoAsignada => pierDorado; // por iniciar (cálido)
-  static const Color estadoEnCamino = Color(0xFF5B7BA5); // en tránsito
+  // En tránsito. Era #5B7BA5 (4.36 con el blanco): oscurecido lo justo para
+  // que el texto blanco dé 4.5:1 (#400).
+  static const Color estadoEnCamino = Color(0xFF5978A2);
   static Color get estadoEntregada => _paleta.verdePositivo; // entregada OK
   static const Color estadoFallida = error; // fallo (terracota)
 }

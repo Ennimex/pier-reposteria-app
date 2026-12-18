@@ -366,7 +366,7 @@ class ProductoCatalogoCard extends StatelessWidget {
           badge(AppColors.pierDorado, Icons.star_rounded, 'Popular'),
         if (tienePromo) ...[
           if (porcentaje != null)
-            badge(Colors.red.shade500, LucideIcons.tag, '-$porcentaje%'),
+            badge(AppColors.rojoInsignia, LucideIcons.tag, '-$porcentaje%'),
           if (tipo == 'relampago')
             badge(Colors.orange.shade600, LucideIcons.zap, 'Flash'),
           if (tipo == 'temporada')

@@ -1,7 +1,8 @@
 // test/unitarias/comun/texto_sobre_error_test.dart — los avisos de error y
-// los botones de peligro van sobre la terracota de AppColors.error, que no
-// cambia. El blanco da 3.95:1 sobre ella: su texto lleva
-// AppColors.textoSobreError (#400). Esta prueba revisa lib/ completo: cada
+// los botones de peligro van sobre la terracota de AppColors.error, que se
+// oscureció lo justo para que el blanco dé 4.5:1; su texto lleva
+// AppColors.textoSobreError (#400), así sigue legible si la terracota
+// vuelve a cambiar. Esta prueba revisa lib/ completo: cada
 // `backgroundColor: AppColors.error` de un aviso o de un botón con texto
 // tiene que llevar ese color en su texto. Un IconButton (solo ícono) no
 // cuenta: a un ícono WCAG le pide 3:1 y el blanco lo cumple.
@@ -46,15 +47,15 @@ void main() {
       sinArreglar,
       isEmpty,
       reason:
-          'Texto blanco sobre AppColors.error (3.95:1): ponle '
+          'Texto fijo sobre AppColors.error: ponle '
           'AppColors.textoSobreError.',
     );
   });
 
   // Los avisos que reciben su relleno (un parámetro `color`, o verde si
   // salió bien y terracota si no) dejaban el texto blanco del tema: sobre la
-  // terracota da 3.95 y sobre el dorado oscuro, menos de 3. Solo el verde de
-  // relleno está hecho para el texto blanco.
+  // terracota de antes daba 3.95 y sobre el dorado oscuro, menos de 3. Solo
+  // el verde de relleno y la terracota de error están hechos para el blanco.
   test('cada aviso con relleno propio pide el texto de ese relleno', () {
     final sinArreglar = <String>[];
     final aviso = RegExp(r'(?<!show)SnackBar\(');

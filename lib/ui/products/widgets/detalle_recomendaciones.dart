@@ -148,7 +148,7 @@ class ProductoRelacionadoCard extends StatelessWidget {
                 icon: Icons.star_rounded, label: 'Popular', compacto: true),
           if (tienePromo) ...[
             if (porcentaje != null)
-              DetalleBadge(color: Colors.red.shade500,
+              DetalleBadge(color: AppColors.rojoInsignia,
                   icon: LucideIcons.tag, label: '-$porcentaje%', compacto: true),
             ...badgeDeTipoPromo(promo, largo: false, compacto: true),
           ],

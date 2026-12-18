@@ -286,8 +286,8 @@ class _EntregaDetailScreenState extends State<EntregaDetailScreen> {
                           ),
                           label: Text(
                               saliendo ? 'Actualizando…' : 'Salir en camino'),
-                          // Sobre el azul el blanco da 4.36: texto oscuro
-                          // y el azul igual (#400)
+                          // Sobre el azul, blanco (el azul se oscureció lo
+                          // justo para dar 4.5:1, #400)
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.estadoEnCamino,
                             foregroundColor: AppColors.textoSobreRelleno(
