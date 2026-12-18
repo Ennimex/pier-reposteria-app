@@ -11,6 +11,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/animated_indexed_stack.dart';
+import 'package:pier_reposteria/ui/core/ui/doble_atras_para_salir.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/repartidor/view_model/repartidor_view_model.dart';
 import 'package:pier_reposteria/ui/repartidor/widgets/entregas_screen.dart';
@@ -34,6 +35,9 @@ class _RepartidorMainScreenState extends State<RepartidorMainScreen> {
   late final AppLifecycleListener _cicloDeVida;
   int _index = 0;
 
+  // «Presiona atrás otra vez para salir» en «Entregas» (#412).
+  final DobleAtrasParaSalir _salida = DobleAtrasParaSalir();
+
   @override
   void initState() {
     super.initState();
@@ -48,6 +52,7 @@ class _RepartidorMainScreenState extends State<RepartidorMainScreen> {
   @override
   void dispose() {
     _cicloDeVida.dispose();
+    _salida.dispose();
     _vm.dispose();
     super.dispose();
   }
@@ -56,6 +61,32 @@ class _RepartidorMainScreenState extends State<RepartidorMainScreen> {
   Widget build(BuildContext context) {
     // Observa el tema de temporada: repinta la pantalla si cambia la paleta
     context.watch<TemaProvider>();
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        await _alAtras();
+      },
+      child: _pantalla(),
+    );
+  }
+
+  /// Atrás en la raíz del repartidor (#412): en otra pestaña regresa a
+  /// «Entregas»; ahí, el primero avisa y el segundo, en menos de 2 s, sale.
+  Future<void> _alAtras() async {
+    if (_index != 0) {
+      setState(() => _index = 0);
+      _salida.olvidar();
+      return;
+    }
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+      return;
+    }
+    await _salida.atras(context);
+  }
+
+  Widget _pantalla() {
     return Scaffold(
       backgroundColor: AppColors.pierArena,
       body: SafeArea(

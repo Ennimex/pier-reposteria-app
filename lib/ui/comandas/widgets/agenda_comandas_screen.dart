@@ -28,6 +28,7 @@ import 'package:pier_reposteria/ui/core/state/notification_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/themes/colores_rol.dart';
+import 'package:pier_reposteria/ui/core/ui/doble_atras_para_salir.dart';
 import 'package:pier_reposteria/ui/core/ui/foco.dart';
 import 'package:pier_reposteria/ui/core/ui/franja_rol.dart';
 import 'package:pier_reposteria/ui/home/widgets/home_encabezado.dart';
@@ -61,6 +62,9 @@ class _AgendaComandasScreenState extends State<AgendaComandasScreen>
         area: AreaProduccion.deRol(context.read<AuthProvider>().rol),
       );
   Timer? _espera;
+
+  // «Presiona atrás otra vez para salir» en «Próximos 15 días» (#412).
+  final DobleAtrasParaSalir _salida = DobleAtrasParaSalir();
   bool _verTodas = false;
   bool _saliendo = false;
 
@@ -82,6 +86,7 @@ class _AgendaComandasScreenState extends State<AgendaComandasScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _espera?.cancel();
+    _salida.dispose();
     _vm
       ..removeListener(_revisarSesion)
       ..dispose();
@@ -155,6 +160,33 @@ class _AgendaComandasScreenState extends State<AgendaComandasScreen>
   Widget build(BuildContext context) {
     // Observa el tema de temporada: repinta la pantalla si cambia la paleta
     context.watch<TemaProvider>();
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        await _alAtras();
+      },
+      child: _pantalla(context),
+    );
+  }
+
+  /// Atrás en la raíz del personal (#412): en otra vista regresa a
+  /// «Próximos 15 días»; ahí, el primero avisa y el segundo, en menos de
+  /// 2 s, sale.
+  Future<void> _alAtras() async {
+    if (_vm.vista != VistaAgenda.proximas) {
+      unawaited(_vm.cambiarVista(VistaAgenda.proximas));
+      _salida.olvidar();
+      return;
+    }
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+      return;
+    }
+    await _salida.atras(context);
+  }
+
+  Widget _pantalla(BuildContext context) {
     final area = _vm.area;
     // Gerencia y dirección también supervisan al equipo (#139).
     final auth = context.read<AuthProvider>();

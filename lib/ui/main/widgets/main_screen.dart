@@ -1,6 +1,5 @@
 // lib/ui/main/widgets/main_screen.dart
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pier_reposteria/ui/auth/widgets/login_screen.dart';
 import 'package:pier_reposteria/ui/cart/widgets/cart_screen.dart';
@@ -10,6 +9,7 @@ import 'package:pier_reposteria/ui/core/state/navigation_provider.dart';
 import 'package:pier_reposteria/ui/core/state/tema_provider.dart';
 import 'package:pier_reposteria/ui/core/themes/app_colors.dart';
 import 'package:pier_reposteria/ui/core/ui/animated_indexed_stack.dart';
+import 'package:pier_reposteria/ui/core/ui/doble_atras_para_salir.dart';
 import 'package:pier_reposteria/ui/core/ui/movimiento/movimiento.dart';
 import 'package:pier_reposteria/ui/home/widgets/home_screen.dart';
 import 'package:pier_reposteria/ui/more/widgets/more_screen.dart';
@@ -43,8 +43,12 @@ class _MainScreenState extends State<MainScreen> {
     (_) => MaterialApp.createMaterialHeroController(),
   );
 
+  // «Presiona atrás otra vez para salir» en Inicio (#412).
+  final DobleAtrasParaSalir _salida = DobleAtrasParaSalir();
+
   @override
   void dispose() {
+    _salida.dispose();
     for (final heroe in _heroes) {
       heroe.dispose();
     }
@@ -64,16 +68,38 @@ class _MainScreenState extends State<MainScreen> {
     }
   }
 
-  Future<bool> _onWillPop() async {
+  /// Cierra la pantalla abierta dentro de la pestaña actual, si hay una.
+  bool _cerrarPantallaDeLaPestana() {
     final index = context.read<NavigationProvider>().selectedIndex;
     try {
       final nav = _navigatorKeys[index].currentState;
       if (nav != null && nav.canPop()) {
         nav.pop();
-        return false;
+        return true;
       }
     } on Object catch (_) {}
-    return true;
+    return false;
+  }
+
+  /// Atrás en la raíz del cliente, en este orden (#412): la pantalla abierta
+  /// de la pestaña, luego Inicio si está en otra pestaña, después el aviso
+  /// y, si llega otro atrás en menos de 2 s, sale con SystemNavigator.pop().
+  Future<void> _alAtras() async {
+    if (_cerrarPantallaDeLaPestana()) {
+      _salida.olvidar();
+      return;
+    }
+    final navProvider = context.read<NavigationProvider>();
+    if (navProvider.selectedIndex != 0) {
+      navProvider.setSelectedIndex(0);
+      _salida.olvidar();
+      return;
+    }
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+      return;
+    }
+    await _salida.atras(context);
   }
 
   @override
@@ -89,14 +115,7 @@ class _MainScreenState extends State<MainScreen> {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
-        final shouldPop = await _onWillPop();
-        if (shouldPop && context.mounted) {
-          if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop();
-          } else {
-            await SystemNavigator.pop();
-          }
-        }
+        await _alAtras();
       },
       // Ámbito del vuelo al carrito: las pantallas de las pestañas lanzan la
       // miniatura y el ícono del carrito de la barra (DestinoVuelo) la recibe.
