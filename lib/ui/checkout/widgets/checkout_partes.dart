@@ -76,20 +76,25 @@ class AvisoFueraDeServicio extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Fuera de servicio',
+                Text('Fuera de servicio',
                     style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.error)),
+                        color: AppColors.textoSobreTinte(AppColors.error,
+                            alfa: 0.08))),
                 const SizedBox(height: 2),
                 Text(
                   'En este momento estamos cerrados. Puedes dejar tu pedido y '
                   'lo preparamos en el siguiente horario de atención'
                   '${siguienteAtencion == null ? '' : ': $siguienteAtencion'}.',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 13,
                       height: 1.35,
-                      color: AppColors.textSecondary),
+                      color: AppColors.textoSobre(
+                          AppColors.textSecondary,
+                          Color.alphaBlend(
+                              AppColors.error.withValues(alpha: 0.08),
+                              AppColors.pierArena))),
                 ),
               ],
             ),

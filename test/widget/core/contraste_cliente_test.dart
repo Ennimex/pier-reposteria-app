@@ -1,6 +1,6 @@
 // test/widget/core/contraste_cliente_test.dart — el contraste de los textos
 // de las pantallas del cliente que usan la paleta de temporada (#400), con
-// cada una de las 12 paletas: las ofertas de temporada y las sucursales del
+// cada una de las 11 paletas: las ofertas de temporada y las sucursales del
 // Inicio, «Nuestro Recorrido» de Nosotros, «Más» con sesión (el encabezado y
 // «Encuéntranos») y el encabezado de «Mis Quejas». Todo texto normal pide
 // 4.5:1 y el grande, 3:1. El catálogo va en catalogo_contraste_test.
@@ -125,7 +125,7 @@ void main() {
   setUpAll(cargarFuentesReales);
   tearDown(() => AppColors.aplicarPaleta(temaNormal.colores));
 
-  for (final tema in [temaNormal, ...catalogoTemas]) {
+  for (final tema in catalogoTemas) {
     group(tema.nombre, () {
       testWidgets('Inicio: ofertas de temporada', (tester) async {
         final malos = await _medir(

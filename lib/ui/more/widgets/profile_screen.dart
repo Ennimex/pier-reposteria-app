@@ -188,7 +188,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Text(texto,
                     style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.pierVerde,
+                        color: AppColors.textoVerdeSobre(AppColors.pierArena),
                         fontWeight: FontWeight.w600)),
               ),
               Icon(LucideIcons.chevronRight,
@@ -291,7 +291,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: Text('Ver todo',
                               style: TextStyle(
                                   fontSize: 13,
-                                  color: AppColors.pierVerde,
+                                  color: AppColors.textoVerdeSobre(AppColors.pierArena),
                                   fontWeight: FontWeight.w600)),
                         ),
                       ),
@@ -533,7 +533,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Text('\$${p.precio.toStringAsFixed(0)}',
                               style: TextStyle(
                                   fontSize: 12,
-                                  color: AppColors.pierVerde,
+                                  color: AppColors.textoVerdeSobre(AppColors.pierArena),
                                   fontWeight: FontWeight.w700)),
                           const Spacer(),
                           const Icon(Icons.favorite_rounded,
@@ -593,7 +593,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Text(estadoTexto,
                   style: TextStyle(
                       fontSize: 11,
-                      color: estadoColor,
+                      color: AppColors.textoSobreTinte(estadoColor),
                       fontWeight: FontWeight.w600)),
             ),
           ]),
@@ -640,7 +640,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.pierVerde)),
+                          color: AppColors.textoVerdeSobre(AppColors.pierArena))),
                 ],
               ),
             ),

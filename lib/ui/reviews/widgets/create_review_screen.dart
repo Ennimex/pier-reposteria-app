@@ -400,7 +400,7 @@ class _CreateReviewScreenState extends State<CreateReviewScreen> {
                                     child: Text(widget.product.categoria,
                                         style: TextStyle(
                                             fontSize: 10,
-                                            color: AppColors.pierVerde,
+                                            color: AppColors.textoSobreTinte(AppColors.pierVerde),
                                             fontWeight: FontWeight.w700)),
                                   ),
                                   const SizedBox(height: 6),
@@ -412,10 +412,9 @@ class _CreateReviewScreenState extends State<CreateReviewScreen> {
                                   if (widget.product.descripcion.isNotEmpty) ...[
                                     const SizedBox(height: 4),
                                     Text(widget.product.descripcion,
-                                        style: TextStyle(
+                                        style: const TextStyle(
                                             fontSize: 12,
-                                            color: AppColors.textSecondary
-                                                .withValues(alpha: 0.7),
+                                            color: AppColors.textSecondary,
                                             height: 1.3),
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis),
@@ -515,7 +514,6 @@ class _CreateReviewScreenState extends State<CreateReviewScreen> {
                                         fontWeight: FontWeight.w600,
                                         color: rating == 0
                                             ? AppColors.textSecondary
-                                                .withValues(alpha: 0.6)
                                             : AppColors.textPrimary),
                                   ),
                                 ),
@@ -545,9 +543,8 @@ class _CreateReviewScreenState extends State<CreateReviewScreen> {
                         controller: _tituloCtrl,
                         decoration: InputDecoration(
                           hintText: 'Ej. Delicioso y fresco',
-                          hintStyle: TextStyle(
-                              color: AppColors.textSecondary
-                                  .withValues(alpha: 0.6),
+                          hintStyle: const TextStyle(
+                              color: AppColors.textSecondary,
                               fontSize: 14),
                           filled: true,
                           fillColor: Colors.white,
@@ -591,9 +588,8 @@ class _CreateReviewScreenState extends State<CreateReviewScreen> {
                           decoration: InputDecoration(
                             hintText:
                                 'Cuéntanos qué te gustó más de este past...',
-                            hintStyle: TextStyle(
-                                color: AppColors.textSecondary
-                                    .withValues(alpha: 0.6),
+                            hintStyle: const TextStyle(
+                                color: AppColors.textSecondary,
                                 fontSize: 14),
                             filled: true,
                             fillColor: Colors.white,
@@ -613,8 +609,7 @@ class _CreateReviewScreenState extends State<CreateReviewScreen> {
                                 fontSize: 11,
                                 color: _vm.comentarioValido
                                     ? AppColors.pierVerde
-                                    : AppColors.textSecondary
-                                        .withValues(alpha: 0.6)),
+                                    : AppColors.textSecondary),
                           ),
                         ),
                       ),

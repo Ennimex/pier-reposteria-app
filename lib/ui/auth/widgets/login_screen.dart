@@ -217,7 +217,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                       const ForgotPasswordScreen())),
                           child: Text('¿Olvidaste tu contraseña?',
                               style: TextStyle(
-                                  color: AppColors.pierDorado, fontSize: 13)),
+                                  color: AppColors.textoSobre(
+                                      AppColors.pierDorado, AppColors.pierArena),
+                                  fontSize: 13)),
                         ),
                       ),
                     ),
@@ -284,7 +286,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     builder: (_) => const RegisterScreen())),
                             child: Text('Regístrate',
                                 style: TextStyle(
-                                    color: AppColors.pierVerde,
+                                    color: AppColors.textoVerdeSobre(AppColors.pierArena),
                                     fontWeight: FontWeight.bold)),
                           ),
                         ],

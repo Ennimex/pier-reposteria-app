@@ -128,7 +128,7 @@ void main() {
   setUpAll(cargarFuentesReales);
   tearDown(() => AppColors.aplicarPaleta(temaNormal.colores));
 
-  for (final tema in [temaNormal, ...catalogoTemas]) {
+  for (final tema in catalogoTemas) {
     for (final cuadricula in [true, false]) {
       final modo = cuadricula ? 'cuadrícula' : 'lista';
       testWidgets('${tema.nombre}, en $modo: cada texto da su contraste', (

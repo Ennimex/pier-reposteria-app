@@ -257,7 +257,7 @@ class _RefundsScreenState extends State<RefundsScreen>
                   // reaccionan vía AnimatedBuilder, y el TabBar/TabBarView los
                   // maneja el propio controller. Un setState aquí reconstruía
                   // toda la pantalla durante la animación y causaba el tirón.
-                  labelColor: Colors.white,
+                  labelColor: AppColors.textoSobreRelleno(AppColors.pierVerdeRelleno),
                   unselectedLabelColor: AppColors.textSecondary,
                   indicator: BoxDecoration(
                     color: AppColors.pierVerdeRelleno,
@@ -506,7 +506,7 @@ class _RefundsScreenState extends State<RefundsScreen>
                   child: Text(statusLabel,
                       style: TextStyle(
                           fontSize: 12,
-                          color: statusColor,
+                          color: AppColors.textoSobreTinte(statusColor, alfa: 0.12),
                           fontWeight: FontWeight.w600)),
                 ),
               ],
@@ -525,10 +525,10 @@ class _RefundsScreenState extends State<RefundsScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Motivo',
+                      const Text('Motivo',
                           style: TextStyle(
                               fontSize: 11,
-                              color: AppColors.textSecondary.withValues(alpha: 0.5),
+                              color: AppColors.textSecondary,
                               fontWeight: FontWeight.w500)),
                       const SizedBox(height: 4),
                       Text(r.motivoTexto ?? '—',
@@ -542,17 +542,17 @@ class _RefundsScreenState extends State<RefundsScreen>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text('Monto',
+                    const Text('Monto',
                         style: TextStyle(
                             fontSize: 11,
-                            color: AppColors.textSecondary.withValues(alpha: 0.5),
+                            color: AppColors.textSecondary,
                             fontWeight: FontWeight.w500)),
                     const SizedBox(height: 4),
                     Text('\$${monto.toStringAsFixed(2)}',
                         style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.pierVerde)),
+                            color: AppColors.textoVerdeSobre(Colors.white))),
                   ],
                 ),
               ],
@@ -615,13 +615,15 @@ class _RefundsScreenState extends State<RefundsScreen>
                     Row(children: [
                       Text('✦ ',
                           style: TextStyle(
-                              color: AppColors.pierDorado,
+                              color: AppColors.textoSobre(
+                                  AppColors.pierDorado, AppColors.pierArena),
                               fontSize: 12)),
                       Text('Respuesta de Pier',
                           style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.pierDoradoOscuro)),
+                              color: AppColors.textoSobre(
+                                  AppColors.pierDoradoOscuro, AppColors.pierArena))),
                     ]),
                     const SizedBox(height: 6),
                     Text(
@@ -765,9 +767,9 @@ class _RefundsScreenState extends State<RefundsScreen>
                         contentPadding:
                             EdgeInsets.symmetric(horizontal: 16)),
                     initialValue: _vm.motivo,
-                    hint: Text('Selecciona un motivo',
+                    hint: const Text('Selecciona un motivo',
                         style: TextStyle(
-                            color: AppColors.textSecondary.withValues(alpha: 0.5), fontSize: 14)),
+                            color: AppColors.textSecondary, fontSize: 14)),
                     icon: Icon(LucideIcons.chevronDown,
                         color: AppColors.pierVerde),
                     // El valor es el código del ENUM del backend; se muestra
@@ -805,7 +807,7 @@ class _RefundsScreenState extends State<RefundsScreen>
                 decoration: InputDecoration(
                   hintText: 'Describe el problema con detalle...',
                   hintStyle:
-                      TextStyle(color: AppColors.textSecondary.withValues(alpha: 0.5), fontSize: 14),
+                      const TextStyle(color: AppColors.textSecondary, fontSize: 14),
                   filled: true,
                   fillColor: Colors.white,
                   enabledBorder: OutlineInputBorder(

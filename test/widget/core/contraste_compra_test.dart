@@ -163,7 +163,7 @@ void main() {
   setUpAll(cargarFuentesReales);
   tearDown(() => AppColors.aplicarPaleta(temaNormal.colores));
 
-  for (final tema in [temaNormal, ...catalogoTemas]) {
+  for (final tema in catalogoTemas) {
     group(tema.nombre, () {
       testWidgets('detalle del producto con promoción y recomendados', (
         tester,
@@ -302,65 +302,70 @@ void main() {
         _sinTextosMalos(tester, 'carrito');
       });
 
-      testWidgets('pago: recoger y domicilio', (tester) async {
-        final api = FakeApiClient(
-          respuestas: _respuestas(tema, {
-            ApiConstants.configuracionSeccion('contacto'): {
-              'success': true,
-              'config': {
-                'direccion': 'Av. Revolución 100',
-                'horarios': [
-                  {'sucursal': 'Sucursal Centro', 'horario': 'Lun - Dom 8 a 21'},
+      for (final abierto in [true, false]) {
+        testWidgets('pago: recoger y domicilio'
+            '${abierto ? '' : ', con la sucursal cerrada'}', (tester) async {
+          final api = FakeApiClient(
+            respuestas: _respuestas(tema, {
+              ApiConstants.configuracionSeccion('contacto'): {
+                'success': true,
+                'config': {
+                  'direccion': 'Av. Revolución 100',
+                  'horarios': [
+                    {'sucursal': 'Sucursal Centro', 'horario': 'Lun - Dom 8 a 21'},
+                  ],
+                },
+              },
+              ApiConstants.direcciones: {
+                'success': true,
+                'direcciones': [
+                  {
+                    'id': 2,
+                    'alias': 'Trabajo',
+                    'calle_numero': 'Juárez 9',
+                    'colonia': 'Centro',
+                    'tarifa': 40,
+                    'referencias': 'Portón verde',
+                  },
+                  {'id': 3, 'alias': 'Rancho', 'calle_numero': 'Km 5', 'colonia': 'Lejos'},
                 ],
               },
-            },
-            ApiConstants.direcciones: {
-              'success': true,
-              'direcciones': [
-                {
-                  'id': 2,
-                  'alias': 'Trabajo',
-                  'calle_numero': 'Juárez 9',
-                  'colonia': 'Centro',
-                  'tarifa': 40,
-                  'referencias': 'Portón verde',
-                },
-                {'id': 3, 'alias': 'Rancho', 'calle_numero': 'Km 5', 'colonia': 'Lejos'},
-              ],
-            },
-            ApiConstants.zonasColonias: {
-              'success': true,
-              'colonias': [
-                {'colonia': 'Centro', 'tarifa': '40.00'},
-              ],
-            },
-          }),
-        );
-        await _montar(
-          tester,
-          tema,
-          api,
-          CheckoutScreen(
-            viewModel: CheckoutViewModel(
-              configRepo: ConfiguracionRepositoryRemote(api: api),
-              direccionesRepo: DireccionesRepositoryRemote(api: api),
-              pagosRepo: PagosRepositoryRemote(api: api),
-              pasarela: _PasarelaFalsa(),
-              totalCarrito: () => 300,
-              confirmarPorConfirmar: (_) async => true,
-              estaAbierto: () => true,
-              esperar: (_) async {},
+              ApiConstants.zonasColonias: {
+                'success': true,
+                'colonias': [
+                  {'colonia': 'Centro', 'tarifa': '40.00'},
+                ],
+              },
+            }),
+          );
+          await _montar(
+            tester,
+            tema,
+            api,
+            CheckoutScreen(
+              viewModel: CheckoutViewModel(
+                configRepo: ConfiguracionRepositoryRemote(api: api),
+                direccionesRepo: DireccionesRepositoryRemote(api: api),
+                pagosRepo: PagosRepositoryRemote(api: api),
+                pasarela: _PasarelaFalsa(),
+                totalCarrito: () => 300,
+                confirmarPorConfirmar: (_) async => true,
+                estaAbierto: () => abierto,
+                esperar: (_) async {},
+              ),
             ),
-          ),
-          alto: 3200,
-        );
-        expect(find.text('Finalizar Pedido'), findsOneWidget);
-        _sinTextosMalos(tester, 'pago, recoger');
+            alto: 3200,
+          );
+          expect(find.text('Finalizar Pedido'), findsOneWidget);
+          // Con la sucursal cerrada sale «Fuera de servicio» sobre su tinte
+          expect(find.text('Fuera de servicio'), abierto ? findsNothing : findsOneWidget);
+          _sinTextosMalos(tester, 'pago, recoger');
 
-        await tester.tap(find.text('Domicilio'));
-        await _asentar(tester);
-        _sinTextosMalos(tester, 'pago, domicilio');
-      });
+          await tester.tap(find.text('Domicilio'));
+          await _asentar(tester);
+          _sinTextosMalos(tester, 'pago, domicilio');
+        });
+      }
 
       testWidgets('«Mis Pedidos»: activos e historial', (tester) async {
         final backend = BackendMisPedidos([

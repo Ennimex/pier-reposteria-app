@@ -233,10 +233,9 @@ class _ProductReviewsScreenState extends State<ProductReviewsScreen> {
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.textPrimary)),
                         Text(widget.product.nombre,
-                            style: TextStyle(
+                            style: const TextStyle(
                                 fontSize: 12,
-                                color: AppColors.textSecondary
-                                    .withValues(alpha: 0.7)),
+                                color: AppColors.textSecondary),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis),
                       ],
@@ -542,10 +541,9 @@ class _ProductReviewsScreenState extends State<ProductReviewsScreen> {
                     SizedBox(
                       width: 28,
                       child: Text('$count',
-                          style: TextStyle(
+                          style: const TextStyle(
                               fontSize: 11,
-                              color: AppColors.textSecondary
-                                  .withValues(alpha: 0.6),
+                              color: AppColors.textSecondary,
                               fontWeight: FontWeight.w500)),
                     ),
                   ],
@@ -814,7 +812,8 @@ class _ProductReviewsScreenState extends State<ProductReviewsScreen> {
                             ? nombre[0]
                             : '?',
                     style: TextStyle(
-                        color: AppColors.pierDoradoOscuro,
+                        color: AppColors.textoSobre(
+                        AppColors.pierDoradoOscuro, AppColors.pierArena),
                         fontWeight: FontWeight.bold,
                         fontSize: 15),
                   ),
@@ -851,7 +850,11 @@ class _ProductReviewsScreenState extends State<ProductReviewsScreen> {
                       style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.pierDoradoOscuro)),
+                          color: AppColors.textoSobre(
+                              AppColors.pierDoradoOscuro,
+                              Color.alphaBlend(
+                                  AppColors.pierDorado.withValues(alpha: 0.1),
+                                  AppColors.pierArena)))),
                 ]),
               ),
             ],
@@ -867,7 +870,7 @@ class _ProductReviewsScreenState extends State<ProductReviewsScreen> {
               Text('Compra verificada',
                   style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.pierVerde,
+                      color: AppColors.textoVerdeSobre(AppColors.pierArena),
                       fontWeight: FontWeight.w600)),
             ]),
             const SizedBox(height: 8),

@@ -36,7 +36,7 @@ class RespuestaDePier extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.pierVerde,
+                    color: AppColors.textoSobreTinte(AppColors.pierVerde, alfa: 0.06),
                   ),
                 ),
               ),

@@ -160,7 +160,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.pierVerde),
+                          color: AppColors.textoVerdeSobre(AppColors.pierArena)),
                       textAlign: TextAlign.center),
                 ),
                 const SizedBox(height: 36),

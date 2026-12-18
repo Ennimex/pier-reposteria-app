@@ -707,7 +707,7 @@ class _CasillaLegalState extends State<CasillaLegal> {
   @override
   Widget build(BuildContext context) {
     final enlace = TextStyle(
-        color: AppColors.pierVerde, fontWeight: FontWeight.bold);
+        color: AppColors.textoVerdeSobre(AppColors.pierArena), fontWeight: FontWeight.bold);
     return Sacudida(
       disparo: widget.disparo,
       child: Row(

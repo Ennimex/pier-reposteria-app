@@ -155,7 +155,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.pierVerde,
+                            color: AppColors.textoVerdeSobre(AppColors.pierArena),
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -232,7 +232,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                                         child: Text(
                                           'Reenviar',
                                           style: TextStyle(
-                                            color: AppColors.pierVerde,
+                                            color: AppColors.textoVerdeSobre(AppColors.pierArena),
                                             fontSize: 13,
                                             fontWeight: FontWeight.bold,
                                           ),

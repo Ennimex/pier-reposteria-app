@@ -155,8 +155,8 @@ class NotificacionTarjeta extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           cuando,
-          style: TextStyle(
-              color: AppColors.textSecondary.withValues(alpha: 0.5),
+          style: const TextStyle(
+              color: AppColors.textSecondary,
               fontSize: 11,
               fontWeight: FontWeight.w500),
         ),
