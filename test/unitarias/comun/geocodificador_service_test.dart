@@ -176,6 +176,63 @@ void main() {
       expect(d?.municipio, isNull);
     });
 
+    // Así respondió el geocodificador del Samsung en el centro de Pachuca el
+    // 19-dic: el primer lugar trae la colonia como localidad («42000 Centro,
+    // Hgo.») y los demás, la ciudad.
+    test('la ciudad es la localidad que más se repite, no la del primer lugar',
+        () {
+      final d = direccionDe(const [
+        Placemark(
+            thoroughfare: 'Plaza Independencia',
+            subThoroughfare: '304',
+            subLocality: 'Centro',
+            locality: 'Centro'),
+        Placemark(
+            thoroughfare: 'Calle Juan C Doria',
+            subThoroughfare: '103',
+            subLocality: 'Centro',
+            locality: 'Pachuca de Soto'),
+        Placemark(
+            thoroughfare: 'Calle Plaza de la Independencia',
+            subThoroughfare: '306',
+            subLocality: 'Centro',
+            locality: 'Pachuca de Soto'),
+        Placemark(
+            thoroughfare: 'Calle Ignacio Allende',
+            subThoroughfare: '306',
+            subLocality: 'Centro',
+            locality: 'Pachuca de Soto'),
+      ]);
+
+      expect(d?.calle, 'Plaza Independencia');
+      expect(d?.numero, '304');
+      expect(d?.colonia, 'Centro');
+      expect(d?.ciudad, 'Pachuca de Soto');
+    });
+
+    test('una localidad igual a la colonia de su lugar no cuenta como ciudad',
+        () {
+      final d = direccionDe(const [
+        Placemark(
+            thoroughfare: 'Hidalgo',
+            subThoroughfare: '12',
+            subLocality: 'Centro',
+            locality: ' centro '),
+      ]);
+
+      expect(d?.colonia, 'Centro');
+      expect(d?.ciudad, isNull);
+    });
+
+    test('con un empate, la ciudad del primero', () {
+      final d = direccionDe(const [
+        Placemark(thoroughfare: 'Hidalgo', locality: 'Huejutla de Reyes'),
+        Placemark(thoroughfare: 'Juárez', locality: 'Ixcatlán'),
+      ]);
+
+      expect(d?.ciudad, 'Huejutla de Reyes');
+    });
+
     test('sin ciudad ni municipio en ningún lugar quedan en null', () {
       final d = direccionDe(const [
         Placemark(thoroughfare: 'Hidalgo', subLocality: 'Centro'),

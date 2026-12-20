@@ -119,15 +119,14 @@ String partesDe(Placemark lugar) {
   return partes.isEmpty ? 'nada' : partes.join(', ');
 }
 
-/// El primer lugar con calle, con su número, colonia, ciudad y municipio. Si
-/// ninguno trae calle pero alguno trae colonia, solo la colonia (con su
-/// ciudad). «Unnamed Road», «Calle sin nombre» y «Calle Ninguno» (así marca
-/// Google en México una calle sin nombre) cuentan como sin calle. Si el
-/// lugar elegido no trae ciudad o municipio, se toman del primero que sí.
+/// El primer lugar con calle, con su número y colonia, y la ciudad y el
+/// municipio de todos los lugares ([_ciudadDe]). Si ninguno trae calle pero
+/// alguno trae colonia, solo la colonia (con su ciudad). «Unnamed Road»,
+/// «Calle sin nombre» y «Calle Ninguno» (así marca Google en México una
+/// calle sin nombre) cuentan como sin calle.
 @visibleForTesting
 DireccionDetectada? direccionDe(List<Placemark> lugares) {
-  final ciudad =
-      lugares.map((l) => _limpio(l.locality)).nonNulls.firstOrNull;
+  final ciudad = _ciudadDe(lugares);
   final municipio =
       lugares.map((l) => _limpio(l.subAdministrativeArea)).nonNulls.firstOrNull;
   String? coloniaSuelta;
@@ -141,14 +140,36 @@ DireccionDetectada? direccionDe(List<Placemark> lugares) {
       numero: _limpio(lugar.subThoroughfare),
       // Si este lugar no trae colonia, la de uno anterior.
       colonia: colonia ?? coloniaSuelta,
-      ciudad: _limpio(lugar.locality) ?? ciudad,
-      municipio: _limpio(lugar.subAdministrativeArea) ?? municipio,
+      ciudad: ciudad,
+      municipio: municipio,
     );
   }
   return coloniaSuelta == null
       ? null
       : DireccionDetectada(
           colonia: coloniaSuelta, ciudad: ciudad, municipio: municipio);
+}
+
+/// La localidad que más se repite entre [lugares] (con un empate, la del
+/// primero). Todos son del mismo punto, pero Google a veces pone la colonia
+/// como localidad en uno («Plaza Independencia 304, Centro, 42000 Centro»,
+/// en Pachuca): una localidad igual a la colonia de su lugar no cuenta.
+String? _ciudadDe(List<Placemark> lugares) {
+  final veces = <String, int>{};
+  for (final lugar in lugares) {
+    final ciudad = _limpio(lugar.locality);
+    if (ciudad == null) continue;
+    final colonia = _limpio(lugar.subLocality);
+    if (colonia != null && colonia.toLowerCase() == ciudad.toLowerCase()) {
+      continue;
+    }
+    veces[ciudad] = (veces[ciudad] ?? 0) + 1;
+  }
+  String? ciudad;
+  veces.forEach((candidata, n) {
+    if (ciudad == null || n > veces[ciudad]!) ciudad = candidata;
+  });
+  return ciudad;
 }
 
 final _sinNombre =

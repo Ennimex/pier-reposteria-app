@@ -34,9 +34,11 @@ Sprint 6, ya salieron en la 2.6.3 y no se repiten aquí.
     que no hay envío a domicilio y ofrece «Recoger en sucursal». La ciudad con
     envío es la de la dirección general que Dirección captura en el panel
     (`contacto.direccion.ciudad`); sin red, la del último contacto guardado y,
-    si nunca llegó, la de `BusinessInfo`. Se compara con la localidad o el
-    municipio que da el teléfono, sin acentos ni mayúsculas; si el teléfono
-    no da la ciudad, la tarjeta pide confirmar la colonia en la lista.
+    si nunca llegó, la de `BusinessInfo`. Se compara, sin acentos ni
+    mayúsculas, con el municipio o con la localidad que más se repite entre
+    los lugares que devuelve el teléfono (Google a veces pone la colonia como
+    localidad en uno); si el teléfono no da la ciudad, la tarjeta pide
+    confirmar la colonia en la lista.
   - «Calle Ninguno» (así marca Google en México una calle sin nombre),
     «Unnamed Road» y «Calle sin nombre» no cuentan como calle.
   - Sin geocodificador o sin internet queda el formulario normal y la
@@ -112,7 +114,7 @@ Sprint 6, ya salieron en la 2.6.3 y no se repiten aquí.
   dirección de entrega; la declaración de ubicación precisa de Play Console
   debe decir lo mismo.
 - Pruebas nuevas de contraste (11 paletas), de letra grande, del botón atrás
-  y de «Usar mi ubicación actual». La suite pasa de 2,886 a 3,228.
+  y de «Usar mi ubicación actual». La suite pasa de 2,886 a 3,231.
 
 ### Play Console, «Novedades de esta versión» (es-419, 480 caracteres)
 
