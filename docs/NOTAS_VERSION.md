@@ -6,44 +6,128 @@ caracteres). Las notas de la Release de GitHub salen aparte, de los commits
 desde el tag anterior (`tool/resumen/release.dart`; ver
 [LIBERACION.md](LIBERACION.md)).
 
-## 2.6.4 (15)
+## 2.7.0 (16)
 
-«Reportar» ya funciona **dentro de la app** y se puede **bloquear** al autor
-de una reseña (#407). Google Play lo pide para el contenido que publican los
-usuarios. El backend no cambia: la app usa las rutas de reportes que ya tenía
-(`reportesContenidoRoutes.js`).
+La versión del Sprint 6 («Producción y accesibilidad»). La 2.6.4 (15) no
+salió: la versión se subió en `main` (5b9eeca, 15 de diciembre de 2026), pero
+nunca tuvo tag ni Release y no llegó a Play. Por eso la 2.7.0 trae todo lo que
+cambió desde la v2.6.3 (14), la de producción. #405 y #406, cerrados en el
+Sprint 6, ya salieron en la 2.6.3 y no se repiten aquí.
 
-- **Reportar** en las reseñas de otros clientes (detalle del producto y
-  «Opiniones») y en los comentarios de Novedades (la tarjeta y la hoja de
-  comentarios): una hoja con los cinco motivos del backend (contenido
-  ofensivo, spam o publicidad, datos personales, fuera de tema, otro) y un
-  detalle opcional de hasta 500 caracteres. Va a `POST /resenas/:id/reportes`
-  o `POST /publicaciones/comentarios/:id/reportes` y el personal lo atiende en
-  el panel web (Atención a clientes, Reportes). Al enviarlo dice «Gracias, el
-  equipo lo revisará.»; si ya lo había reportado, lo dice; si falla (muchos
-  reportes seguidos, ya no publicado, sin conexión), el aviso queda en la hoja
-  para intentarlo de nuevo. Sin sesión pide iniciarla. Ya no se abre la app de
-  correo: se quitó lo que armaba el correo de #328.
-- **Bloquear a este usuario**, junto a «Reportar» en las reseñas de otros
-  clientes, con confirmación: sus reseñas dejan de verse en el detalle y en
-  «Opiniones» (también en su resumen de estrellas). Se guarda solo en el
-  celular y por cuenta: lo que bloquea una cuenta no le oculta nada a otra en
-  el mismo celular. Solo con sesión.
-- **Usuarios bloqueados** en Mi Perfil, bajo «Editar perfil», para
-  desbloquear.
-- «Opiniones» ya no pide `/resenas/mis-resenas` para saber cuáles son del
-  cliente: cada reseña trae `usuario_id`.
-- Queda para después (#408): bloquear en los comentarios de Novedades y en las
-  reseñas destacadas del Inicio, que no traen el id del autor.
+### Nuevo
 
-### Play Console, «Novedades de esta versión» (es-419, 300 caracteres)
+- **«Usar mi ubicación actual» llena la dirección de entrega (#227).** En la
+  hoja «Nueva dirección» del pago, el botón va arriba y escribirla a mano
+  queda abajo, como segunda opción. Primero el permiso y después la posición:
+  con la ubicación del teléfono apagada, Android muestra el diálogo de Google
+  para encenderla y, si se rechaza, la hoja ofrece «Activar ubicación». Con la
+  posición, el geocodificador del teléfono (paquete `geocoding`) lee la
+  dirección y la tarjeta «¿Entregamos aquí?» la propone: calle y número,
+  colonia, ciudad, el costo del envío, el alias de un toque (Casa, Trabajo u
+  Otro) y las referencias para el repartidor. Si todo salió, se guarda con un
+  toque; si falta el número o la colonia no está en la lista de envío, pide
+  solo eso, y «Corregir» abre el formulario ya lleno sin borrar lo que el
+  cliente escribió.
+  - **Sin envío:** si la dirección está en otra ciudad, aunque su colonia se
+    llame como una con envío (el «Centro» de Pachuca no es el de Huejutla), o
+    si el cliente dice que su colonia no está en la lista, la tarjeta avisa
+    que no hay envío a domicilio y ofrece «Recoger en sucursal». La ciudad con
+    envío es la de la dirección general que Dirección captura en el panel
+    (`contacto.direccion.ciudad`); sin red, la del último contacto guardado y,
+    si nunca llegó, la de `BusinessInfo`. Se compara con la localidad o el
+    municipio que da el teléfono, sin acentos ni mayúsculas; si el teléfono
+    no da la ciudad, la tarjeta pide confirmar la colonia en la lista.
+  - «Calle Ninguno» (así marca Google en México una calle sin nombre),
+    «Unnamed Road» y «Calle sin nombre» no cuentan como calle.
+  - Sin geocodificador o sin internet queda el formulario normal y la
+    dirección se guarda igual con el punto para el repartidor. Si algo falla,
+    a Sentry va solo la etapa y el tipo de error, nunca las coordenadas ni la
+    dirección.
+  - En producción la hoja se abre desde el pago, que sigue cerrado mientras
+    el backend tenga las llaves de prueba de Stripe (ver la 2.6.2).
+- **Reportar y bloquear (#407)**, lo que iba a salir en la 2.6.4. Google Play
+  lo pide para el contenido que publican los usuarios. El backend no cambia:
+  la app usa las rutas de reportes que ya tenía
+  (`reportesContenidoRoutes.js`).
+  - **Reportar** en las reseñas de otros clientes (detalle del producto y
+    «Opiniones») y en los comentarios de Novedades (la tarjeta y la hoja de
+    comentarios): una hoja con los cinco motivos del backend (contenido
+    ofensivo, spam o publicidad, datos personales, fuera de tema, otro) y un
+    detalle opcional de hasta 500 caracteres. Va a `POST /resenas/:id/reportes`
+    o `POST /publicaciones/comentarios/:id/reportes` y el personal lo atiende
+    en el panel web (Atención a clientes, Reportes). Al enviarlo dice
+    «Gracias, el equipo lo revisará.»; si ya lo había reportado, lo dice; si
+    falla (muchos reportes seguidos, ya no publicado, sin conexión), el aviso
+    queda en la hoja para intentarlo de nuevo. Sin sesión, un diálogo pide
+    iniciarla. Ya no se abre la app de correo: se quitó lo que armaba el
+    correo de #328.
+  - **Bloquear a este usuario**, junto a «Reportar» en las reseñas de otros
+    clientes, con confirmación: sus reseñas dejan de verse en el detalle y en
+    «Opiniones» (también en su resumen de estrellas). Se guarda solo en el
+    celular y por cuenta: lo que bloquea una cuenta no le oculta nada a otra
+    en el mismo celular. Solo con sesión.
+  - **Usuarios bloqueados** en Mi Perfil, bajo «Editar perfil», para
+    desbloquear.
+  - «Opiniones» ya no pide `/resenas/mis-resenas` para saber cuáles son del
+    cliente: cada reseña trae `usuario_id`.
+  - Queda para después (#408): bloquear en los comentarios de Novedades y en
+    las reseñas destacadas del Inicio, que no traen el id del autor.
+- **Atrás dos veces para salir, en Android (#412).** En la raíz de cada rol
+  (cliente, personal y repartidor), atrás regresa a la primera pestaña. Ahí,
+  el primer atrás muestra «Presiona atrás otra vez para salir» y el segundo,
+  en menos de 2 s, sale. Los diálogos y las pantallas internas se cierran
+  antes, como siempre.
+
+### Accesibilidad
+
+- **Contraste (#400).** Todo texto da 4.5:1 (3:1 el grande) con las 11
+  paletas, oscureciendo el texto y sin tocar los colores de temporada. Se
+  revisaron el catálogo, Inicio, Nosotros, Más, Mis Quejas, el detalle, el
+  carrito, el pago, los pedidos, favoritos, reseñas, el acceso,
+  notificaciones, Mi Perfil, reembolsos y opiniones, y las pantallas del
+  personal y del repartidor. La terracota de error, el rojo de las insignias
+  y el azul de «En camino» se oscurecieron lo justo para volver al texto
+  blanco. Los avisos con color propio ya piden el texto que les toca.
+- **Letra al 200 % (#402, #403).** El carrusel del Inicio crece con la letra
+  en vez de cortar el texto, la ayuda del buscador cabe en un renglón y «Ver
+  Menú» de Favoritos se ve completo.
+
+### Correcciones
+
+- «Más» cuenta los mismos favoritos que muestra «Mis Favoritos»; antes contaba
+  los de productos dados de baja (#410).
+- Sin sesión, «Reportar» pide iniciarla con un diálogo; antes era un aviso que
+  se quedaba pegado.
+- Los avisos con acción deciden si se cierran solos (desde Flutter 3.38 se
+  quedaban hasta tocarlos).
+- Los avisos de bloquear ya no repiten el punto cuando el nombre lo trae.
+
+### Por dentro
+
+- El CI descarga el backend (privado desde el 15 de diciembre) con su llave de
+  despliegue de solo lectura.
+- `docs/LANZAMIENTOS.md`: una versión al cierre de cada sprint.
+- Paquete nuevo: `geocoding` 5.1.0. `docs/PERMISOS.md` y el texto del permiso
+  de ubicación de iOS dicen que la ubicación precisa también llena la
+  dirección de entrega; la declaración de ubicación precisa de Play Console
+  debe decir lo mismo.
+- Pruebas nuevas de contraste (11 paletas), de letra grande, del botón atrás
+  y de «Usar mi ubicación actual». La suite pasa de 2,886 a 3,228.
+
+### Play Console, «Novedades de esta versión» (es-419, 480 caracteres)
+
+No menciona pagos ni «Usar mi ubicación actual»: en producción la hoja de
+dirección solo se abre desde el pago, que sigue cerrado.
 
 ```
 <es-419>
-Más control sobre lo que ves.
-• Reporta una reseña o un comentario desde la app: elige el motivo y, si quieres, cuéntanos más. El equipo de Pier lo revisará.
-• Bloquea a un usuario desde sus reseñas y deja de verlas en tu celular.
-• Desbloquéalo cuando quieras en Mi Perfil, en «Usuarios bloqueados».
+Novedades de la versión 2.7.0:
+• Ahora puedes reportar una reseña o un comentario eligiendo el motivo, y bloquear a un usuario para ocultar sus reseñas.
+• Textos más fáciles de leer: más contraste en toda la app.
+• Si usas la letra grande del celular, el Inicio y Favoritos ya no cortan el texto.
+• En Android, desde otra pestaña, atrás te regresa al Inicio, y para salir se presiona atrás dos veces.
+• El número de favoritos coincide con tu lista.
+• Otras correcciones y mejoras.
 </es-419>
 ```
 
