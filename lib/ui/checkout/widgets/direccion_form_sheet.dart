@@ -69,7 +69,11 @@ class DireccionFormSheet extends StatefulWidget {
 
 class _DireccionFormSheetState extends State<DireccionFormSheet> {
   late final DireccionFormViewModel _vm = widget.viewModel ??
-      DireccionFormViewModel(repo: context.read(), editar: widget.editar);
+      DireccionFormViewModel(
+        repo: context.read(),
+        configuracion: context.read(),
+        editar: widget.editar,
+      );
   final _aliasCtrl = TextEditingController();
   final _calleCtrl = TextEditingController();
   final _numeroCtrl = TextEditingController();
@@ -327,9 +331,11 @@ class _DireccionFormSheetState extends State<DireccionFormSheet> {
     );
   }
 
-  /// «¿Entregamos aquí?»: lo que leyó el teléfono y solo lo que falta.
+  /// «¿Entregamos aquí?»: lo que leyó el teléfono y solo lo que falta. En
+  /// otra ciudad se muestra la colonia leída, no la de la lista.
   Widget _tarjeta(DireccionFormViewModel vm) {
-    final colonia = vm.colonia;
+    final colonia = vm.fueraDeCiudad ? vm.coloniaLeida : vm.colonia;
+    final ciudad = vm.ciudadLeida;
     final tarifa = vm.tarifa;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -380,19 +386,18 @@ class _DireccionFormSheetState extends State<DireccionFormSheet> {
                   Text(
                       vm.coloniaLeida == null
                           ? 'Elige tu colonia de la lista de envío.'
-                          : 'No encontramos «${vm.coloniaLeida}» en la lista de envío. Elige tu colonia.',
+                          : ciudad == null
+                              ? 'Confirma tu colonia en la lista de envío.'
+                              : 'No encontramos «${vm.coloniaLeida}» en la lista de envío. Elige tu colonia.',
                       style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                   const SizedBox(height: 6),
                   _colonia(vm, conFueraDeLista: true),
                 ] else if (colonia != null)
-                  Row(children: [
-                    Icon(LucideIcons.building2, size: 16, color: AppColors.pierVerde),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(colonia,
-                          style: const TextStyle(fontSize: 14, color: AppColors.textPrimary)),
-                    ),
-                  ]),
+                  _renglonLeido(LucideIcons.building2, colonia),
+                if (ciudad != null) ...[
+                  const SizedBox(height: 6),
+                  _renglonLeido(LucideIcons.landmark, ciudad),
+                ],
                 if (vm.sinEnvio) ...[
                   const SizedBox(height: 10),
                   Container(
@@ -401,9 +406,11 @@ class _DireccionFormSheetState extends State<DireccionFormSheet> {
                       color: AppColors.error.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Text(
-                        'No tenemos envío a domicilio a tu colonia. Puedes recoger tu pedido en sucursal.',
-                        style: TextStyle(fontSize: 13, color: AppColors.error)),
+                    child: Text(
+                        vm.fueraDeCiudad
+                            ? 'Solo entregamos a domicilio en ${vm.ciudadDeEnvio}. Puedes recoger tu pedido en sucursal.'
+                            : 'No tenemos envío a domicilio a tu colonia. Puedes recoger tu pedido en sucursal.',
+                        style: const TextStyle(fontSize: 13, color: AppColors.error)),
                   ),
                 ] else if (tarifa != null) ...[
                   const SizedBox(height: 6),
@@ -468,6 +475,16 @@ class _DireccionFormSheetState extends State<DireccionFormSheet> {
       ],
     );
   }
+
+  /// Un renglón de la tarjeta con lo que leyó el teléfono (colonia, ciudad).
+  Widget _renglonLeido(IconData icono, String texto) => Row(children: [
+        Icon(icono, size: 16, color: AppColors.pierVerde),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(texto,
+              style: const TextStyle(fontSize: 14, color: AppColors.textPrimary)),
+        ),
+      ]);
 
   /// Un alias de un toque. El chipTheme pinta la elegida de verde sólido con
   /// texto verde (no se leería): como en el resto de la app, la elegida

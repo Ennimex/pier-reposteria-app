@@ -131,6 +131,72 @@ void main() {
       expect(d?.calle, 'Reforma');
       expect(d?.numero, '7');
     });
+
+    // La ciudad decide si hay envío: el «Centro» de Pachuca no es el de
+    // Huejutla.
+    test('trae la ciudad y el municipio del lugar con calle', () {
+      final d = direccionDe(const [
+        Placemark(
+          thoroughfare: 'Hidalgo',
+          subThoroughfare: '12',
+          subLocality: 'Centro',
+          locality: 'Pachuca de Soto',
+          subAdministrativeArea: 'Pachuca de Soto',
+        ),
+      ]);
+
+      expect(d?.ciudad, 'Pachuca de Soto');
+      expect(d?.municipio, 'Pachuca de Soto');
+    });
+
+    test('si el lugar con calle no trae ciudad ni municipio, los toma de otro',
+        () {
+      final d = direccionDe(const [
+        Placemark(
+          locality: ' Huejutla de Reyes ',
+          subAdministrativeArea: 'Huejutla de Reyes',
+        ),
+        Placemark(
+            thoroughfare: 'Juárez', subThoroughfare: '4', subLocality: 'Centro'),
+      ]);
+
+      expect(d?.calle, 'Juárez');
+      expect(d?.ciudad, 'Huejutla de Reyes');
+      expect(d?.municipio, 'Huejutla de Reyes');
+    });
+
+    test('con solo la colonia también trae la ciudad', () {
+      final d = direccionDe(const [
+        Placemark(subLocality: 'Centro', locality: 'Pachuca de Soto'),
+      ]);
+
+      expect(d?.calle, isNull);
+      expect(d?.colonia, 'Centro');
+      expect(d?.ciudad, 'Pachuca de Soto');
+      expect(d?.municipio, isNull);
+    });
+
+    test('sin ciudad ni municipio en ningún lugar quedan en null', () {
+      final d = direccionDe(const [
+        Placemark(thoroughfare: 'Hidalgo', subLocality: 'Centro'),
+      ]);
+
+      expect(d?.ciudad, isNull);
+      expect(d?.municipio, isNull);
+    });
+  });
+
+  test('partesDe nombra lo que trae un lugar, sin sus valores', () {
+    expect(
+      partesDe(const Placemark(
+        thoroughfare: 'Hidalgo',
+        subLocality: 'Centro',
+        locality: 'Pachuca de Soto',
+        subAdministrativeArea: 'Pachuca de Soto',
+      )),
+      'calle, colonia, ciudad, municipio',
+    );
+    expect(partesDe(const Placemark()), 'nada');
   });
 
   test('sin el plugin registrado no truena y no da una dirección', () async {

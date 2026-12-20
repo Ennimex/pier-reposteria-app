@@ -6,14 +6,20 @@
 // (#227) lee la posición, pide la dirección al geocodificador del teléfono y
 // la propone en la tarjeta «¿Entregamos aquí?». Las coordenadas se guardan
 // siempre que se consiguieron, para que el repartidor llegue al punto exacto.
+// La colonia solo cuenta si la dirección está en la ciudad con envío (la de
+// la dirección general del panel): el «Centro» de otra ciudad no es el de la
+// lista.
 import 'package:flutter/foundation.dart';
+import 'package:pier_reposteria/config/business_info.dart';
 import 'package:pier_reposteria/config/monitoreo.dart';
 import 'package:pier_reposteria/data/api_exception.dart';
+import 'package:pier_reposteria/data/repositories/configuracion_repository.dart';
 import 'package:pier_reposteria/data/repositories/direcciones_repository.dart';
 import 'package:pier_reposteria/data/services/geocodificador_service.dart';
 import 'package:pier_reposteria/data/services/ubicacion_service.dart';
 import 'package:pier_reposteria/domain/models/direccion_model.dart';
 import 'package:pier_reposteria/domain/models/zona_colonia.dart';
+import 'package:pier_reposteria/utils/config_format.dart';
 import 'package:pier_reposteria/utils/logger.dart';
 
 /// Qué muestra la hoja.
@@ -38,14 +44,33 @@ String normalizarColonia(String colonia) {
   return texto.toString().replaceAll(RegExp(r'\s+'), ' ');
 }
 
+/// La ciudad sin el estado: «Huejutla de Reyes, Hidalgo» → «Huejutla de
+/// Reyes».
+String nombreDeCiudad(String ciudadYEstado) =>
+    ciudadYEstado.split(',').first.trim();
+
+/// ¿[leida] (lo que dio el teléfono) es la ciudad [deEnvio] («Huejutla de
+/// Reyes, Hidalgo»)? Se comparan como las colonias ([normalizarColonia]) y
+/// vale el nombre corto («Huejutla»), pero no media palabra.
+bool mismaCiudad(String leida, String deEnvio) {
+  final a = normalizarColonia(leida);
+  final b = normalizarColonia(nombreDeCiudad(deEnvio));
+  if (a.isEmpty || b.isEmpty) return false;
+  return a == b || a.startsWith('$b ') || b.startsWith('$a ');
+}
+
 class DireccionFormViewModel extends ChangeNotifier {
+  /// [configuracion] da la ciudad con envío (la dirección general del
+  /// panel); sin él, la de BusinessInfo.
   DireccionFormViewModel({
     required DireccionesRepository repo,
     this.editar,
+    ConfiguracionRepository? configuracion,
     Ubicador ubicador = const UbicadorDelTelefono(),
     Geocodificador geocodificador = const GeocodificadorDelTelefono(),
     MonitorDeUbicacion monitor = const MonitorDeUbicacionSentry(),
   })  : _repo = repo,
+        _configuracion = configuracion,
         _ubicador = ubicador,
         _geocodificador = geocodificador,
         _monitor = monitor;
@@ -57,6 +82,7 @@ class DireccionFormViewModel extends ChangeNotifier {
   static const faltaNumero = 'Escribe el número de la casa o del edificio.';
 
   final DireccionesRepository _repo;
+  final ConfiguracionRepository? _configuracion;
   final Ubicador _ubicador;
   final Geocodificador _geocodificador;
   final MonitorDeUbicacion _monitor;
@@ -79,6 +105,9 @@ class DireccionFormViewModel extends ChangeNotifier {
   VistaDireccion _vista = VistaDireccion.formulario;
   bool _pideColonia = false;
   bool _fueraDeLista = false;
+  Future<String>? _cargaCiudad;
+  String _ciudadDeEnvio = BusinessInfo.ciudad;
+  bool _fueraDeCiudad = false;
 
   bool get esEdicion => editar != null;
   List<ZonaColonia> get colonias => _colonias;
@@ -104,11 +133,23 @@ class DireccionFormViewModel extends ChangeNotifier {
   /// envío (o no vino) y el cliente tiene que elegirla.
   bool get pideColonia => _pideColonia;
 
-  /// El cliente dijo que su colonia no está en la lista: no hay envío.
-  bool get sinEnvio => _fueraDeLista;
+  /// No hay envío: el cliente dijo que su colonia no está en la lista, o la
+  /// tarjeta está en otra ciudad.
+  bool get sinEnvio => _fueraDeLista || _fueraDeCiudad;
+
+  /// En la tarjeta: la dirección leída está en otra ciudad, aunque su
+  /// colonia se llame como una de la lista.
+  bool get fueraDeCiudad => _fueraDeCiudad;
+
+  /// La ciudad con envío, sin el estado («Huejutla de Reyes»).
+  String get ciudadDeEnvio => nombreDeCiudad(_ciudadDeEnvio);
 
   /// La colonia como la leyó el teléfono (para mostrarla si no coincide).
   String? get coloniaLeida => _detectada?.colonia;
+
+  /// La ciudad como la leyó el teléfono (la localidad o, si no vino, el
+  /// municipio).
+  String? get ciudadLeida => _detectada?.ciudad ?? _detectada?.municipio;
 
   /// «Calle y número» como lo leyó el teléfono, sin número si no vino.
   String? get calleDetectada {
@@ -184,6 +225,8 @@ class DireccionFormViewModel extends ChangeNotifier {
   }
 
   Future<void> _leerDireccion(double lat, double lng) async {
+    // La ciudad con envío llega mientras el teléfono lee la dirección.
+    final ciudad = _cargaCiudad ??= _cargarCiudad();
     final leida = await _geocodificador.direccionEn(lat, lng);
     if (_cerrado) return;
     _estadoDireccion = leida.estado;
@@ -191,21 +234,52 @@ class DireccionFormViewModel extends ChangeNotifier {
       _monitor.fallo('direccion', leida.tipoError ?? 'otro');
     }
     _detectada = leida.direccion;
-    // Para reconocer la colonia hace falta la lista.
+    // Para reconocer la colonia hacen falta la lista y la ciudad.
     await (_cargaColonias ?? cargarColonias());
     if (_cerrado) return;
-    final enLista = coloniaDeLaLista(_detectada?.colonia);
+    _ciudadDeEnvio = await ciudad;
+    if (_cerrado) return;
+    final enCiudad = _enLaCiudad(_detectada);
+    // Una colonia de otra ciudad, o de una que no se pudo leer, no se da por
+    // buena aunque se llame como una de la lista.
+    final enLista =
+        (enCiudad ?? false) ? coloniaDeLaLista(_detectada?.colonia) : null;
     // Nunca se cambia una colonia que el cliente ya eligió.
     _colonia ??= enLista?.colonia;
     if (_detectada?.calle != null) {
       _vista = VistaDireccion.tarjeta;
-      _pideColonia = _colonia == null;
+      _fueraDeCiudad = enCiudad == false;
+      _pideColonia = !_fueraDeCiudad && _colonia == null;
       _fueraDeLista = false;
     }
     // Solo en depuración y sin valores: cómo terminó la lectura.
     PierLog.debug('Ubicación: dirección ${leida.estado.name}'
         '${leida.tipoError == null ? '' : ' (${leida.tipoError})'}, '
+        'ciudad con envío: ${enCiudad ?? 'sin leer'}, '
         'colonia en la lista: ${enLista != null}, tarjeta: $muestraTarjeta');
+  }
+
+  /// ¿[leida] está en la ciudad con envío? Basta la localidad o el
+  /// municipio. null si el teléfono no dio ninguno de los dos.
+  bool? _enLaCiudad(DireccionDetectada? leida) {
+    final candidatas = [leida?.ciudad, leida?.municipio].nonNulls;
+    if (candidatas.isEmpty) return null;
+    return candidatas.any((c) => mismaCiudad(c, _ciudadDeEnvio));
+  }
+
+  /// La ciudad de la dirección general que Dirección captura en el panel;
+  /// sin red, la del último contacto guardado; si nunca llegó, la de
+  /// BusinessInfo. Nunca lanza.
+  Future<String> _cargarCiudad() async {
+    final configuracion = _configuracion;
+    if (configuracion == null) return BusinessInfo.ciudad;
+    Map<String, dynamic>? config;
+    try {
+      config = await configuracion.configDe('contacto');
+    } on Object {
+      config = await configuracion.configContactoGuardada();
+    }
+    return ciudadDeDireccion(config?['direccion']) ?? BusinessInfo.ciudad;
   }
 
   /// La colonia de la lista que corresponde a [nombre], comparadas como en
@@ -223,6 +297,7 @@ class DireccionFormViewModel extends ChangeNotifier {
   void corregir() {
     _vista = VistaDireccion.formulario;
     _fueraDeLista = false;
+    _fueraDeCiudad = false;
     notifyListeners();
   }
 

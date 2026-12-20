@@ -73,6 +73,23 @@ String formatearDireccion(
   return texto.isNotEmpty ? texto : fallback;
 }
 
+/// La ciudad de la dirección general de `configuracion/contacto`
+/// ({calle, ciudad}, como la captura Dirección en el panel; también en JSON).
+/// null si no la trae o si la dirección es un texto suelto.
+String? ciudadDeDireccion(dynamic raw) {
+  var direccion = raw;
+  if (direccion is String && direccion.trim().startsWith('{')) {
+    try {
+      direccion = jsonDecode(direccion);
+    } on FormatException {
+      return null;
+    }
+  }
+  if (direccion is! Map) return null;
+  final ciudad = direccion['ciudad']?.toString().trim() ?? '';
+  return ciudad.isEmpty ? null : ciudad;
+}
+
 String _direccionToTexto(dynamic raw) {
   if (raw == null) return '';
   if (raw is String) {

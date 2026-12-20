@@ -47,6 +47,35 @@ void main() {
     test('JSON string -> su contenido', () => expect(configTexto('"ok"'), 'ok'));
   });
 
+  // La ciudad con envío (#227) sale de la dirección general que Dirección
+  // captura en el panel: contacto.direccion = {calle, ciudad}.
+  group('ciudadDeDireccion', () {
+    test('lee la ciudad del mapa del panel', () {
+      expect(
+        ciudadDeDireccion({
+          'calle': 'Calle Allende, Col. Tahuizan',
+          'ciudad': ' Huejutla de Reyes, Hidalgo ',
+        }),
+        'Huejutla de Reyes, Hidalgo',
+      );
+    });
+
+    test('también si llega como JSON', () {
+      expect(
+        ciudadDeDireccion('{"calle":"Allende","ciudad":"Pachuca de Soto, Hgo."}'),
+        'Pachuca de Soto, Hgo.',
+      );
+    });
+
+    test('sin ciudad, en blanco, con texto suelto o sin dirección da null', () {
+      expect(ciudadDeDireccion({'calle': 'Allende'}), isNull);
+      expect(ciudadDeDireccion({'calle': 'Allende', 'ciudad': '  '}), isNull);
+      expect(ciudadDeDireccion('Calle Allende, Huejutla'), isNull);
+      expect(ciudadDeDireccion('{no es json'), isNull);
+      expect(ciudadDeDireccion(null), isNull);
+    });
+  });
+
   group('formatearHorario', () {
     test('null usa el fallback', () {
       expect(formatearHorario(null, fallback: 'F'), 'F');

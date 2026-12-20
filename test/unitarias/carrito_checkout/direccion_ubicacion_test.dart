@@ -6,14 +6,17 @@
 // reconoce como en el backend y nunca se cambia la que el cliente eligió; la
 // dirección se guarda con lat y lng solo si se consiguieron.
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
 import 'package:pier_reposteria/config/monitoreo.dart';
+import 'package:pier_reposteria/data/repositories/configuracion_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/direcciones_repository_remote.dart';
 import 'package:pier_reposteria/data/services/geocodificador_service.dart';
 import 'package:pier_reposteria/data/services/ubicacion_service.dart';
 import 'package:pier_reposteria/ui/checkout/view_model/direccion_form_view_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../fakes/fake_api_client.dart';
 
@@ -71,16 +74,32 @@ class _MonitorFalso implements MonitorDeUbicacion {
 const _aqui =
     ResultadoUbicacion(EstadoUbicacion.lista, lat: 21.14, lng: -98.42);
 
+/// Lo que leyó el teléfono; por omisión, en la ciudad con envío.
 ResultadoGeocodificacion _leida({
   String? calle,
   String? numero,
   String? colonia,
+  String? ciudad = 'Huejutla de Reyes',
+  String? municipio,
 }) =>
     ResultadoGeocodificacion(
       EstadoGeocodificacion.lista,
-      direccion:
-          DireccionDetectada(calle: calle, numero: numero, colonia: colonia),
+      direccion: DireccionDetectada(
+        calle: calle,
+        numero: numero,
+        colonia: colonia,
+        ciudad: ciudad,
+        municipio: municipio,
+      ),
     );
+
+/// La dirección general que Dirección captura en el panel (contacto).
+const _contactoHuejutla = {
+  'direccion': {
+    'calle': 'Calle Allende, Col. Tahuizan',
+    'ciudad': 'Huejutla de Reyes, Hidalgo',
+  },
+};
 
 FakeApiClient _api() => FakeApiClient()
   ..responder(ApiConstants.zonasColonias, {
@@ -108,14 +127,21 @@ typedef _Armado = ({
 _Armado _armar({
   ResultadoUbicacion ubicacion = _aqui,
   ResultadoGeocodificacion? geocodificacion,
+  Map<String, dynamic>? contacto,
 }) {
   final api = _api();
+  // Sin [contacto], la configuración no responde (como sin red).
+  if (contacto != null) {
+    api.responder(ApiConstants.configuracionSeccion('contacto'),
+        {'success': true, 'config': contacto});
+  }
   final ubicador = _UbicadorFalso(ubicacion);
   final geo = _GeocodificadorFalso(geocodificacion ??
       _leida(calle: 'Hidalgo', numero: '12', colonia: 'Centro'));
   final monitor = _MonitorFalso();
   final form = DireccionFormViewModel(
     repo: DireccionesRepositoryRemote(api: api),
+    configuracion: ConfiguracionRepositoryRemote(api: api),
     ubicador: ubicador,
     geocodificador: geo,
     monitor: monitor,
@@ -133,6 +159,9 @@ Future<Map<String, dynamic>?> _guardarAMano(_Armado p) async {
 }
 
 void main() {
+  // Sin copia guardada del contacto, salvo la prueba que la pone.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   group('la tarjeta «¿Entregamos aquí?»', () {
     test('con la ubicación y la dirección leídas queda lista para guardar',
         () async {
@@ -329,6 +358,171 @@ void main() {
       expect(p.form.vista, VistaDireccion.formulario);
       expect(p.form.conUbicacion, isTrue);
       expect(p.form.sinEnvio, isFalse);
+    });
+  });
+
+  // Con la ubicación, una colonia de otra ciudad con el mismo nombre (el
+  // «Centro» de Pachuca) contaba como colonia con envío. La ciudad con envío
+  // es la de la dirección general del panel (contacto.direccion.ciudad).
+  group('la ciudad con envío', () {
+    ResultadoGeocodificacion enPachuca({String? municipio}) => _leida(
+        calle: 'Hidalgo',
+        numero: '12',
+        colonia: 'Centro',
+        ciudad: 'Pachuca de Soto',
+        municipio: municipio);
+
+    test('en la ciudad con envío reconoce la colonia y dice la ciudad',
+        () async {
+      final p = _armar(
+          contacto: _contactoHuejutla,
+          geocodificacion: _leida(calle: 'Hidalgo', numero: '12', colonia: 'Centro'));
+
+      await p.form.usarMiUbicacion();
+
+      expect(p.form.ciudadLeida, 'Huejutla de Reyes');
+      expect(p.form.ciudadDeEnvio, 'Huejutla de Reyes');
+      expect(p.form.fueraDeCiudad, isFalse);
+      expect(p.form.colonia, 'Centro');
+      expect(p.form.sinEnvio, isFalse);
+      expect(p.form.tarifa, 40);
+    });
+
+    test('el «Centro» de otra ciudad no tiene envío, como una colonia fuera '
+        'de la lista', () async {
+      final p = _armar(contacto: _contactoHuejutla, geocodificacion: enPachuca());
+
+      await p.form.usarMiUbicacion();
+
+      expect(p.form.muestraTarjeta, isTrue);
+      expect(p.form.ciudadLeida, 'Pachuca de Soto');
+      expect(p.form.fueraDeCiudad, isTrue);
+      expect(p.form.sinEnvio, isTrue);
+      expect(p.form.colonia, isNull, reason: 'no es el «Centro» de la lista');
+      expect(p.form.pideColonia, isFalse);
+      expect(p.form.tarifa, isNull);
+      expect(p.form.conUbicacion, isTrue);
+
+      final (guardada, _) = await p.form.guardar(
+          alias: 'Casa',
+          calle: 'Hidalgo 12',
+          referencias: '',
+          telefono: '',
+          exigeNumero: true);
+      expect(guardada, isNull);
+      expect(p.api.llamo(ApiConstants.direcciones), isFalse);
+    });
+
+    test('una colonia que el cliente ya eligió no hace de otra ciudad una con '
+        'envío', () async {
+      final p = _armar(contacto: _contactoHuejutla, geocodificacion: enPachuca());
+      await p.form.cargarColonias();
+      p.form.elegirColonia('Aviación Civil');
+
+      await p.form.usarMiUbicacion();
+
+      expect(p.form.fueraDeCiudad, isTrue);
+      expect(p.form.sinEnvio, isTrue);
+      expect(p.form.colonia, 'Aviación Civil', reason: 'no se le cambia');
+    });
+
+    test('la ciudad sale del panel: si Dirección captura otra, esa tiene envío',
+        () async {
+      final p = _armar(contacto: {
+        'direccion': {
+          'calle': 'Av. Revolución 100',
+          'ciudad': 'Pachuca de Soto, Hidalgo',
+        },
+      }, geocodificacion: enPachuca());
+
+      await p.form.usarMiUbicacion();
+
+      expect(p.form.ciudadDeEnvio, 'Pachuca de Soto');
+      expect(p.form.fueraDeCiudad, isFalse);
+      expect(p.form.colonia, 'Centro');
+      expect(p.form.sinEnvio, isFalse);
+    });
+
+    test('basta el municipio: una localidad de Huejutla tiene envío', () async {
+      final p = _armar(
+          contacto: _contactoHuejutla,
+          geocodificacion: _leida(
+              calle: 'Hidalgo',
+              numero: '12',
+              colonia: 'Centro',
+              ciudad: 'Chililico',
+              municipio: 'HUEJUTLA DE REYES'));
+
+      await p.form.usarMiUbicacion();
+
+      expect(p.form.ciudadLeida, 'Chililico');
+      expect(p.form.fueraDeCiudad, isFalse);
+      expect(p.form.colonia, 'Centro');
+    });
+
+    test('sin el panel ni una copia guardada, usa la ciudad de BusinessInfo',
+        () async {
+      final p = _armar(geocodificacion: enPachuca());
+
+      await p.form.usarMiUbicacion();
+
+      expect(p.form.ciudadDeEnvio, 'Huejutla de Reyes');
+      expect(p.form.fueraDeCiudad, isTrue);
+    });
+
+    test('sin red usa la ciudad del último contacto guardado', () async {
+      SharedPreferences.setMockInitialValues({
+        'pierreposteria_contacto_v1': jsonEncode({
+          'direccion': {'ciudad': 'Pachuca de Soto, Hidalgo'},
+        }),
+      });
+      final p = _armar(geocodificacion: enPachuca());
+
+      await p.form.usarMiUbicacion();
+
+      expect(p.form.ciudadDeEnvio, 'Pachuca de Soto');
+      expect(p.form.fueraDeCiudad, isFalse);
+    });
+
+    test('sin ciudad leída no da por buena la colonia: la pide', () async {
+      final p = _armar(
+          contacto: _contactoHuejutla,
+          geocodificacion: _leida(
+              calle: 'Hidalgo', numero: '12', colonia: 'Centro', ciudad: null));
+
+      await p.form.usarMiUbicacion();
+
+      expect(p.form.ciudadLeida, isNull);
+      expect(p.form.fueraDeCiudad, isFalse);
+      expect(p.form.colonia, isNull);
+      expect(p.form.pideColonia, isTrue);
+      expect(p.form.sinEnvio, isFalse);
+    });
+
+    test('«Corregir» desde otra ciudad vuelve al formulario sin el aviso',
+        () async {
+      final p = _armar(contacto: _contactoHuejutla, geocodificacion: enPachuca());
+      await p.form.usarMiUbicacion();
+
+      p.form.corregir();
+
+      expect(p.form.vista, VistaDireccion.formulario);
+      expect(p.form.fueraDeCiudad, isFalse);
+      expect(p.form.sinEnvio, isFalse);
+      expect(p.form.conUbicacion, isTrue);
+    });
+
+    test('mismaCiudad compara como las colonias y acepta el nombre corto', () {
+      expect(mismaCiudad('Huejutla de Reyes', 'Huejutla de Reyes, Hidalgo'),
+          isTrue);
+      expect(mismaCiudad('HUEJUTLA', 'Huejutla de Reyes, Hgo.'), isTrue);
+      expect(mismaCiudad('Pachuca de Soto', 'Huejutla de Reyes, Hidalgo'),
+          isFalse);
+      expect(mismaCiudad('Huejutlan', 'Huejutla de Reyes'), isFalse,
+          reason: 'no es la misma palabra');
+      expect(mismaCiudad('Reyes', 'Huejutla de Reyes'), isFalse);
+      expect(nombreDeCiudad(' Huejutla de Reyes , Hidalgo'),
+          'Huejutla de Reyes');
     });
   });
 

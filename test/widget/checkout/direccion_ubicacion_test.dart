@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
 import 'package:pier_reposteria/config/monitoreo.dart';
+import 'package:pier_reposteria/data/repositories/configuracion_repository_remote.dart';
 import 'package:pier_reposteria/data/repositories/direcciones_repository_remote.dart';
 import 'package:pier_reposteria/data/services/geocodificador_service.dart';
 import 'package:pier_reposteria/data/services/ubicacion_service.dart';
@@ -73,14 +74,25 @@ ResultadoGeocodificacion _leida({
   String? calle = 'Hidalgo',
   String? numero = '12',
   String? colonia = 'Centro',
+  String? ciudad = 'Huejutla de Reyes',
 }) =>
     ResultadoGeocodificacion(
       EstadoGeocodificacion.lista,
-      direccion:
-          DireccionDetectada(calle: calle, numero: numero, colonia: colonia),
+      direccion: DireccionDetectada(
+          calle: calle, numero: numero, colonia: colonia, ciudad: ciudad),
     );
 
 FakeApiClient _api() => FakeApiClient()
+  // La dirección general del panel: la ciudad con envío.
+  ..responder(ApiConstants.configuracionSeccion('contacto'), {
+    'success': true,
+    'config': {
+      'direccion': {
+        'calle': 'Calle Allende, Col. Tahuizan',
+        'ciudad': 'Huejutla de Reyes, Hidalgo',
+      },
+    },
+  })
   ..responder(ApiConstants.zonasColonias, {
     'success': true,
     'colonias': [
@@ -133,6 +145,7 @@ Future<_Hoja> _abrir(
                 builder: (_) => DireccionFormSheet(
                   viewModel: DireccionFormViewModel(
                     repo: DireccionesRepositoryRemote(api: hoja.api),
+                    configuracion: ConfiguracionRepositoryRemote(api: hoja.api),
                     ubicador: hoja.ubicador,
                     geocodificador: hoja.geocodificador,
                     monitor: hoja.monitor,
@@ -264,6 +277,57 @@ void main() {
     expect(hoja.cerrada, isTrue);
     expect(hoja.guardada, isNull);
     expect(hoja.cuerpo, isNull);
+  });
+
+  testWidgets('la tarjeta muestra la ciudad que leyó el teléfono',
+      (tester) async {
+    await _abrir(tester);
+    await _usarUbicacion(tester);
+
+    expect(find.text('Centro'), findsOneWidget);
+    expect(find.text('Huejutla de Reyes'), findsOneWidget);
+    expect(find.text(r'Envío: $40 MXN'), findsOneWidget);
+    expect(find.text('Guardar dirección'), findsOneWidget);
+  });
+
+  // El «Centro» de Pachuca se llama como una colonia con envío de Huejutla.
+  testWidgets('en otra ciudad, aunque la colonia se llame igual, dice que no '
+      'hay envío y ofrece recoger en sucursal', (tester) async {
+    final hoja =
+        await _abrir(tester, leida: _leida(ciudad: 'Pachuca de Soto'));
+    await _usarUbicacion(tester);
+
+    expect(find.text('¿Entregamos aquí?'), findsOneWidget);
+    expect(find.text('Hidalgo 12'), findsOneWidget);
+    expect(find.text('Centro'), findsOneWidget);
+    expect(find.text('Pachuca de Soto'), findsOneWidget);
+    expect(
+        find.text('Solo entregamos a domicilio en Huejutla de Reyes. '
+            'Puedes recoger tu pedido en sucursal.'),
+        findsOneWidget);
+    expect(find.textContaining('Envío:'), findsNothing);
+    expect(find.byType(DropdownButton<String>), findsNothing);
+    expect(find.text('Guardar dirección'), findsNothing);
+
+    await _tocar(tester, find.text('Recoger en sucursal'));
+
+    expect(hoja.recoger, 1);
+    expect(hoja.cerrada, isTrue);
+    expect(hoja.guardada, isNull);
+    expect(hoja.cuerpo, isNull);
+  });
+
+  testWidgets('sin la ciudad leída, la tarjeta pide confirmar la colonia',
+      (tester) async {
+    final hoja = await _abrir(tester, leida: _leida(ciudad: null));
+    await _usarUbicacion(tester);
+
+    expect(find.text('Confirma tu colonia en la lista de envío.'),
+        findsOneWidget);
+    await _elegirColonia(tester, r'Centro  ·  $40.00 envío');
+    await _tocar(tester, find.text('Guardar dirección'));
+
+    expect(hoja.cuerpo?['colonia'], 'Centro');
   });
 
   testWidgets('lo escrito se queda y «Corregir» abre el formulario lleno',

@@ -16,11 +16,24 @@ import 'package:pier_reposteria/utils/logger.dart';
 
 /// Lo que el teléfono leyó; cualquier parte puede faltar.
 class DireccionDetectada {
-  const DireccionDetectada({this.calle, this.numero, this.colonia});
+  const DireccionDetectada({
+    this.calle,
+    this.numero,
+    this.colonia,
+    this.ciudad,
+    this.municipio,
+  });
 
   final String? calle;
   final String? numero;
   final String? colonia;
+
+  /// La localidad («Pachuca de Soto», o una comunidad del municipio).
+  final String? ciudad;
+
+  /// El municipio, si el teléfono lo da. Una colonia de otra ciudad puede
+  /// llamarse igual que una con envío: la ciudad decide.
+  final String? municipio;
 }
 
 /// Cómo terminó la búsqueda de la dirección.
@@ -99,18 +112,24 @@ String partesDe(Placemark lugar) {
     if (_limpio(lugar.subThoroughfare) != null) 'número',
     if (_limpio(lugar.subLocality) != null) 'colonia',
     if (_limpio(lugar.locality) != null) 'ciudad',
+    if (_limpio(lugar.subAdministrativeArea) != null) 'municipio',
     if (_limpio(lugar.street) != null) 'renglón',
     if (_limpio(lugar.name) != null) 'nombre',
   ];
   return partes.isEmpty ? 'nada' : partes.join(', ');
 }
 
-/// El primer lugar con calle, con su número y colonia. Si ninguno trae calle
-/// pero alguno trae colonia, solo la colonia. «Unnamed Road», «Calle sin
-/// nombre» y «Calle Ninguno» (así marca Google en México una calle sin
-/// nombre) cuentan como sin calle.
+/// El primer lugar con calle, con su número, colonia, ciudad y municipio. Si
+/// ninguno trae calle pero alguno trae colonia, solo la colonia (con su
+/// ciudad). «Unnamed Road», «Calle sin nombre» y «Calle Ninguno» (así marca
+/// Google en México una calle sin nombre) cuentan como sin calle. Si el
+/// lugar elegido no trae ciudad o municipio, se toman del primero que sí.
 @visibleForTesting
 DireccionDetectada? direccionDe(List<Placemark> lugares) {
+  final ciudad =
+      lugares.map((l) => _limpio(l.locality)).nonNulls.firstOrNull;
+  final municipio =
+      lugares.map((l) => _limpio(l.subAdministrativeArea)).nonNulls.firstOrNull;
   String? coloniaSuelta;
   for (final lugar in lugares) {
     final colonia = _limpio(lugar.subLocality);
@@ -122,11 +141,14 @@ DireccionDetectada? direccionDe(List<Placemark> lugares) {
       numero: _limpio(lugar.subThoroughfare),
       // Si este lugar no trae colonia, la de uno anterior.
       colonia: colonia ?? coloniaSuelta,
+      ciudad: _limpio(lugar.locality) ?? ciudad,
+      municipio: _limpio(lugar.subAdministrativeArea) ?? municipio,
     );
   }
   return coloniaSuelta == null
       ? null
-      : DireccionDetectada(colonia: coloniaSuelta);
+      : DireccionDetectada(
+          colonia: coloniaSuelta, ciudad: ciudad, municipio: municipio);
 }
 
 final _sinNombre =
