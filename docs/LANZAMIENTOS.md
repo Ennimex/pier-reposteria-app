@@ -24,9 +24,9 @@ Cuándo sale una versión de la app. Cómo se publica está en
 ## Publicar
 
 1. Con «crea el tag», el AAB de la Release va primero a la **prueba interna**
-   de Play, para el equipo y el cliente.
-2. Con el visto bueno del cliente, se promueve ese mismo AAB a producción,
-   sin volver a subirlo.
+   de Play, solo para Pedro y Tilin.
+2. Con el visto bueno de Pedro y Tilin, los dos, se promueve ese mismo AAB a
+   producción, sin volver a subirlo.
 3. Si aparece un error en la prueba interna, se arregla y sale como la
    siguiente versión de parche. La candidata no llega al público.
 
