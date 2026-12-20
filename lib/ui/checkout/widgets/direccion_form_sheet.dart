@@ -426,23 +426,17 @@ class _DireccionFormSheetState extends State<DireccionFormSheet> {
                   const SizedBox(height: 6),
                   Wrap(spacing: 8, children: [
                     for (final alias in _aliasesFijos)
-                      ChoiceChip(
-                        label: Text(alias),
-                        selected: !_aliasOtro && _aliasCtrl.text.trim() == alias,
-                        onSelected: (_) => _elegirAlias(alias),
-                      ),
-                    ChoiceChip(
-                      label: const Text('Otro'),
-                      selected: _aliasOtro,
-                      onSelected: (_) => _aliasPropio(),
-                    ),
+                      _chipAlias(alias,
+                          elegido: !_aliasOtro && _aliasCtrl.text.trim() == alias,
+                          alElegir: () => _elegirAlias(alias)),
+                    _chipAlias('Otro', elegido: _aliasOtro, alElegir: _aliasPropio),
                   ]),
                   if (_aliasOtro) ...[
                     const SizedBox(height: 8),
                     _Campo(_aliasCtrl, 'Alias (Casa de mamá, Oficina…)', LucideIcons.bookmark),
                   ],
                   const SizedBox(height: 12),
-                  _Campo(_refCtrl, 'Referencias para el repartidor (opcional)', LucideIcons.info),
+                  _Campo(_refCtrl, 'Referencias para el repartidor', LucideIcons.info),
                 ],
               ],
             ),
@@ -474,6 +468,25 @@ class _DireccionFormSheetState extends State<DireccionFormSheet> {
       ],
     );
   }
+
+  /// Un alias de un toque. El chipTheme pinta la elegida de verde sólido con
+  /// texto verde (no se leería): como en el resto de la app, la elegida
+  /// lleva el tinte de 18 % y el texto se oscurece lo justo para 4.5:1 sobre
+  /// la tarjeta blanca (#397).
+  Widget _chipAlias(String alias,
+          {required bool elegido, required VoidCallback alElegir}) =>
+      ChoiceChip(
+        label: Text(alias),
+        selected: elegido,
+        onSelected: (_) => alElegir(),
+        selectedColor: AppColors.pierVerde.withValues(alpha: 0.18),
+        labelStyle: TextStyle(
+          color: AppColors.textoVerdeSobre(Color.alphaBlend(
+            AppColors.pierVerde.withValues(alpha: elegido ? 0.18 : 0.08),
+            Colors.white,
+          )),
+        ),
+      );
 
   Widget _botonGuardar(DireccionFormViewModel vm) => SizedBox(
         width: double.infinity,

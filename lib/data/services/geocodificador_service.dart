@@ -12,6 +12,7 @@ import 'package:flutter/widgets.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:pier_reposteria/data/services/ubicacion_service.dart'
     show tipoDeError;
+import 'package:pier_reposteria/utils/logger.dart';
 
 /// Lo que el teléfono leyó; cualquier parte puede faltar.
 class DireccionDetectada {
@@ -66,17 +67,22 @@ class GeocodificadorDelTelefono implements Geocodificador {
       // en el catch como cualquier otro error.
       final geocoding = Geocoding(locale: const Locale('es', 'MX'));
       if (!await geocoding.isPresent()) {
+        PierLog.debug('Geocodificador: el teléfono no tiene');
         return const ResultadoGeocodificacion(
             EstadoGeocodificacion.sinGeocodificador);
       }
       final lugares =
           await geocoding.placemarkFromCoordinates(lat, lng).timeout(espera);
+      // Solo en depuración y sin valores: qué partes trajo cada lugar.
+      PierLog.debug('Geocodificador: ${lugares.length} lugar(es): '
+          '${lugares.map(partesDe).join(' | ')}');
       final direccion = direccionDe(lugares);
       return direccion == null
           ? const ResultadoGeocodificacion(EstadoGeocodificacion.sinResultado)
           : ResultadoGeocodificacion(EstadoGeocodificacion.lista,
               direccion: direccion);
     } on Object catch (error) {
+      PierLog.debug('Geocodificador: falló (${tipoDeError(error)})');
       return ResultadoGeocodificacion(
         EstadoGeocodificacion.fallo,
         tipoError: tipoDeError(error),
@@ -85,9 +91,24 @@ class GeocodificadorDelTelefono implements Geocodificador {
   }
 }
 
+/// Qué campos trae un lugar, sin sus valores (para el log de depuración).
+@visibleForTesting
+String partesDe(Placemark lugar) {
+  final partes = [
+    if (_limpio(lugar.thoroughfare) != null) 'calle',
+    if (_limpio(lugar.subThoroughfare) != null) 'número',
+    if (_limpio(lugar.subLocality) != null) 'colonia',
+    if (_limpio(lugar.locality) != null) 'ciudad',
+    if (_limpio(lugar.street) != null) 'renglón',
+    if (_limpio(lugar.name) != null) 'nombre',
+  ];
+  return partes.isEmpty ? 'nada' : partes.join(', ');
+}
+
 /// El primer lugar con calle, con su número y colonia. Si ninguno trae calle
-/// pero alguno trae colonia, solo la colonia. «Unnamed Road» y parecidos
-/// cuentan como sin calle.
+/// pero alguno trae colonia, solo la colonia. «Unnamed Road», «Calle sin
+/// nombre» y «Calle Ninguno» (así marca Google en México una calle sin
+/// nombre) cuentan como sin calle.
 @visibleForTesting
 DireccionDetectada? direccionDe(List<Placemark> lugares) {
   String? coloniaSuelta;
@@ -108,7 +129,8 @@ DireccionDetectada? direccionDe(List<Placemark> lugares) {
       : DireccionDetectada(colonia: coloniaSuelta);
 }
 
-final _sinNombre = RegExp('unnamed|sin nombre', caseSensitive: false);
+final _sinNombre =
+    RegExp(r'unnamed|sin nombre|\bningun[oa]\b', caseSensitive: false);
 
 String? _limpio(String? texto) {
   final t = texto?.trim() ?? '';

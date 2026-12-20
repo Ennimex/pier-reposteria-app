@@ -14,6 +14,7 @@ import 'package:pier_reposteria/data/services/geocodificador_service.dart';
 import 'package:pier_reposteria/data/services/ubicacion_service.dart';
 import 'package:pier_reposteria/domain/models/direccion_model.dart';
 import 'package:pier_reposteria/domain/models/zona_colonia.dart';
+import 'package:pier_reposteria/utils/logger.dart';
 
 /// Qué muestra la hoja.
 enum VistaDireccion {
@@ -193,13 +194,18 @@ class DireccionFormViewModel extends ChangeNotifier {
     // Para reconocer la colonia hace falta la lista.
     await (_cargaColonias ?? cargarColonias());
     if (_cerrado) return;
+    final enLista = coloniaDeLaLista(_detectada?.colonia);
     // Nunca se cambia una colonia que el cliente ya eligió.
-    _colonia ??= coloniaDeLaLista(_detectada?.colonia)?.colonia;
+    _colonia ??= enLista?.colonia;
     if (_detectada?.calle != null) {
       _vista = VistaDireccion.tarjeta;
       _pideColonia = _colonia == null;
       _fueraDeLista = false;
     }
+    // Solo en depuración y sin valores: cómo terminó la lectura.
+    PierLog.debug('Ubicación: dirección ${leida.estado.name}'
+        '${leida.tipoError == null ? '' : ' (${leida.tipoError})'}, '
+        'colonia en la lista: ${enLista != null}, tarjeta: $muestraTarjeta');
   }
 
   /// La colonia de la lista que corresponde a [nombre], comparadas como en

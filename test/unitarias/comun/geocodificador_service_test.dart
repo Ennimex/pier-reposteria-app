@@ -60,6 +60,33 @@ void main() {
       expect(d?.colonia, 'Atalco');
     });
 
+    // Así lo devolvió el geocodificador del Samsung en el centro de Huejutla
+    // el 19-dic: «Calle Ninguno 1811» no es una calle.
+    test('«Calle Ninguno» cuenta como sin calle y toma el siguiente lugar', () {
+      final d = direccionDe(const [
+        Placemark(
+            thoroughfare: 'Calle Ninguno',
+            subThoroughfare: '1811',
+            subLocality: 'Centro'),
+        Placemark(
+            thoroughfare: 'Avenida Juárez',
+            subThoroughfare: '12',
+            subLocality: 'Centro'),
+      ]);
+
+      expect(d?.calle, 'Avenida Juárez');
+      expect(d?.numero, '12');
+    });
+
+    test('una calle que solo contiene «ninguno» dentro de otra palabra sí cuenta',
+        () {
+      final d = direccionDe(const [
+        Placemark(thoroughfare: 'Ningunopolis', subThoroughfare: '3'),
+      ]);
+
+      expect(d?.calle, 'Ningunopolis');
+    });
+
     test('sin ningún lugar con calle pero con colonia, da solo la colonia', () {
       final d = direccionDe(const [
         Placemark(locality: 'Huejutla'),
