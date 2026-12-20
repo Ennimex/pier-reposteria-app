@@ -1,0 +1,122 @@
+// test/unitarias/comun/geocodificador_service_test.dart — #227: la dirección
+// que el teléfono lee en la ubicación para llenar la tarjeta «¿Entregamos
+// aquí?». direccionDe toma el primer lugar con calle (con su número y su
+// colonia) y, si ninguno trae calle, solo la colonia. Sin el plugin, como en
+// estas pruebas, el geocodificador falla sin tronar.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:geocoding/geocoding.dart' show Placemark;
+import 'package:pier_reposteria/data/services/geocodificador_service.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('direccionDe', () {
+    test('un lugar completo da calle, número y colonia', () {
+      final d = direccionDe(const [
+        Placemark(
+          thoroughfare: 'Hidalgo',
+          subThoroughfare: '12',
+          subLocality: 'Centro',
+          locality: 'Huejutla',
+        ),
+      ]);
+
+      expect(d?.calle, 'Hidalgo');
+      expect(d?.numero, '12');
+      expect(d?.colonia, 'Centro');
+    });
+
+    test('sin número trae la calle y la colonia', () {
+      final d = direccionDe(const [
+        Placemark(thoroughfare: 'Hidalgo', subLocality: 'Centro'),
+      ]);
+
+      expect(d?.calle, 'Hidalgo');
+      expect(d?.numero, isNull);
+      expect(d?.colonia, 'Centro');
+    });
+
+    test('«Unnamed Road» cuenta como sin calle y toma el siguiente lugar', () {
+      final d = direccionDe(const [
+        Placemark(thoroughfare: 'Unnamed Road', subLocality: 'Atalco'),
+        Placemark(
+          thoroughfare: 'Juárez',
+          subThoroughfare: '4',
+          subLocality: 'Centro',
+        ),
+      ]);
+
+      expect(d?.calle, 'Juárez');
+      expect(d?.numero, '4');
+      expect(d?.colonia, 'Centro');
+    });
+
+    test('«Calle sin nombre» también cuenta como sin calle', () {
+      final d = direccionDe(const [
+        Placemark(thoroughfare: 'Calle Sin Nombre', subLocality: 'Atalco'),
+      ]);
+
+      expect(d?.calle, isNull);
+      expect(d?.colonia, 'Atalco');
+    });
+
+    test('sin ningún lugar con calle pero con colonia, da solo la colonia', () {
+      final d = direccionDe(const [
+        Placemark(locality: 'Huejutla'),
+        Placemark(subLocality: 'Aviación Civil'),
+        Placemark(subLocality: 'Atalco'),
+      ]);
+
+      expect(d, isNotNull);
+      expect(d!.calle, isNull);
+      expect(d.numero, isNull);
+      expect(d.colonia, 'Aviación Civil', reason: 'la primera que aparece');
+    });
+
+    test('sin lugares, o sin calle ni colonia, da null', () {
+      expect(direccionDe(const []), isNull);
+      expect(
+        direccionDe(const [Placemark(locality: 'Huejutla', country: 'México')]),
+        isNull,
+      );
+    });
+
+    test('limpia los espacios y trata los textos en blanco como faltantes', () {
+      final d = direccionDe(const [
+        Placemark(
+          thoroughfare: '  Hidalgo  ',
+          subThoroughfare: '   ',
+          subLocality: ' Centro ',
+        ),
+      ]);
+
+      expect(d?.calle, 'Hidalgo');
+      expect(d?.numero, isNull);
+      expect(d?.colonia, 'Centro');
+    });
+
+    test('una calle en blanco cuenta como sin calle', () {
+      final d = direccionDe(const [
+        Placemark(thoroughfare: '   ', subLocality: 'Centro'),
+        Placemark(thoroughfare: 'Reforma', subThoroughfare: '7'),
+      ]);
+
+      expect(d?.calle, 'Reforma');
+      expect(d?.numero, '7');
+    });
+  });
+
+  test('sin el plugin registrado no truena y no da una dirección', () async {
+    final resultado =
+        await const GeocodificadorDelTelefono().direccionEn(21.14, -98.42);
+
+    expect(
+      resultado.estado,
+      anyOf(
+        EstadoGeocodificacion.fallo,
+        EstadoGeocodificacion.sinGeocodificador,
+      ),
+    );
+    expect(resultado.direccion, isNull);
+  }, timeout: const Timeout(Duration(seconds: 15)));
+}

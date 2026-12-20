@@ -11,6 +11,8 @@
 // El arranque se mide completo (#353): su transacción se manda siempre y,
 // además del primer cuadro (el splash), lleva el tiempo hasta que el destino
 // del splash queda a la vista (inicioVisible).
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:pier_reposteria/config/api_constants.dart';
 import 'package:pier_reposteria/config/app_version.dart';
@@ -177,4 +179,29 @@ class MonitorDePagosSentry implements MonitorDePagos {
       await transaccion.finish();
     }
   }
+}
+
+/// Cuando «Usar mi ubicación actual» falla (#227). A Sentry va solo la etapa
+/// («ubicacion» o «direccion») y el tipo de error, nunca coordenadas ni la
+/// dirección. Las pruebas usan uno falso.
+// ignore: one_member_abstracts
+abstract interface class MonitorDeUbicacion {
+  void fallo(String etapa, String tipo);
+}
+
+/// Un aviso (warning) con las etiquetas flow=direccion, etapa y tipo. Sin
+/// SENTRY_DSN Sentry no está iniciado y no se manda nada.
+class MonitorDeUbicacionSentry implements MonitorDeUbicacion {
+  const MonitorDeUbicacionSentry();
+
+  @override
+  void fallo(String etapa, String tipo) => unawaited(Sentry.captureMessage(
+        'Ubicación: falló $etapa ($tipo)',
+        level: SentryLevel.warning,
+        withScope: (scope) async {
+          await scope.setTag('flow', 'direccion');
+          await scope.setTag('etapa', etapa);
+          await scope.setTag('tipo', tipo);
+        },
+      ));
 }

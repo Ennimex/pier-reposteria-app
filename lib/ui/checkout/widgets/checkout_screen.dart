@@ -200,7 +200,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Future<void> _abrirFormulario([DireccionCliente? editar]) async {
-    final guardada = await mostrarFormularioDireccion(context, editar: editar);
+    final guardada = await mostrarFormularioDireccion(
+      context,
+      editar: editar,
+      // La colonia del cliente no tiene envío y eligió recoger (#227).
+      alPreferirRecoger: () {
+        if (mounted) _vm.elegirEntrega(TipoEntrega.pickup);
+      },
+    );
     if (guardada != null && mounted) await _vm.alGuardarDireccion(guardada);
   }
 

@@ -120,7 +120,7 @@ void main() {
         expect(texto, isNotNull, reason: 'falta $llave');
         expect(texto!.group(1), contains('Pier Repostería'), reason: llave);
       }
-      expect(activo, contains('solo cuando tocas «Usar mi ubicación»'));
+      expect(activo, contains('solo cuando tocas «Usar mi ubicación actual»'));
       expect(activo, isNot(contains('NSLocationAlwaysAndWhenInUseUsageDescription')));
       expect(activo, isNot(contains('NSLocationAlwaysUsageDescription')));
     });

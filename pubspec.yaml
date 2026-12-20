@@ -65,6 +65,7 @@ dependencies:
   sentry_flutter: ^9.30.1
   # Ubicación al guardar una dirección de entrega, con permiso en tiempo de ejecución (#227).
   geolocator: ^14.1.2
+  geocoding: ^5.1.0
 
 dev_dependencies:
   # test_driver/perf_driver.dart: resumen de las trazas de rendimiento (#61).

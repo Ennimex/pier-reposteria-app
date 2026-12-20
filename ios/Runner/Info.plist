@@ -51,7 +51,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Pier Repostería no graba audio. El selector de fotos del sistema pide este texto por si se grabara un video; la app no lo hace.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Pier Repostería usa tu ubicación solo cuando tocas «Usar mi ubicación» al guardar una dirección de entrega, para que el repartidor llegue sin perderse. Nunca en segundo plano.</string>
+	<string>Pier Repostería usa tu ubicación solo cuando tocas «Usar mi ubicación actual» al agregar una dirección de entrega, para llenarla y para que el repartidor llegue sin perderse. Nunca en segundo plano.</string>
 
 	<!-- La app solo usa HTTPS, que Apple exime de la declaración de cifrado
 	     de exportación: con false, App Store Connect no lo pregunta en cada

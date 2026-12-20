@@ -21,9 +21,10 @@ class ExplicacionDePermiso {
   static const ubicacion = ExplicacionDePermiso(
     icono: LucideIcons.mapPin,
     titulo: 'Usar tu ubicación',
-    mensaje: 'Pier usa tu ubicación solo para guardar el punto exacto de esta '
-        'dirección, para que el repartidor llegue sin perderse. No se lee en '
-        'ningún otro momento. Después Android te preguntará si das el permiso.',
+    mensaje: 'Pier usa tu ubicación solo para llenar esta dirección de entrega '
+        'y guardar su punto exacto, para que el repartidor llegue sin '
+        'perderse. No se lee en ningún otro momento. Después Android te '
+        'preguntará si das el permiso.',
   );
 
   static const camaraReembolso = ExplicacionDePermiso(
